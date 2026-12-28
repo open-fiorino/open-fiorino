@@ -83,7 +83,8 @@ All navigation is on the left, under the band (`shell/shell.ts`): the dashboard 
 - Only the pillar of the open screen is unfolded; outside the pillars the last open one, on the first visit the first one that is on. A folded pillar is one line: a click opens the screen left in it during this visit, at first its first screen.
 - The views of the open screen hang under its entry on a tree, without icons (`--tree`); with icons only the tree keeps its lines and has a dot for each view. They show only while their screen is open, and take along what is kept between views: a month, accounts, a year. Loans has them only while it has the payoff plan.
 - Exactly one entry is marked as open: the view on a tree, else the entry.
-- A folded pillar shows how many reminders wait in it; unfolded, the count stands at its entry. Opening the entry from the menu reads them.
+- A folded pillar shows how many reminders wait in it; unfolded, the number stands at its entry; own reminders stand at the dashboard. It counts reminders not done yet, in the accent of the pillar, and falls only when one is done.
+- The number is a button of its own ("Pokaż 2 przypomnienia" for a screen reader, 44 px high to a finger): it opens the window "Przypomnienia" (`features/dashboard/reminders-window.ts`) and leaves the pillar folded. With icons only it stands on the corner of the icon, reaching out of the entry so the entry keeps room to be hit. Closing the window gives the focus back to the number, or to its entry once the number is gone.
 - The person (`shell/person-menu.ts`) opens upwards: the account, Domownicy, Odznaki, the settings of the app and signing out. "Co pokazuje zaproszenie" opens from Domownicy, for adults.
 - Only the entries scroll. At 1280 x 800 with a mouse Saving and Debts fit; the open entry of Investing is always brought into sight.
 
@@ -93,7 +94,7 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 
 - A pillar opens the screen left in it during this visit. Tapped again, or by its name above the title, it lists its screens, each followed by its other views a little in; the other pillars follow below, so any screen is two taps away.
 - Every place has its name under the icon. When a name would be cut, only the open place keeps it.
-- The count of reminders stands by the pillar they are about.
+- The count of reminders stands by the pillar they are about. In the list of a pillar the bell with the number beside a screen opens the window "Przypomnienia"; own reminders are on the dashboard.
 
 ## Numbers in tables
 

@@ -531,18 +531,19 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     :host([data-menu='icons']) .fold {
       display: none;
     }
+    /* On the corner of the icon, reaching out of the entry, so the entry keeps room to be hit. */
     :host([data-menu='icons']) .count,
     :host([data-menu='icons']) .head + .count {
-      right: -2px;
-      place-items: start end;
-      min-width: 0;
+      right: -14px;
+      place-items: start center;
+      min-width: 26px;
       padding: 1px 0 0;
     }
     :host([data-menu='icons']) em {
-      min-width: 16px;
-      padding: 0 4px;
+      min-width: 18px;
+      padding: 0 5px;
       font-size: var(--type-xs);
-      line-height: 16px;
+      line-height: 18px;
     }
     :host([data-menu='icons']) .side .tree a {
       padding-left: 0;

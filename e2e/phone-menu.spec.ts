@@ -158,11 +158,10 @@ test('a pillar switched off leaves the bar, and reminders stand by the pillar th
   await expect(place(page, 'Oszczędzanie').getByTestId('bar-reminders')).toContainText('1');
   await expect(page.getByTestId('bar-reminders').filter({ visible: true })).toHaveCount(1);
   await page.getByRole('main').getByRole('button', { name: 'Oszczędzanie' }).click();
-  await sheet(page)
-    .getByRole('button', { name: /^1 przypomnienie: Płatność Prąd/ })
-    .click();
-  await expect(page).toHaveURL(/\/bills/);
-  await expect(page.getByTestId('bar-reminders')).toHaveCount(0);
+  await sheet(page).getByRole('button', { name: 'Pokaż 1 przypomnienie' }).click();
+  await expect(page.getByRole('dialog', { name: 'Przypomnienia' })).toContainText('Prąd');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('bar-reminders').filter({ visible: true })).toHaveCount(1);
 
   await page.request.patch('/api/layout/features', { data: { investing: false, loans: false } });
   await page.goto('/budget');

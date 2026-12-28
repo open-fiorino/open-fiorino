@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mbankFile, noSidewaysScroll, signUp, sql, uploadBank } from './helpers';
+import { contrasts } from './contrast.helpers';
 import { flaws, focusFlaws, headerFlaws } from './flaws';
 import { LONG, SCREENS } from './seed';
 import { test as onSeeded } from './seeded';
@@ -268,4 +269,77 @@ test('the page of a one-time link holds at every width without accessibility vio
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect([...found, ...violations.map((v) => v.id)], link).toEqual([]);
   }
+});
+
+test('the menu with the numbers of reminders and their window hold in the three states and on a phone', async ({
+  page,
+  browser,
+}) => {
+  await signUp(page);
+  await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
+  await page.request.post('/api/investments/operations', {
+    data: {
+      newAccount: { name: 'IKE Ola', broker: 'other', wrapper: 'ike' },
+      items: [{ type: 'deposit', date: '2026-03-01', amount: 1000 }],
+    },
+  });
+  for (const [name, anchor] of [
+    ['Prąd', '2026-12-22'],
+    [LONG.slice(0, 60), '2026-12-23'],
+  ])
+    await page.request.post('/api/bills', {
+      data: { name, amount: 123456.78, cycle: 'monthly', anchor, accountId: null },
+    });
+  await page.request.post('/api/reminders', { data: { title: LONG.slice(0, 120), day: '2026-12-21' } });
+  const found: string[] = [];
+  const axe = async (at: string) => {
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze();
+    found.push(...violations.map((v) => `${at}: ${v.id} ${v.nodes[0]?.target.join(' ')}`));
+  };
+  const window_ = page.getByRole('dialog', { name: 'Przypomnienia' });
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/budget');
+  const count = page.locator('#menu').getByTestId('menu-reminders');
+  await expect(count).toHaveCount(3);
+  for (const state of ['full', 'icons', 'hidden']) {
+    await expect(page.locator('app-shell')).toHaveAttribute('data-menu', state);
+    // The menu changes its width smoothly.
+    await page.waitForTimeout(400);
+    found.push(...(await page.evaluate(flaws)).map((f) => `@1280 ${state}: ${f}`));
+    if (state !== 'hidden') {
+      found.push(
+        ...(await contrasts(browser, page, '#menu', '.count em')).map((f) => `@1280 ${state}: ${f}`),
+      );
+      await axe(`@1280 ${state}`);
+      await count.first().click();
+      await expect(window_.getByRole('listitem').first()).toBeVisible();
+      found.push(...(await page.evaluate(flaws)).map((f) => `@1280 ${state} window: ${f}`));
+      await axe(`@1280 ${state} window`);
+      await page.keyboard.press('Escape');
+    }
+    await page.locator('app-shell .size').click();
+  }
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/budget');
+  const bar = page.getByRole('navigation', { name: 'Nawigacja', exact: true });
+  await expect(bar.getByTestId('bar-reminders')).toHaveCount(3);
+  found.push(...(await page.evaluate(flaws)).map((f) => `@390: ${f}`));
+  found.push(...(await contrasts(browser, page, 'app-phone-menu', '.dot')).map((f) => `@390: ${f}`));
+  await bar.getByRole('link', { name: /^Oszczędzanie/ }).click();
+  const bell = page.getByRole('dialog').getByRole('button', { name: 'Pokaż 2 przypomnienia' });
+  await expect(page.getByRole('dialog').getByTestId('sheet-reminders')).toHaveCount(2);
+  found.push(...(await page.evaluate(flaws)).map((f) => `@390 sheet: ${f}`));
+  found.push(...(await contrasts(browser, page, 'dialog[open]', '.bell')).map((f) => `@390 sheet: ${f}`));
+  expect((await bell.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await axe('@390 sheet');
+  await bell.click();
+  await expect(window_.getByRole('listitem')).toHaveCount(2);
+  found.push(...(await page.evaluate(flaws)).map((f) => `@390 window: ${f}`));
+  found.push(...(await page.evaluate(focusFlaws)).map((f) => `@390 window: ${f}`));
+  await axe('@390 window');
+  expect(found).toEqual([]);
 });

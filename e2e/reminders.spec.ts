@@ -278,7 +278,87 @@ test('the help finds questions without Polish letters and says when nothing matc
   await expect(help.getByRole('status')).toContainText('Brak wyników dla „kryptowaluty”');
 });
 
-test('reminders are counted at a folded pillar, at the entry once unfolded and on the icon, and read once opened', async ({
+const menu = (page: Page) => page.getByRole('navigation', { name: 'Główna nawigacja' });
+const window_ = (page: Page) => page.getByRole('dialog', { name: 'Przypomnienia' });
+const bill = (page: Page, name: string, anchor: string) =>
+  page.request.post('/api/bills', {
+    data: { name, amount: 120.5, cycle: 'monthly', anchor, accountId: null },
+  });
+
+test('opening the screen leaves the number; "Zapłacone" lowers it in the menu, the window and the dashboard, and "Cofnij" raises it', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.request.post('/api/badges/seen');
+  await at(page, '2026-12-21');
+  await bill(page, 'Prąd', '2026-12-22');
+  await bill(page, 'Woda', '2026-12-23');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/budget');
+  const count = menu(page).getByTestId('menu-reminders');
+  await expect(count).toHaveCount(1);
+  await expect(count).toHaveAccessibleName('Pokaż 2 przypomnienia');
+  await menu(page).getByRole('link', { name: 'Płatności', exact: true }).click();
+  await expect(page).toHaveURL(/\/bills$/);
+  await page.goto('/dashboard');
+  await expect(count).toHaveText('2');
+
+  const todo = page.getByTestId('todo');
+  await expect(todo.getByRole('listitem')).toHaveCount(2);
+  await count.click();
+  const rows = window_(page).getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Prąd');
+  await expect(rows.first().locator('ui-day-leaf')).toBeVisible();
+  await expect(rows.first().locator('a, button')).toHaveCount(1);
+  await window_(page).getByRole('button', { name: 'Zapłacone: Prąd' }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(window_(page).getByRole('button', { name: 'Cofnij: Prąd' })).toBeFocused();
+  await expect(count).toHaveText('1');
+  await expect(todo.getByRole('listitem')).toHaveCount(1);
+  await page.keyboard.press('Enter');
+  await expect(rows).toHaveCount(2);
+  await expect(count).toHaveText('2');
+  await expect(todo.getByRole('listitem')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await expect(window_(page)).toBeHidden();
+  await expect(count).toBeFocused();
+
+  // Done on the dashboard, it leaves the window too.
+  await todo.getByRole('button', { name: 'Zapłacone: Woda' }).click();
+  await expect(count).toHaveText('1');
+  await count.click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Prąd');
+  await page.keyboard.press('Escape');
+
+  // Done on another device, it goes once the app asks again.
+  await page.request.post('/api/reminders/close', { data: { key: (await due(page, '2026-12-21'))[0]!.key } });
+  await page.goto('/budget');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(count).toHaveCount(0);
+});
+
+test('with the last one done in the window the number is gone and the window says all is done', async ({
+  page,
+}) => {
+  await signUp(page);
+  await at(page, '2026-12-21');
+  await bill(page, 'Prąd', '2026-12-22');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/budget');
+  const count = menu(page).getByTestId('menu-reminders');
+  await count.click();
+  await window_(page).getByRole('button', { name: 'Zapłacone: Prąd' }).click();
+  await expect(window_(page)).toContainText('Wszystko zrobione');
+  await expect(window_(page).getByRole('listitem')).toHaveCount(0);
+  await expect(count).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  // The number is gone, so the focus goes to the entry it stood by.
+  await expect(menu(page).getByRole('link', { name: 'Płatności', exact: true })).toBeFocused();
+});
+
+test('the number works folded, unfolded and with icons only, by the keyboard too, and does not unfold the pillar', async ({
   page,
 }) => {
   await signUp(page);
@@ -287,31 +367,97 @@ test('reminders are counted at a folded pillar, at the entry once unfolded and o
   await page.request.patch('/api/layout/features', { data: { tax: true } });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/envelopes');
-  const menu = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  const count = page.getByTestId('menu-reminders');
-  const pillar = menu.locator('.head').filter({ hasText: 'Inwestowanie' });
+  const count = menu(page).getByTestId('menu-reminders');
+  const pillar = menu(page).locator('.head').filter({ hasText: 'Inwestowanie' });
   await expect(count).toHaveCount(1);
-  await expect(pillar.getByTestId('menu-reminders')).toContainText('1 przypomnienie');
+  await expect(count).toHaveAccessibleName('Pokaż 1 przypomnienie');
+  await count.focus();
+  await page.keyboard.press('Enter');
+  await expect(window_(page).getByRole('listitem')).toContainText('Ostatnie dni na IKE');
+  await expect(window_(page).getByRole('link', { name: /^Więcej: / })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(count).toBeFocused();
+  await expect(page).toHaveURL(/\/envelopes$/);
+  await expect(pillar).toHaveAttribute('aria-expanded', 'false');
+
   await pillar.click();
   await expect(page).toHaveURL(/\/investments$/);
-  const entry = menu.getByRole('link', { name: /^Konta i limity/ });
-  await expect(entry.getByTestId('menu-reminders')).toContainText('1');
-  await expect(pillar.getByTestId('menu-reminders')).toHaveCount(0);
+  const entry = menu(page)
+    .locator('.line')
+    .filter({ has: page.getByRole('link', { name: 'Konta i limity' }) });
+  await expect(entry.getByTestId('menu-reminders')).toHaveText('1');
+  await expect(pillar.locator('..').getByTestId('menu-reminders')).toHaveCount(0);
+  await entry.getByTestId('menu-reminders').click();
+  await expect(window_(page).getByRole('listitem')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/\/investments$/);
+
   // With icons only it stands on the icon.
   await page.locator('app-shell .size').click();
   const [badge, icon] = [
-    (await entry.getByTestId('menu-reminders').boundingBox())!,
+    (await entry.locator('em').boundingBox())!,
     (await entry.locator('ui-icon').boundingBox())!,
   ];
   expect(badge.x).toBeLessThan(icon.x + icon.width + 4);
   expect(badge.y).toBeLessThan(icon.y + icon.height / 2);
-  // The reload below would cut off the note that it was read.
-  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/reminders/seen')), entry.click()]);
-  await expect(page).toHaveURL(/\/investments\/accounts$/);
-  await expect(count).toHaveCount(0);
-  await page.goto('/dashboard');
-  await expect(page.getByTestId('todo')).toContainText('Ostatnie dni na IKE');
-  await expect(count).toHaveCount(0);
+  await entry.getByTestId('menu-reminders').click();
+  await expect(window_(page).getByRole('listitem')).toContainText('Ostatnie dni na IKE');
+  await window_(page)
+    .getByRole('link', { name: /^Więcej: / })
+    .click();
+  await expect(window_(page)).toBeHidden();
+  await expect(page).toHaveURL(/\/investments\/accounts/);
+});
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1280, height: 800 } });
+  test('the number is 44 px high in every state of the menu', async ({ page }) => {
+    await signUp(page);
+    await at(page, '2026-12-21');
+    await ikeAccount(page);
+    await bill(page, 'Prąd', '2026-12-22');
+    await page.goto('/budget');
+    const count = menu(page).getByTestId('menu-reminders');
+    await expect(count).toHaveCount(2);
+    for (const state of ['full', 'icons']) {
+      for (const box of await count.evaluateAll((all) => all.map((e) => e.getBoundingClientRect().height)))
+        expect(box, state).toBeGreaterThanOrEqual(44);
+      await page.locator('app-shell .size').click();
+    }
+  });
+});
+
+test('the number in the menu of a phone opens the window with the reminders of that pillar @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await at(page, '2026-12-21');
+  await ikeAccount(page);
+  await bill(page, 'Prąd', '2026-12-22');
+  await bill(page, 'Woda', '2026-12-23');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/budget');
+  const bar = page.getByRole('navigation', { name: 'Nawigacja', exact: true });
+  await expect(bar.getByRole('link', { name: /^Oszczędzanie/ }).getByTestId('bar-reminders')).toContainText(
+    '2',
+  );
+  await bar.getByRole('link', { name: /^Oszczędzanie/ }).click();
+  const bell = page.getByRole('dialog').getByRole('button', { name: 'Pokaż 2 przypomnienia' });
+  await bell.click();
+  const rows = window_(page).getByRole('listitem');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText('Prąd');
+  await expect(rows.nth(1)).toContainText('Woda');
+  await expect(window_(page)).not.toContainText('IKE');
+  await window_(page).getByRole('button', { name: 'Zapłacone: Woda' }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(bar.getByTestId('bar-reminders').filter({ visible: true }).first()).toBeVisible();
+  await expect(bar.getByRole('link', { name: /^Oszczędzanie/ }).getByTestId('bar-reminders')).toContainText(
+    '1',
+  );
+  await window_(page).getByRole('button', { name: 'Zamknij' }).click();
+  await expect(bar.getByRole('link', { name: /^Oszczędzanie/ })).toBeFocused();
+  await expect(page).toHaveURL(/\/budget$/);
 });
 
 test('the name in the corner opens the settings of the account', async ({ page }) => {

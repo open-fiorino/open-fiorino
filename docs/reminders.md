@@ -5,7 +5,8 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 ## Where they show
 
 - On the dashboard, in the list of things to do. Envelopes over their amount are one row there. News of the crest and the closest rule stand there too, but are no reminders and never count beside the menu ([badges.md](badges.md#in-things-to-do)).
-- As a number beside the part of the menu the reminder leads to; your own beside the dashboard. On a phone, the number of all beside the dashboard in the bottom bar.
+- As a number beside the part of the menu the reminder leads to; your own beside the dashboard. On a phone, by the pillar in the bottom bar and on the bell beside its screen in the list of the pillar. The number counts every reminder not done yet: opening a screen leaves it, ending one lowers it.
+- The number opens the window "Przypomnienia" with the reminders of that place, as the same rows as on the dashboard (`features/dashboard/todo-row.ts`), each with its one button, and "Cofnij". Ended in the window, on the dashboard or on another device, a reminder leaves all of them, at the latest when the app asks again (on every change of screen, at most every 30 seconds, and when the window opens). With the last one done the number goes and the window says "Wszystko zrobione".
 - Each row has one button ([dashboard.md](dashboard.md#things-to-do-todo-cardts)). "Zapłacone" ends a payment or an installment and "Zrobione" your own reminder; neither adds a transaction, which comes with the statement. "Cofnij" brings it back until the next action or leaving the screen. Everyone may end their own, also those who only look.
 - There is no putting off. What was put off before shows again on its day.
 - The browser counts the day (`?day=` in the API).
@@ -49,8 +50,6 @@ On the screen of a share a person sets a price "at least" or "at most", in the c
 
 - `GET /api/reminders?day=YYYY-MM-DD`: `due` (today's), `own`, `off` (kinds turned off).
 - `POST /api/reminders` (`title`, `day`, optionally `source`, such as `term:2026-12-31`, one per person), `DELETE /api/reminders/:id`.
-- Each of `due` has `title`, `note`, `date` (the day it is about, or null) and `amount` for its row on the dashboard; `text` is the whole sentence, for the menu.
+- Each of `due` has `title`, `note`, `date` (the day it is about, or null) and `amount` for its row on the dashboard; `text` is the whole sentence.
 - `POST /api/reminders/close` (`key`) ends one, `POST /api/reminders/reopen` (`key`) brings it back, `PUT /api/reminders/kinds` (`off`). An own reminder ended is kept as done and leaves every list.
 - The key of a reminder from data says what it is about: `ike:2026`, `pit:2026`, `bill:3:2026-12-24`, `loan:2:2026-12-25`, `statement:5:2026-10-02`, `price:7`; your own are `own:<id>`. A mark of the closest rule of the crest made before, under `rule:<rule>`, still hides its row.
-
-In the menu a bell with a number stands by the section the reminders belong to. Its hint holds their words; a click leads to the screen of a single reminder or lists several, and the number goes away (`POST /api/reminders/seen`). The dashboard keeps them until they end.

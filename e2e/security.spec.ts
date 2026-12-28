@@ -1089,6 +1089,8 @@ test('reminders are personal, also inside one household', async ({ browser }) =>
   expect(made.status()).toBe(201);
   const { id } = await made.json();
   expect((await a.request.put('/api/reminders/kinds', { data: { off: ['pit'] } })).status()).toBe(200);
+  // What was opened from the menu is no longer kept.
+  expect((await a.request.post('/api/reminders/seen', { data: { keys: ['ike:2026'] } })).status()).toBe(404);
 
   for (const other of [b, c]) {
     const theirs = await (await other.request.get('/api/reminders?day=2026-12-22')).json();

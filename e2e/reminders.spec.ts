@@ -125,6 +125,8 @@ test('each screen has its own reminders behind one button, Saving on its setting
   page,
   browser,
 }) => {
+  // It walks every screen as two people; under a full run it takes close to the default 30 s.
+  test.slow();
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { tax: true } });
   await page.request.put('/api/savings', { data: { jars: true } });

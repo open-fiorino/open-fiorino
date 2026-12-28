@@ -77,6 +77,9 @@ const SAMPLE: Record<string, string> = {
   ARRAY: "'{}'",
 };
 
+/** Values for text columns whose CHECK is a pattern, keyed by the pattern as Postgres prints it. */
+const PATTERNS: [string, (row: number) => string][] = [['^\\d{4}-Q[1-4]$', (row) => `'2026-Q${row + 1}'`]];
+
 interface Column {
   name: string;
   type: string;
@@ -96,7 +99,8 @@ function candidates(col: Column, row: number): string[] {
     : [];
   const numbers = /int|numeric/.test(kind) ? [...checks.matchAll(/\b\d+(?:\.\d+)?\b/g)].map((m) => m[0]) : [];
   const typical = SAMPLE[kind]?.replace(/^'(Ola|0+-)/, `'$1${row}`) ?? 'NULL';
-  return [...new Set([...empty, ...named, typical, ...numbers])];
+  const shaped = PATTERNS.filter(([p]) => checks.includes(p)).map(([, sample]) => sample(row));
+  return [...new Set([...empty, ...shaped, ...named, typical, ...numbers])];
 }
 
 function* combinations(options: string[][], limit: number): Generator<string[]> {

@@ -68,7 +68,7 @@ import { tr } from '../../core/i18n';
     :host(:last-child) form {
       padding-bottom: 0;
     }
-    :host + :host form {
+    :host(:not(:first-child)) {
       border-top: 1px solid var(--line);
     }
     .open {
@@ -76,9 +76,7 @@ import { tr } from '../../core/i18n';
     }
     .name {
       display: block;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
     .amount {
       text-align: right;
@@ -89,6 +87,10 @@ import { tr } from '../../core/i18n';
       align-items: center;
       justify-content: flex-end;
       gap: 12px;
+    }
+    /* The button beside it already ends the card at its padding; a link laid over it would stand lower. */
+    .acts > .v-link {
+      margin-bottom: 0;
     }
     .last {
       grid-column: 1 / -1;

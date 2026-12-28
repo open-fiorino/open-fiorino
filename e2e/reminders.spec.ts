@@ -110,6 +110,7 @@ const PILLARS: { path: string; card: string; kinds: Record<string, RegExp> }[] =
       payment: /zbliża się stała płatność/,
       statement: /wyciąg z konta jest stary/,
       deposit: /kończy się lokata/,
+      bank: /bank przestaje wysyłać transakcje/,
     },
   },
 ];

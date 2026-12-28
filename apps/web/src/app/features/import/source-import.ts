@@ -14,6 +14,7 @@ import { tr } from '../../core/i18n';
 import { urlState } from '../../core/url-state';
 import { Button, Card, FileDrop, Icon, Notice } from '../../ui';
 import { BankImport } from './bank-import';
+import { BankSync } from './bank-sync';
 import { BrokerImport } from './broker-import';
 import type { FileSource } from './broker-model';
 import { FileSteps, SourceTiles } from './file-sources';
@@ -22,6 +23,7 @@ import { MailImport } from './mail-import';
 
 const OTHER = 'other';
 const MAIL = 'mail';
+const CONNECT = 'connect';
 
 /** What a saved file brought: operations of a broker, transactions of a bank or the history of a loan. */
 export type Brought = 'broker' | 'bank' | 'loan';
@@ -35,6 +37,7 @@ export type Brought = 'broker' | 'bank' | 'loan';
   imports: [
     TranslocoPipe,
     BankImport,
+    BankSync,
     BrokerImport,
     Button,
     Card,
@@ -88,6 +91,11 @@ export type Brought = 'broker' | 'bank' | 'loan';
             </button>
           </div>
         </ui-card>
+      } @else if (state().source === connect) {
+        <button uiButton="link" type="button" class="back" (click)="open('')">
+          <ui-icon name="left" [size]="16" />{{ 'import.allSources' | transloco }}
+        </button>
+        <app-bank-sync (imported)="imported.emit('bank')" />
       } @else if (state().source === mail) {
         <button uiButton="link" type="button" class="back" (click)="open('')">
           <ui-icon name="left" [size]="16" />{{ 'import.allSources' | transloco }}
@@ -153,6 +161,7 @@ export class SourceImport {
   protected readonly bank = viewChild.required(BankImport);
 
   protected readonly mail = MAIL;
+  protected readonly connect = CONNECT;
   protected readonly steps = [tr('import.step1'), tr('import.step2'), tr('import.step3')];
   protected readonly state = urlState({ source: '' }, { push: ['source'] });
   private readonly list = get<FileSource[]>(() => ({ url: 'imports/sources' }));
@@ -189,6 +198,7 @@ export class SourceImport {
   };
   protected readonly tiles = computed<FileSource[]>(() => [
     ...this.sources(),
+    { id: CONNECT, name: tr('bankSync.heading'), icon: 'bank', kinds: [] },
     { id: MAIL, name: tr('import.fromMail'), icon: 'mail', kinds: [] },
     this.other,
   ]);

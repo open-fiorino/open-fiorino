@@ -132,6 +132,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/import/import.page').then((m) => m.ImportPage),
       },
       {
+        path: 'import/bank',
+        title: tr('bankSync.heading'),
+        loadComponent: () => import('./features/import/bank-return.page').then((m) => m.BankReturnPage),
+      },
+      {
         path: 'loans',
         title: tr('common.loans'),
         loadComponent: () => import('./features/loans/loans.page').then((m) => m.LoansPage),

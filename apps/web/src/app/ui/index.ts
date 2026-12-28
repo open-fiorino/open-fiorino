@@ -28,7 +28,7 @@ export { Legend, type LegendItem } from './chart/legend';
 export { type ChartMarker, TimeChart } from './chart/time-chart';
 export { FilterBar } from './filter-bar';
 export { Check } from './check';
-export { Envelope, envelopeColor, envelopeDark, envelopeLight } from './envelope';
+export { Envelope, envelopeColor, envelopeDark } from './envelope';
 export { Jar } from './jar';
 export { Stepper } from './stepper';
 export { addDays, addMonths, daysIn, isMonth, monthsApart } from './calendar-days';

@@ -869,7 +869,7 @@
   "envelopes.change": "Change envelope",
   "envelopes.changeAnyTime": "You can change the amounts at any time.",
   "envelopes.color": "Colour",
-  "envelopes.colors": "teal, purple, plum, blue, orange, sky blue, yellow, pink",
+  "envelopes.colors": "teal, indigo, plum, blue, rust, sky blue, mustard, pink",
   "envelopes.distribute": "Distribute",
   "envelopes.earlierBack": "Earlier purchases are back where they were.",
   "envelopes.earlierElsewhere": "{{count}} from earlier are elsewhere. Move them here?",

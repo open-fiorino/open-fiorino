@@ -41,6 +41,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | "Undo" of moved money: a later change of one of its sides blocks it | `envelopes/envelopes.service.ts`, `undoMove` |
 | An envelope is one category; several shops, not several categories, make it wide | `envelopes/envelopes.service.ts` |
 | An envelope is white with a coloured flap, not a whole coloured envelope with a window or an open one with a sheet; its eight colours are livelier, brown became plum, and the places stay, so no data change | `ui/envelope.ts`, `styles.css`, [design.md](design.md#colour) |
+| Envelopes are a third lower, five in a row on a computer; the flap is one light grey for all and only the icon and the bar keep a colour, from eight calmer, deeper ones in the same places; no gradients | `ui/envelope.ts`, `styles.css`, [design.md](design.md#colour) |
 | The settings of Saving show the amount of an envelope set for the current month; changing it there changes it from this month on, as on Envelopes | `features/envelopes/envelope-settings.ts` |
 | Ticking an add-on on the settings opens its window first, so its preview and whom it suits are read before it is on; unticking switches it off at once with undo | `features/savings/settings.page.ts` |
 | Categories of 50/30/20 are set as needs or wants only on the settings of Saving; the screen of 50/30/20 shows the choice and links there | `features/savings/category-kinds.ts` |

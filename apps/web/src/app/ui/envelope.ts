@@ -1,20 +1,18 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Icon, type IconName } from './icon';
 
-const GREY = { '': 'var(--context)', '-light': 'var(--context-light)', '-dark': 'var(--text-2)' };
+const GREY = { '': 'var(--context)', '-dark': 'var(--text-2)' };
 const tone = (n: number | null | undefined, kind: keyof typeof GREY) =>
   n === null || n === undefined ? GREY[kind] : `var(--env-${n}${kind})`;
 
 /** The colour of an envelope by its place on the list of eight; grey for spending in none. */
 export const envelopeColor = (n: number | null | undefined) => tone(n, '');
-/** Its light tone, where its gradients start. */
-export const envelopeLight = (n: number | null | undefined) => tone(n, '-light');
-/** Its dark tone, for icons on white or on a pale tint of it. */
+/** Its dark tone, for icons on white, on the grey flap or on a pale tint of it. */
 export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
 
 /**
- * An envelope as a tile: white, with a flap of its colour, its icon on a seal at the tip, its name and what is left,
- * with a bar of what is left. Goes inside a button or a link. A state is told in words (`note`), the colour only
+ * An envelope as a tile: white, with a grey flap, its icon in its colour on a seal at the tip, its name and what is
+ * left, with a bar of what is left in its colour. Goes inside a button or a link. A state is told in words (`note`), the colour only
  * repeats it; `tiny` leaves the words to the row it stands in.
  */
 @Component({
@@ -23,7 +21,6 @@ export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[style.--c]': 'tone()',
-    '[style.--g]': 'light()',
     '[style.--d]': 'dark()',
     '[class.over]': 'over()',
     '[class.loose]': 'loose()',
@@ -37,8 +34,10 @@ export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
     <span class="seal"><ui-icon [name]="icon()" [size]="tiny() ? 16 : small() ? 18 : 22" /></span>
     @if (!tiny()) {
       <span class="name">{{ name() }}</span>
-      <strong class="num">{{ value() }}</strong>
-      <span class="note num">{{ note() }}</span>
+      <span class="sum">
+        <strong class="num">{{ value() }}</strong>
+        <span class="note num">{{ note() }}</span>
+      </span>
     }
     @if (level() !== null) {
       <span class="level" aria-hidden="true"><i [style.width.%]="share()"></i></span>
@@ -53,7 +52,7 @@ export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
       align-items: center;
       height: 100%;
       min-width: 0;
-      padding: 0 12px 14px;
+      padding: 0 10px 11px;
       overflow: hidden;
       border: 1px solid var(--line);
       border-radius: var(--radius);
@@ -61,13 +60,13 @@ export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
       color: var(--text);
       line-height: 1.4;
       text-align: center;
-      --flap: 58px;
+      --flap: 38px;
     }
     .flap {
       position: absolute;
       inset: 0 0 auto;
       height: var(--flap);
-      background: linear-gradient(to bottom right, var(--g), var(--c));
+      background: var(--env-flap);
       clip-path: polygon(0 0, 100% 0, 100% 18%, 57% 92%, 50% 99%, 43% 92%, 0 18%);
       transform-origin: top;
     }
@@ -76,25 +75,31 @@ export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
       display: grid;
       flex: none;
       place-items: center;
-      width: 48px;
-      height: 48px;
-      margin-top: 26px;
+      width: 36px;
+      height: 36px;
+      margin-top: 15px;
       border-radius: var(--round);
       background: var(--card);
-      box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--c) 30%, #fff),
-        0 3px 8px -2px rgb(6 27 49 / 0.22);
+      box-shadow: 0 0 0 1px var(--env-seal);
       color: var(--d);
     }
     .name {
       max-width: 100%;
-      margin-top: 8px;
+      margin-top: 4px;
       overflow-wrap: anywhere;
       font-size: var(--type-m);
       font-weight: 500;
     }
+    .sum {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: center;
+      gap: 0 6px;
+      max-width: 100%;
+    }
     strong {
-      font-size: var(--type-xl);
+      font-size: var(--type-l);
       line-height: 1.3;
       white-space: nowrap;
     }
@@ -105,8 +110,8 @@ export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
     .level {
       flex: none;
       width: 100%;
-      height: 8px;
-      margin-top: 9px;
+      height: 5px;
+      margin-top: 6px;
       overflow: hidden;
       border-radius: var(--radius-xs);
       background: color-mix(in srgb, var(--c) 18%, #fff);
@@ -115,7 +120,7 @@ export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
       display: block;
       height: 100%;
       border-radius: var(--radius-xs);
-      background: linear-gradient(135deg, var(--g), var(--c));
+      background: var(--c);
     }
     :host(.over) {
       border-color: var(--err);
@@ -143,6 +148,9 @@ export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
     :host(.small) {
       padding: 0 2px 8px;
       --flap: 32px;
+    }
+    :host(.small) .sum {
+      display: contents;
     }
     :host(.small) .seal {
       width: 32px;
@@ -250,7 +258,6 @@ export class Envelope {
   /** Not an envelope: spending in none. */
   readonly loose = input(false);
   protected readonly tone = computed(() => envelopeColor(this.color()));
-  protected readonly light = computed(() => envelopeLight(this.color()));
   protected readonly dark = computed(() => envelopeDark(this.color()));
   protected readonly share = computed(() =>
     this.over() ? 100 : Math.max(0, Math.min(1, this.level() ?? 0)) * 100,

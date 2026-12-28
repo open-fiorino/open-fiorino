@@ -25,21 +25,20 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 - The main button is dark (`--action`). There is one on a screen; the others are `secondary` or `link`.
 - A pillar has its accent, taken from the neon: blue for saving, indigo for investing, fuchsia for debts. `data-pillar` sets `--accent`, `--accent-2` and `--accent-soft`.
 - The tile of an envelope is `ui-envelope`, large on Envelopes, `small` in a card and `tiny` beside a row of "Do zrobienia" or "Stałe opłaty"; a month against an even pace is `ui-pace-chart`, a line beside an amount is `ui-spark`.
-- An envelope is white with a flap in its colour, its icon on a round white seal at the tip of the flap, and a bar of what is left. Over its amount the border, the amount, the words and the full bar are red; the flap keeps its colour. "Bez koperty" and "Wszystkie" are dashed, without a flap. On pointing the flap opens a little, never with less motion.
-- Envelopes have eight colours, `--env-0` to `--env-7`; 0 is payments, `--jar` is for jars. One envelope has one colour everywhere: its tile, the ring of Budget, Reports, the dashboard, transactions. Neighbours were checked for people who tell colours apart poorly, so lists and rings keep the order of envelopes, not of amounts.
-- Each colour has two tones: `--env-N-light`, where its gradients start, and `--env-N-dark` for icons on white or on a pale tint of it (`envelopeLight`, `envelopeDark` in `ui/envelope.ts`). Grey has `--context-light` and `--text-2`. Never mix a colour with navy for an icon: it turns muddy. Text on a tile is `--text` or `--text-2`; text keeps 4.5:1 and icons 3:1 (`e2e/envelope-look.spec.ts`).
+- An envelope is white with one light grey flap for all (`--env-flap`), its icon in its colour on a round white seal at the tip of the flap, its name, the amount with "z …" in one line (a long amount moves the words to the next line, never cut) and a thin bar of what is left in its colour. A large tile is about 122 px high, five in a row on a computer, two on a phone; jars on Envelopes are as low and share the columns. Over its amount the border, the amount, the words and the full bar are red. "Bez koperty" and "Wszystkie" are dashed, without a flap. On pointing the flap opens a little, never with less motion.
+- Envelopes have eight calm colours, `--env-0` to `--env-7`; 0 is payments, `--jar` is for jars. One envelope has one colour everywhere: its icon and bar, the ring of Budget, Reports, the dashboard, transactions, share cards. Neighbours were checked for people who tell colours apart poorly, so lists and rings keep the order of envelopes, not of amounts.
+- Each colour has a dark tone, `--env-N-dark`, the colour mixed 74% with `--text`, for icons on white, on the grey flap or on a pale tint of it (`envelopeDark` in `ui/envelope.ts`); grey uses `--text-2`. Text on a tile is `--text` or `--text-2`; text keeps 4.5:1 and icons 3:1 (`e2e/envelope-look.spec.ts`).
 - Green and red mean a gain, a loss or a state, and on lists of bank transactions money coming in and going out. A sign or a word always stands beside them. A transfer between own accounts and a balance stay neutral; in the list of all accounts a transfer has no sign, as it is one row for both sides.
 - A category wears the colour and icon of its envelope (`ui-mark`), on every list of bank transactions; without an envelope the icon known by its name, in grey (`--context`); without a category an empty dashed square. The icon keeps 3:1 against its tile, amounts 4.5:1 (`e2e/transfers.spec.ts`).
 
 ## Neon and gradients
 
-Only in these places:
+Only in these places; envelopes, their flaps, bars, rings, dots and marks stay flat:
 
 - `--neon`: the side of the sign-in screen on a computer, with the drawing alone; a phone shows no side. `--neon-band` is the version for low, wide places such as the header.
 - `app-header`, the band at the top of every screen (`--neon-header`). White words stay on its left, dark part (`--neon-text`); no buttons or views stand on it, only the icon of the menu's state and the logo.
 - `ui-avatar`: the person's colour with a neon corner.
 - The fill under the line of `ui-time-chart` and `ui-pace-chart`.
-- The flap and the bar of `ui-envelope`: from the light tone of its colour to the colour. Rings, charts, dots and marks stay flat.
 
 Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 

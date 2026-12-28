@@ -78,8 +78,8 @@ button.pool:hover {
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
 }
 .tile {
   min-width: 0;
@@ -98,16 +98,18 @@ button.pool:hover {
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  padding: 14px 8px 16px;
+  padding: 8px 8px 11px;
   border: 1px solid var(--line);
   background: var(--card);
   line-height: 1.45;
+}
+.tile.jar ui-jar {
+  zoom: 0.75;
 }
 .tile.jar:hover {
   background: var(--bg);
 }
 .tile.jar .name {
-  margin-top: 6px;
   font-size: var(--type-m);
   font-weight: 500;
   overflow-wrap: anywhere;
@@ -180,7 +182,12 @@ button.pool:hover {
   outline-offset: 2px;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1180px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 960px) {
   .tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

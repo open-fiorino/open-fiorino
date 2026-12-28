@@ -278,6 +278,9 @@ export class BankSyncService {
       'SELECT id, number, currency FROM bank_connection_accounts WHERE connection_id = $1',
       [c.id],
     );
+    // Before anything is saved, so a wrong one leaves the others as they were.
+    if (input.accounts.some((a) => !links.some((l) => l.id === a.id)))
+      throw new NotFoundException(problem('bankSync.noConnection'));
     const picked = input.accounts.flatMap((a) => (typeof a.to === 'number' ? [a.to] : []));
     const others = await this.db.query<{ accountId: number }>(
       `SELECT l.bank_account_id AS "accountId" FROM bank_connection_accounts l
@@ -288,8 +291,7 @@ export class BankSyncService {
     if (new Set(picked).size !== picked.length || others.length)
       throw new ConflictException(problem('bankSync.accountTwice'));
     for (const a of input.accounts) {
-      const link = links.find((l) => l.id === a.id);
-      if (!link) throw new NotFoundException(problem('bankSync.noConnection'));
+      const link = links.find((l) => l.id === a.id)!;
       const accountId =
         a.to === 'skip'
           ? null
@@ -310,8 +312,9 @@ export class BankSyncService {
   /** Fetches now, as the person asked; a fetch already running is awaited instead. */
   @Imports()
   async fetchNow(m: Member, connection: number, present: Present): Promise<FetchResult> {
+    const c = await this.need(m, connection);
     this.needReady();
-    return this.run(await this.need(m, connection), m, present);
+    return this.run(c, m, present);
   }
 
   /** Ends the consent of one bank; its transactions stay. */

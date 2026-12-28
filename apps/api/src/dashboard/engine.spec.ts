@@ -6,6 +6,7 @@ import {
   depositsTrend,
   investmentsTrend,
   loansTrend,
+  lowerSpending,
   monthEnds,
   onAccounts,
   pace,
@@ -256,5 +257,75 @@ describe('depositsTrend', () => {
   it('knows nothing without deposits, and no change with one month only', () => {
     expect(depositsTrend([0, 0])).toEqual({ change: null, line: [] });
     expect(depositsTrend([500])).toEqual({ change: null, line: [500] });
+  });
+});
+
+describe('lowerSpending', () => {
+  const both = { months: ['2026-10', '2026-11'], lastFile: '2026-12-20' };
+  const months = (oct: number, nov: number, noRate = 0) => [
+    { month: '2026-10', spent: oct, noRate: 0 },
+    { month: '2026-11', spent: nov, noRate },
+  ];
+
+  it('compares the last two whole months, not the one in progress', () => {
+    expect(lowerSpending('2026-12-28', months(3000, 2588), [both])).toEqual({
+      month: '2026-11',
+      before: '2026-10',
+      spent: 2588,
+      previous: 3000,
+      less: 412,
+    });
+  });
+
+  it('needs at least 5% less', () => {
+    expect(lowerSpending('2026-12-28', months(2000, 1900), [both])).toMatchObject({ less: 100 });
+    expect(lowerSpending('2026-12-28', months(2000, 1900.01), [both])).toBeNull();
+  });
+
+  it('needs at least 50 zł less', () => {
+    expect(lowerSpending('2026-12-28', months(500, 450), [both])).toMatchObject({ less: 50 });
+    expect(lowerSpending('2026-12-28', months(500, 450.01), [both])).toBeNull();
+  });
+
+  it('never speaks of higher or equal spending', () => {
+    expect(lowerSpending('2026-12-28', months(2000, 2500), [both])).toBeNull();
+    expect(lowerSpending('2026-12-28', months(2000, 2000), [both])).toBeNull();
+    expect(lowerSpending('2026-12-28', months(0, 0), [both])).toBeNull();
+  });
+
+  it('crosses the turn of the year', () => {
+    const spent = [
+      { month: '2026-11', spent: 1000, noRate: 0 },
+      { month: '2026-12', spent: 800, noRate: 0 },
+    ];
+    const account = { months: ['2026-11', '2026-12'], lastFile: '2027-01-02' };
+    expect(lowerSpending('2027-01-05', spent, [account])).toMatchObject({
+      month: '2026-12',
+      before: '2026-11',
+      less: 200,
+    });
+  });
+
+  it('is silent when an account has no transaction in either month', () => {
+    expect(
+      lowerSpending('2026-12-28', months(3000, 2000), [both, { months: ['2026-10'], lastFile: null }]),
+    ).toBeNull();
+    expect(
+      lowerSpending('2026-12-28', months(3000, 2000), [both, { months: ['2026-11'], lastFile: null }]),
+    ).toBeNull();
+    expect(lowerSpending('2026-12-28', months(3000, 2000), [])).toBeNull();
+  });
+
+  it('is silent with an old statement', () => {
+    const old = { months: ['2026-10', '2026-11'], lastFile: '2026-11-27' };
+    expect(lowerSpending('2026-12-28', months(3000, 2000), [old])).toBeNull();
+    expect(lowerSpending('2026-12-27', months(3000, 2000), [old])).toMatchObject({ less: 1000 });
+  });
+
+  it('counts another currency by its rate, and is silent when a rate is missing', () => {
+    const euro = { months: ['2026-10', '2026-11'], lastFile: '2026-12-01' };
+    const spent = [...months(1000, 900), { month: '2026-11', spent: 42.5, noRate: 0 }];
+    expect(lowerSpending('2026-12-28', spent, [both, euro])).toMatchObject({ spent: 942.5, less: 57.5 });
+    expect(lowerSpending('2026-12-28', months(1000, 800, 1), [both, euro])).toBeNull();
   });
 });

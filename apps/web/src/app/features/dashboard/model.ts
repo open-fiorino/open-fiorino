@@ -217,8 +217,6 @@ export interface Todo {
   tile?: Tile;
   /** A square with an icon. */
   icon?: IconName;
-  /** A drawing of the crest beside the text. */
-  picture?: PictureOf;
   /** The colour of the drawing, when the link does not give it; null is neutral. */
   pillar?: Pillar | null;
   action?: string;
@@ -232,8 +230,6 @@ export interface Todo {
   ends?: boolean;
   /** What a screen reader hears once it is ended. */
   said?: string;
-  /** News of the crest, which an "x" closes; the closest rule. */
-  badge?: 'news' | 'closest';
 }
 
 /** The pillar whose colour the drawing of a row takes; empty for none. */
@@ -308,38 +304,72 @@ export function reminderRow(r: DueReminder, today: string): Todo {
   return { ...row, action: tr('dashboard.moreAction'), link: r.link ?? undefined, ends: r.kind === 'price' };
 }
 
-/**
- * Adds what the crest brings: the news take the last of the rows shown first, so urgent ones stay above them; the
- * closest rule never met stands calm at the end.
- */
-export function withBadges(
-  list: Todo[],
+/** The last whole month clearly below the one before, from `GET dashboard/lower`. */
+export interface Lower {
+  month: string;
+  before: string;
+  spent: number;
+  previous: number;
+  less: number;
+  /** Closed under this key, as a reminder is. */
+  key: string;
+}
+
+/** One good thing at the bottom of things to do: a drawing, a short title, one line, and where a tap leads. */
+export interface Good {
+  kind: 'news' | 'spending' | 'rule';
+  key: string;
+  title: string;
+  line: string;
+  picture?: PictureOf;
+  /** Heights of the bars of the month before and of the last one, 0 to 1. */
+  bars?: [number, number];
+  link: string;
+  query?: Record<string, string>;
+}
+
+/** Good things in their order: news of the crest, lower spending, then the closest rule never met. */
+export function goodThings(
   news: NewsRow | null,
+  lower: Lower | null,
   closest: { rule: RuleState; key: string } | null,
-): Todo[] {
-  const all = [...list];
+): Good[] {
+  const all: Good[] = [];
   if (news)
-    all.splice(Math.min(all.length, SHOWN - 1), 0, {
+    all.push({
+      kind: 'news',
       key: 'badges',
-      text: news.text,
-      action: tr('badges.see'),
+      title: news.title,
+      line: news.line,
+      picture: news.picture,
       link: '/crest',
       query: news.open ? { open: news.open } : undefined,
-      picture: news.picture,
-      badge: 'news',
     });
+  if (lower) {
+    all.push({
+      kind: 'spending',
+      key: lower.key,
+      title: tr('dashboard.lessIn', {
+        month: capital(inMonthNamed(monthIndex(lower.month))),
+        amount: whole(lower.less),
+      }),
+      line: tr('dashboard.lessThan', { month: inMonthNamed(monthIndex(lower.before)) }),
+      bars: [1, lower.spent / lower.previous],
+      link: '/transactions',
+      query: { from: `${lower.month}-01`, to: `${lower.month}-${daysOf(lower.month)}`, kind: 'expense' },
+    });
+  }
   if (closest) {
     const { id } = closest.rule;
     const place = RULE_PLACES[id];
     all.push({
+      kind: 'rule',
       key: closest.key,
-      text: tr('badges.closestRow', { name: RULES[id].name }),
-      note: stateText(closest.rule),
-      icon: 'target',
-      action: place.action,
+      title: tr('badges.nearRule', { name: RULES[id].name }),
+      line: stateText(closest.rule),
+      picture: { kind: 'rule', name: id },
       link: place.link,
       query: place.query,
-      badge: 'closest',
     });
   }
   return all;

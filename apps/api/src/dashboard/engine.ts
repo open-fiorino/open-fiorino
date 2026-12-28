@@ -177,3 +177,45 @@ export function ahead<T extends { date: string; kind: string; amount: number }>(
     amount: fromGrosze(before.reduce((s, e) => s + grosze(e.amount), 0)),
   };
 }
+
+/** Less spending is good news only when it is at least this share and this amount below the month before. */
+export const LESS_SHARE = 0.05;
+export const LESS_AMOUNT = 50;
+
+export interface LowerSpending {
+  /** The last whole month, and the one before it. */
+  month: string;
+  before: string;
+  spent: number;
+  previous: number;
+  less: number;
+}
+
+/**
+ * The last whole month against the one before, when it was clearly lower. Silent when an account seen in full has
+ * no transaction in either month or a statement older than `OLD_STATEMENT_DAYS`, or a purchase has no rate in PLN.
+ * `spent`: everyday spending by month in PLN; `accounts`: the months each account has transactions in and the last
+ * day of its statements.
+ */
+export function lowerSpending(
+  day: string,
+  spent: { month: string; spent: number; noRate: number }[],
+  accounts: { months: string[]; lastFile: string | null }[],
+): LowerSpending | null {
+  const month = shiftMonth(day.slice(0, 7), -1);
+  const before = shiftMonth(month, -1);
+  if (!accounts.length) return null;
+  const whole = accounts.every(
+    (a) =>
+      a.months.includes(month) &&
+      a.months.includes(before) &&
+      (a.lastFile === null || daysBetween(a.lastFile, day) <= OLD_STATEMENT_DAYS),
+  );
+  const of = (m: string) => spent.filter((s) => s.month === m);
+  if (!whole || [...of(month), ...of(before)].some((s) => s.noRate > 0)) return null;
+  const sum = (m: string) => of(m).reduce((s, x) => s + grosze(x.spent), 0);
+  const [now, then] = [sum(month), sum(before)];
+  const less = then - now;
+  if (then <= 0 || less < grosze(LESS_AMOUNT) || less < then * LESS_SHARE) return null;
+  return { month, before, spent: fromGrosze(now), previous: fromGrosze(then), less: fromGrosze(less) };
+}

@@ -262,24 +262,32 @@ export interface News {
   })[];
 }
 export interface NewsRow {
-  text: string;
+  title: string;
+  line: string;
   picture: PictureOf;
-  /** Where "Zobacz" leads: "Mój herb" at that rule or moment, opened. */
+  /** Where the strip leads: "Mój herb" at that rule or moment, opened. */
   open: string | null;
 }
 
-/** All news in one row: of several levels of one moment only the highest counts, the newest first. */
+/** All news in one strip: of several levels of one moment only the highest counts, the newest first. */
 export function newsRow(n: News | null | undefined): NewsRow | null {
   if (!n?.items.length) return null;
   const all = [...new Map(n.items.map((b) => [b.id, b])).values()].reverse();
   const b = all[0]!;
   const picture: PictureOf =
     b.kind === 'rule' ? { kind: 'rule', name: b.id } : { kind: 'badge', name: b.id, level: b.level };
-  if (n.first) return { text: tr('badges.firstTime'), picture, open: null };
-  if (all.length > 1) return { text: tr('badges.newMany', { count: all.length }), picture, open: null };
+  if (n.first)
+    return { title: tr('badges.crestReady'), line: tr('badges.crestReadyLine'), picture, open: null };
+  if (all.length > 1)
+    return {
+      title: tr('badges.newMany', { count: all.length }),
+      line: tr('badges.newManyLine'),
+      picture,
+      open: null,
+    };
   return b.kind === 'rule'
-    ? { text: tr('badges.newRule', { name: RULES[b.id].name }), picture, open: b.id }
-    : { text: tr('badges.newMoment', { name: momentName(b) }), picture, open: `${b.id}-${b.level}` };
+    ? { title: RULES[b.id].name, line: tr('badges.newRule'), picture, open: b.id }
+    : { title: momentName(b), line: tr('badges.newMoment'), picture, open: `${b.id}-${b.level}` };
 }
 
 /** The screen each rule is about, where its sign stands, and the word of its button. */

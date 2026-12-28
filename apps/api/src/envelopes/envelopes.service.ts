@@ -208,6 +208,26 @@ export class EnvelopesService {
   }
 
   /**
+   * Everyday spending by whole month as the dashboard counts it without envelopes: all but regular payments, without
+   * purchases hidden from the member; `noRate` counts those without a rate in PLN.
+   */
+  async everydayByMonth(scope: Scope, first: string, last: string) {
+    const child = scope.member.role === 'child';
+    const [fixed, payments] = await Promise.all([
+      child ? null : this.fixedCategory(this.db, scope.householdId),
+      child ? { claimed: [] } : this.bills.payments(scope, first, last),
+    ]);
+    return this.db.query<{ month: string; spent: number; noRate: number }>(
+      `SELECT to_char(t.date, 'YYYY-MM') AS month, coalesce(sum(-t.pln), 0) AS spent,
+              (count(DISTINCT t.tx_id) FILTER (WHERE t.pln IS NULL))::int AS "noRate"
+       FROM ${countedParts('$4')} t
+       WHERE t.account_id = ANY($1::bigint[]) AND ${SPENDING} AND t.hidden_by IS NULL
+         AND t.tx_id <> ALL ($5::bigint[]) AND t.category_id IS DISTINCT FROM $6::bigint GROUP BY 1`,
+      [scope.home(), monthRange(first).from, monthRange(last).to, scope.member.id, payments.claimed, fixed],
+    );
+  }
+
+  /**
    * Where spending belongs: categories with an envelope or of payments (`inside`), and transactions that paid a regular
    * payment of the months from `first` (`claimed`; without a month: of the last year).
    */

@@ -344,6 +344,7 @@ export const ROUTES: Record<string, RouteAccess> = {
 
   'GET /api/account/export': imports('self'),
   'GET /api/dashboard': at('accounts'),
+  'GET /api/dashboard/lower': at('accounts'),
 
   'GET /api/tax/years': at('self'),
   'GET /api/tax/pit38/:year': at('self', { values: YEAR }),

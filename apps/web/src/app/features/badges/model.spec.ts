@@ -227,22 +227,24 @@ describe('signs on the screens', () => {
   });
 });
 
-describe('news of the crest in things to do', () => {
+describe('news of the crest at the bottom of things to do', () => {
   const news = (items: News['items'], first = false): News => ({ first, level: 2, items });
 
-  it('is one row for one rule or moment, which opens it on the screen of the crest', () => {
+  it('is one strip for one rule or moment, which opens it on the screen of the crest', () => {
     expect(newsRow(news([{ kind: 'rule', id: 'futureAccount', level: 1, home: false }]))).toEqual({
-      text: 'Spełniona zasada: Konto na przyszłość',
+      title: 'Konto na przyszłość',
+      line: 'Spełniona zasada',
       picture: { kind: 'rule', name: 'futureAccount' },
       open: 'futureAccount',
     });
     expect(newsRow(news([{ kind: 'moment', id: 'firstPurchase', level: 1, home: false }]))).toMatchObject({
-      text: 'Ważna chwila: Pierwsza inwestycja',
+      title: 'Pierwsza inwestycja',
+      line: 'Nowe osiągnięcie',
       open: 'firstPurchase-1',
     });
   });
 
-  it('is one row with their number for several, the levels of one moment counted once', () => {
+  it('is one strip with their number for several, the levels of one moment counted once', () => {
     const row = newsRow(
       news([
         { kind: 'moment', id: 'investingYears', level: 1, home: false },
@@ -251,16 +253,18 @@ describe('news of the crest in things to do', () => {
       ]),
     );
     expect(row).toEqual({
-      text: 'Nowe w herbie: 2',
+      title: 'Nowe w herbie: 2',
+      line: 'Zasady i ważne chwile',
       picture: { kind: 'rule', name: 'patience' },
       open: null,
     });
   });
 
   it('says it quietly the first time, and nothing without news', () => {
-    expect(newsRow(news([{ kind: 'rule', id: 'patience', level: 1, home: false }], true))!.text).toBe(
-      'Herb i ważne chwile z Twoich danych są gotowe',
-    );
+    expect(newsRow(news([{ kind: 'rule', id: 'patience', level: 1, home: false }], true))).toMatchObject({
+      title: 'Twój herb jest gotowy',
+      line: 'Zasady i ważne chwile z Twoich danych',
+    });
     expect(newsRow(news([]))).toBeNull();
     expect(newsRow(undefined)).toBeNull();
   });

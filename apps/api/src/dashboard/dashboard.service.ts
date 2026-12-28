@@ -2,13 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { BankService } from '../bank/bank.service.js';
 import { BillsService } from '../bills/bills.service.js';
-import { Access, countedTx, personalRow, type Member, type Scope } from '../common/access.js';
+import { Access, countedTx, personalRow, seenTx, type Member, type Scope } from '../common/access.js';
 import { monthRange, shiftMonth, today } from '../common/dates.js';
 import { sumMoney } from '../common/money.js';
 import { day } from '../common/zod.js';
 import { Db } from '../db/db.service.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { InvestmentsService } from '../investments/investments.service.js';
+import { LayoutService } from '../layout/layout.service.js';
 import { LoansService } from '../loans/loans.service.js';
 import { SavingsService } from '../savings/savings.service.js';
 import { DepositsService } from '../deposits/deposits.service.js';
@@ -19,6 +20,7 @@ import {
   depositsTrend,
   investmentsTrend,
   loansTrend,
+  lowerSpending,
   monthEnds,
   pace,
   onAccounts,
@@ -29,6 +31,8 @@ export const DashboardQuery = z.object({
 });
 
 const RECENT = 5;
+/** The key under which the news of lower spending of a month is closed, as a reminder is. */
+const spendingKey = (month: string) => `spending:${month}`;
 
 /** One answer for the dashboard, from the same services as the screens it links to. */
 @Injectable()
@@ -43,7 +47,38 @@ export class DashboardService {
     private readonly access: Access,
     private readonly savings: SavingsService,
     private readonly deposits: DepositsService,
+    private readonly layout: LayoutService,
   ) {}
+
+  /**
+   * Good news of spending for things to do: the last whole month clearly below the one before, from home accounts
+   * seen in full. Null without the pillar of saving, or once closed for that month.
+   */
+  async lower(m: Member, day = today()) {
+    const layout = await this.layout.get(m);
+    if (!layout.features.saving.on) return { lower: null };
+    const month = shiftMonth(day.slice(0, 7), -1);
+    const before = shiftMonth(month, -1);
+    const closed = await this.db.one(
+      'SELECT 1 FROM reminder_marks WHERE user_id = $1 AND key = $2 AND closed',
+      [m.id, spendingKey(month)],
+    );
+    if (closed) return { lower: null };
+    const scope = await this.access.scope(m);
+    const ids = scope.home();
+    const [spent, accounts] = await Promise.all([
+      this.envelopes.everydayByMonth(scope, before, month),
+      this.db.query<{ months: string[]; lastFile: string | null }>(
+        `SELECT coalesce(array_agg(DISTINCT to_char(t.date, 'YYYY-MM'))
+                  FILTER (WHERE t.date BETWEEN $2::date AND $3::date), '{}') AS months,
+                max(t.date) FILTER (WHERE t.source = 'file') AS "lastFile"
+         FROM unnest($1::bigint[]) AS a(id) LEFT JOIN ${seenTx('$4')} t ON t.account_id = a.id GROUP BY a.id`,
+        [ids, monthRange(before).from, monthRange(month).to, m.id],
+      ),
+    ]);
+    const lower = lowerSpending(day, spent, accounts);
+    return { lower: lower && { ...lower, key: spendingKey(month) } };
+  }
 
   async summary(m: Member, day = today()) {
     const scope = await this.access.scope(m);

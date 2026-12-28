@@ -13,13 +13,11 @@ import {
   headline,
   move,
   nextPayment,
-  SHOWN,
   type Tile,
   tilesOf,
-  type Todo,
   todos,
   toLayout,
-  withBadges,
+  goodThings,
 } from './model';
 import type { RuleState } from '../badges/model';
 
@@ -443,53 +441,67 @@ describe('portfolioFacts', () => {
   });
 });
 
-describe('what the crest adds to things to do', () => {
-  const row = (key: string): Todo => ({ key, text: key });
+describe('one good thing at the bottom of things to do', () => {
   const news = {
-    text: 'Ważna chwila: Pierwsza inwestycja',
+    title: 'Pierwsza inwestycja',
+    line: 'Nowe osiągnięcie',
     picture: { kind: 'rule', name: 'patience' },
     open: 'firstPurchase-1',
   } as const;
+  const lower = {
+    month: '2026-11',
+    before: '2026-10',
+    spent: 2588,
+    previous: 3000,
+    less: 412,
+    key: 'spending:2026-11',
+  };
   const rule: RuleState = {
     id: 'spreadRisk',
     met: null,
     now: { known: true, met: false, share: 0.7, kinds: 3, biggest: 0.14 },
     hidden: false,
   };
+  const closest = { rule, key: 'rule:spread-risk' };
 
-  it('puts the news in the last of the rows shown first, so two urgent ones stay above', () => {
-    const keys = (n: number) =>
-      withBadges(
-        Array.from({ length: n }, (_, i) => row(`r${i}`)),
-        news,
-        null,
-      ).map((t) => t.key);
-    expect(keys(0)).toEqual(['badges']);
-    expect(keys(1)).toEqual(['r0', 'badges']);
-    expect(keys(3)).toEqual(['r0', 'r1', 'badges', 'r2']);
-    expect(SHOWN).toBe(3);
-    const [, , item] = withBadges([row('a'), row('b')], news, null);
-    expect(item).toMatchObject({
+  it('goes from the news of the crest to lower spending to the closest rule', () => {
+    expect(goodThings(news, lower, closest).map((g) => g.kind)).toEqual(['news', 'spending', 'rule']);
+    expect(goodThings(null, null, closest).map((g) => g.kind)).toEqual(['rule']);
+    expect(goodThings(null, null, null)).toEqual([]);
+  });
+
+  it('opens the crest at the news', () => {
+    expect(goodThings(news, null, null)[0]).toMatchObject({
+      key: 'badges',
+      title: 'Pierwsza inwestycja',
+      line: 'Nowe osiągnięcie',
       link: '/crest',
       query: { open: 'firstPurchase-1' },
-      action: 'Zobacz',
-      badge: 'news',
     });
   });
 
-  it('ends the list with the closest rule, leading to its screen without dots', () => {
-    const list = withBadges([row('a')], null, { rule, key: 'rule:spread-risk' });
-    expect(list.map((t) => t.key)).toEqual(['a', 'rule:spread-risk']);
-    expect(list[1]).toMatchObject({
-      text: 'Najbliższa zasada: Rozłożone ryzyko',
+  it('says how much less the last month was, with two bars, and opens its spending', () => {
+    const [g] = goodThings(null, lower, null);
+    expect(g!.title.replace(/\s/g, ' ')).toBe('W listopadzie 412 zł mniej');
+    expect(g).toMatchObject({
+      key: 'spending:2026-11',
+      line: 'Wydaliście mniej niż w październiku',
+      link: '/transactions',
+      query: { from: '2026-11-01', to: '2026-11-30', kind: 'expense' },
+    });
+    expect(g!.bars![1]).toBeCloseTo(2588 / 3000);
+  });
+
+  it('shows the closest rule pale with what is missing, leading to its screen', () => {
+    const [g] = goodThings(null, null, closest);
+    expect(g).toMatchObject({
+      key: 'rule:spread-risk',
+      title: 'Blisko zasady: Rozłożone ryzyko',
+      picture: { kind: 'rule', name: 'spreadRisk' },
       link: '/investments/assets',
       query: { view: 'mix' },
-      action: 'Skład',
-      icon: 'target',
-      badge: 'closest',
     });
-    expect(list[1]!.reminders).toBeUndefined();
-    expect(list[1]!.note!.replace(/\s/g, ' ')).toBe('Największa spółka to 14% portfela, zasada mówi o 10%');
+    expect(g!.line.replace(/\s/g, ' ')).toBe('Największa spółka to 14% portfela, zasada mówi o 10%');
   });
 });
 

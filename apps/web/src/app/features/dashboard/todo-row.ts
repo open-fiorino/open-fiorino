@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output, type WritableSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Button, DayLeaf, Envelope, Icon, Picture, Tick } from '../../ui';
+import { Button, DayLeaf, Envelope, Icon, Tick } from '../../ui';
 import type { Todo } from './model';
 
 /** How long the tick shows before the row folds, and how long it folds, in milliseconds. */
@@ -28,7 +28,7 @@ export async function tickAndFold(
 /** One thing to do: its drawing, one or two lines and one button. */
 @Component({
   selector: 'app-todo-row',
-  imports: [Button, DayLeaf, Envelope, Icon, Picture, RouterLink, Tick, TranslocoPipe],
+  imports: [Button, DayLeaf, Envelope, Icon, RouterLink, Tick, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.gone]': 'gone()' },
   template: `
@@ -36,9 +36,7 @@ export async function tickAndFold(
     <div class="fold">
       <div class="row">
         <span class="mark" aria-hidden="true">
-          @if (t.picture) {
-            <ui-picture [of]="t.picture" drawn />
-          } @else if (t.tile) {
+          @if (t.tile) {
             <ui-envelope
               tiny
               [name]="t.tile.name"
@@ -85,16 +83,6 @@ export async function tickAndFold(
             (click)="opened.emit()"
             >{{ t.action }}</a
           >
-        }
-        @if (t.badge === 'news') {
-          <button
-            class="x"
-            type="button"
-            [attr.aria-label]="'dashboard.closeItem' | transloco: { text: t.text }"
-            (click)="closed.emit()"
-          >
-            <ui-icon name="close" [size]="16" />
-          </button>
         }
       </div>
     </div>
@@ -158,21 +146,6 @@ export async function tickAndFold(
     .bad {
       color: var(--err);
     }
-    .x {
-      display: grid;
-      flex: none;
-      place-items: center;
-      width: 44px;
-      height: 44px;
-      margin: 0 -12px 0 -8px;
-      border: 0;
-      border-radius: var(--radius-s);
-      background: none;
-      color: var(--text-2);
-    }
-    .x:hover {
-      background: var(--sunk);
-    }
     @media (prefers-reduced-motion: no-preference) {
       :host(.gone) {
         grid-template-rows: 0fr;
@@ -193,6 +166,4 @@ export class TodoRow {
   readonly gone = input(false);
   readonly end = output();
   readonly opened = output();
-  /** The "x" of the news of the crest. */
-  readonly closed = output();
 }

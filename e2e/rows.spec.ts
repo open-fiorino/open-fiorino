@@ -38,10 +38,10 @@ test('a press in the middle of a row opens its thing @phone', async ({ page }) =
   await press(page, page.getByRole('row', { name: /Pralnia/ }));
   await expect(dialog).toContainText('Pralnia Przykład');
 
-  await page.goto('/transactions/accounts');
+  await page.goto('/accounts');
   await press(page, page.getByRole('row', { name: /Gotówka/ }));
-  await expect(dialog.getByRole('heading', { name: 'Gotówka w domu' })).toBeVisible();
-  await expect(dialog.getByLabel('Saldo')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Gotówka w domu', level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/accounts\/\d+$/);
 
   await page.goto('/bills/regular');
   await press(page, page.getByRole('row', { name: /Czynsz/ }));

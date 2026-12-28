@@ -208,7 +208,7 @@ test('each place shows its sign or streak, and a rule not met has no "x"', async
     [householdId, id, ['2026-01-01', '2026-02-01', '2026-03-01']],
   );
 
-  await page.goto('/transactions/accounts');
+  await page.goto('/accounts');
   await expect(sign(page, 'city')).toContainText('Miasto');
   await expect(sign(page, 'safetyCushion')).toBeHidden();
 
@@ -350,7 +350,7 @@ test('with the crest hidden no sign, streak or row of it stands on any screen', 
   expect((await r.patch('/api/badges/prefs', { data: { off: true } })).ok()).toBe(true);
   for (const path of [
     '/dashboard',
-    '/transactions/accounts',
+    '/accounts',
     '/investments',
     '/investments/assets',
     '/investments/assets?view=mix',

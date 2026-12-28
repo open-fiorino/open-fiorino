@@ -27,5 +27,5 @@ export function summary(accounts: readonly BankAccount[]): Summary {
 /** `mBank …0001`, `gotówka`, or nothing when the name already says it. */
 export function detail(a: BankAccount, cash: string): string {
   const text = a.cash ? cash : a.number ? `${a.bank} …${a.number.slice(-4)}` : a.bank;
-  return text === a.name ? '' : text;
+  return text.toLowerCase() === a.name.toLowerCase() ? '' : text;
 }

@@ -27,7 +27,7 @@ test('a bank file ends with one screen: another file, or its account @phone', as
   await drop(page).setInputFiles(mbankFile([['2026-12-06', 'Zakupy', 'Sklep', -14]], undefined, 'nowy.csv'));
   await page.getByRole('button', { name: /^Zapisz 1/ }).click();
   await done(page).getByRole('link', { name: 'Przejdź do rachunku' }).click();
-  await expect(page).toHaveURL(/\/transactions\?account=\d+$/);
+  await expect(page).toHaveURL(/\/accounts\/\d+$/);
 });
 
 test('a broker file leads to its account; one that cannot be read is told beside', async ({ page }) => {

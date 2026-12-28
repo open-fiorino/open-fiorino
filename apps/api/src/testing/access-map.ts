@@ -209,6 +209,7 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/bank/transactions/:id': at('accounts', { ids: { id: 'bank_tx' } }),
   'GET /api/bank/accounts': at('accounts'),
   'POST /api/bank/accounts': at('accounts'),
+  'GET /api/bank/accounts/:id': at('accounts', { ids: { id: 'bank_accounts' } }),
   'GET /api/bank/accounts/:id/removal': at('accounts', { ids: { id: 'bank_accounts' } }),
   'DELETE /api/bank/accounts/:id': at('accounts', { ids: { id: 'bank_accounts' } }),
   'POST /api/bank/accounts/:id/restore': at('accounts', { ids: { id: 'bank_accounts' } }),

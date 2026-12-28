@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, signUp, uploadBank, viewLink } from './helpers';
+import { headerAction, mbankFile, noSidewaysScroll, signUp, uploadBank, viewLink } from './helpers';
 
 const OTHER_ACCOUNT = '22 1140 2004 0000 3002 0000 0002';
 
@@ -151,14 +151,13 @@ test('cash spending by hand and a balance typed in for a day', async ({ page }) 
   await expect(page.getByRole('row', { name: /Lody/ })).toContainText('Gotówka');
   await expect(page.getByRole('row', { name: /Lody/ })).toContainText('−25,00');
 
-  await viewLink(page, 'Konta').click();
-  await page.getByRole('button', { name: 'mBank …0001' }).click();
+  await page.goto('/accounts');
+  await page.getByRole('link', { name: 'mBank …0001' }).click();
+  await (await headerAction(page, 'Zmień saldo')).click();
   await page.getByRole('dialog').getByLabel('Saldo', { exact: true }).fill('1000');
   await page.getByRole('dialog').getByLabel('Na dzień').fill('2026-11-30');
   await page.getByRole('button', { name: 'Zapisz saldo' }).click();
-  await expect(page.locator('app-bank-accounts').getByRole('row', { name: /mBank …0001/ })).toContainText(
-    '900,00',
-  );
+  await expect(page.getByTestId('balance')).toContainText('900,00');
 });
 
 const PKO = `"Data operacji","Data waluty","Typ transakcji","Kwota","Waluta","Saldo po transakcji","Opis transakcji","",""
@@ -238,8 +237,8 @@ test('undoing the last of three statements brings back the balance of the one be
 }) => {
   await signUp(page);
   await uploadMonths(page);
-  await page.goto('/transactions/accounts');
-  const row = page.locator('app-bank-accounts').getByRole('row', { name: /mBank …0001/ });
+  await page.goto('/accounts');
+  const row = page.getByRole('row', { name: /mBank …0001/ });
   await expect(row).toContainText(/1\s?500,00/);
 
   await page.goto('/import?from=bank');
@@ -248,7 +247,7 @@ test('undoing the last of three statements brings back the balance of the one be
   await upload.getByRole('button', { name: 'Usuń 1 operacji' }).click();
   await expect(page.getByRole('row', { name: /grudzien\.csv/ })).toHaveCount(0);
 
-  await page.goto('/transactions/accounts');
+  await page.goto('/accounts');
   await expect(row).toContainText(/1\s?200,00/);
   expect(await accountBalance(page)).toEqual({
     balance: 1200,

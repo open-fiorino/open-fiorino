@@ -1,5 +1,14 @@
 import { expect, type Page, test } from '@playwright/test';
-import { joinHousehold, mbankFile, noSidewaysScroll, setLevel, signUp, sql, uploadBank } from './helpers';
+import {
+  headerAction,
+  joinHousehold,
+  mbankFile,
+  noSidewaysScroll,
+  setLevel,
+  signUp,
+  sql,
+  uploadBank,
+} from './helpers';
 
 const FIRST = '11 1140 2004 0000 3002 0000 8001';
 const SECOND = '11 1140 2004 0000 3002 0000 8002';
@@ -55,17 +64,17 @@ test('a bank account goes with its transactions and comes back with every link @
   const before = await state();
   expect(before.loan.accountId).toBe(a);
 
-  await page.goto('/transactions/accounts');
+  await page.goto(`/accounts/${a}`);
   const name = before.accounts.find((x: { id: number }) => x.id === a).name;
-  await page.getByRole('button', { name, exact: true }).first().click();
+  await (await headerAction(page, 'Usuń konto')).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Usuń konto' }).click();
   await expect(dialog.getByText('Zniknie: 3 transakcje.')).toBeVisible();
   await expect(dialog.getByText(/Zmienią się budżet, koperty/)).toBeVisible();
   await expect(dialog.getByText(/Raty kredytów płacone z tego konta/)).toBeVisible();
   await noSidewaysScroll(page);
   await dialog.getByRole('button', { name: 'Usuń konto' }).click();
   await expect(page.getByText(/usunięte\. Możesz to cofnąć/)).toBeVisible();
+  await expect(page).toHaveURL(/\/accounts$/);
 
   expect((await json(page, 'bank/accounts')).map((x: { id: number }) => x.id)).toEqual([b]);
   expect((await json(page, `loans/${loan}`)).loan.accountId).toBeNull();
@@ -73,7 +82,7 @@ test('a bank account goes with its transactions and comes back with every link @
   expect((await items(page, b))[0].transfer).toBe(false);
 
   await page.getByRole('button', { name: 'Cofnij' }).click();
-  await expect(page.getByRole('button', { name, exact: true })).toHaveCount(name === 'x' ? 0 : 1);
+  await expect(page.getByRole('link', { name, exact: true })).toHaveCount(1);
   expect(await state()).toEqual(before);
 });
 

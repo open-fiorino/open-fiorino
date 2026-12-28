@@ -459,6 +459,7 @@ test('one user cannot see or change bank data of another', async ({ browser }) =
     0,
   );
   expect((await (await b.request.get('/api/bank/accounts')).json()).length).toBe(0);
+  expect((await b.request.get(`/api/bank/accounts/${mine.accountId}`)).status()).toBe(404);
   expect((await (await b.request.get('/api/bank/transactions/totals')).json()).count).toBe(0);
   expect(
     (

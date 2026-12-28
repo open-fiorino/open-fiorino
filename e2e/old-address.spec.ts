@@ -7,6 +7,11 @@ test('an old Polish address leads to the same screen, also after signing in', as
   await expect(page).toHaveURL(/\/investments\/assets\?view=map$/);
   await page.goto('/budzet/wydatki');
   await expect(page).toHaveURL(/\/budget\/spending$/);
+  for (const old of ['/transakcje/konta', '/transactions/accounts']) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/accounts$/);
+    await expect(page.getByRole('heading', { name: 'Konta', level: 1 })).toBeVisible();
+  }
 
   await page.goto('/podatki?rok=2024');
   await expect(page).toHaveURL(/\/tax\?year=2024$/);

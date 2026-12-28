@@ -68,7 +68,7 @@ test('headings of a short table on a phone are read but not focused; six rows sh
       );
   };
   await add(1, 5);
-  await page.goto('/transactions/accounts');
+  await page.goto('/accounts');
   await expect(page.getByRole('row', { name: /Konto 5/ })).toBeVisible();
   await expect(page.locator('main table')).toMatchAriaSnapshot(`
     - rowgroup:
@@ -208,20 +208,20 @@ onSeeded('the cash flow is two lists with names and amounts for a screen reader'
 
 test('the open view is outlined for the keyboard only @phone', async ({ page }) => {
   await signUp(page);
-  await page.goto('/transactions');
+  await page.goto('/budget');
   // In the menu on a computer, on the screen on a phone.
   const on = page.locator(':is(app-header .strip, #menu .tree) [aria-current=page]:visible');
   const outline = () => on.evaluate((e) => getComputedStyle(e).outlineStyle);
   await expect(on).toBeVisible();
   await page.waitForTimeout(200);
   expect(await outline()).toBe('none');
-  await viewLink(page, 'Konta').click();
-  await expect(on).toHaveText('Konta');
+  await viewLink(page, 'Wydatki').click();
+  await expect(on).toHaveText('Wydatki');
   await page.waitForTimeout(200);
   expect(await outline()).toBe('none');
-  await viewLink(page, 'Lista').focus();
+  await viewLink(page, 'Miesiąc').focus();
   await page.keyboard.press('Enter');
-  await expect(on).toHaveText('Lista');
+  await expect(on).toHaveText('Miesiąc');
   await expect(on).toBeFocused();
   expect(await outline()).toBe('solid');
 });

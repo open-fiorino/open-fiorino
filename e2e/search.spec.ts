@@ -82,7 +82,7 @@ test('find a transaction, walk the results with the keyboard and open the filter
   await expect(page.getByText('BIEDRONKA 1234')).toHaveCount(0);
 });
 
-test('screens, instruments, envelopes and loans open on their own screens', async ({ page }) => {
+test('screens, instruments, envelopes, loans and accounts open on their own screens', async ({ page }) => {
   const loan = await seed(page);
   await page.goto('/dashboard');
 
@@ -110,6 +110,13 @@ test('screens, instruments, envelopes and loans open on their own screens', asyn
   await box.fill('mieszkanie');
   await page.getByRole('option', { name: /Kredyt na mieszkanie/ }).click();
   await expect(page).toHaveURL(new RegExp(`/loans/${loan}$`));
+
+  await page.request.post('/api/bank/accounts', { data: { name: 'Konto na wakacje' } });
+  box = await openSearch(page);
+  await box.fill('wakacje');
+  await page.getByRole('group', { name: 'Konta' }).getByRole('option', { name: 'Konto na wakacje' }).click();
+  await expect(page).toHaveURL(/\/accounts\/\d+$/);
+  await expect(page.getByRole('heading', { name: 'Konto na wakacje', level: 1 })).toBeVisible();
 });
 
 test('a question finds no chat, and "MCP" or "agent" opens the window of the agent', async ({ page }) => {

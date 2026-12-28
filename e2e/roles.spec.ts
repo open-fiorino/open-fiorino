@@ -1,6 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { apiToken, confirmIt, proofRunsOut, mbankFile, mcp, type Role, signUp, uploadBank } from './helpers';
+import {
+  apiToken,
+  confirmIt,
+  headerAction,
+  proofRunsOut,
+  mbankFile,
+  mcp,
+  type Role,
+  signUp,
+  uploadBank,
+} from './helpers';
 import { SCREENS } from './seed';
 import { test as onSeeded } from './seeded';
 
@@ -255,16 +265,16 @@ test('an administrator changes and removes what another adult has, but not who s
 
   // The purchase hidden from Ela stays hidden, and the window says there may be such ones.
   expect((await e.delete(`/api/bank/transactions/${watch.id}`)).status()).toBe(404);
-  await ela.page.goto('/transactions/accounts');
-  await ela.page.getByRole('button', { name: 'Konto Jana' }).first().click();
-  await ela.page.getByRole('dialog').getByRole('button', { name: 'Usuń konto' }).click();
+  await ela.page.goto('/accounts');
+  await ela.page.getByRole('link', { name: 'Konto Jana' }).click();
+  await (await headerAction(ela.page, 'Usuń konto')).click();
   const dialog = ela.page.getByRole('dialog');
   await expect(dialog.getByText('Zniknie: 2 transakcje.')).toBeVisible();
   await expect(dialog.getByText(/mogą być też zakupy, których nie widzisz/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Usuń konto' }).click();
   await expect(ela.page.getByText(/usunięte\. Możesz to cofnąć/)).toBeVisible();
   await ela.page.getByRole('button', { name: 'Cofnij' }).click();
-  await expect(ela.page.getByRole('button', { name: 'Konto Jana' }).first()).toBeVisible();
+  await expect(ela.page.getByRole('link', { name: 'Konto Jana' })).toBeVisible();
   const [back] = (await (await jan.page.request.get(`/api/bank/transactions?q=zegarek`)).json()).items;
   expect(back.privacy.from).toEqual([{ id: ela.id, name: 'Ela' }]);
   for (const url of [`loans/${loan.id}`, `loans/${loan.id}/restore`])

@@ -86,10 +86,7 @@ test('the balance forecast takes regular payments and everyday spending', async 
   await page.goto('/bills/balance');
   await expect(page).toHaveURL(/\/bills$/);
   await expect(page.getByRole('heading', { name: /Kalendarz płatności/ })).toBeVisible();
-  await expect(page.getByText(/Nie znamy salda kont/).getByRole('link')).toHaveAttribute(
-    'href',
-    '/transactions/accounts',
-  );
+  await expect(page.getByText(/Nie znamy salda kont/).getByRole('link')).toHaveAttribute('href', '/accounts');
   await page.request.patch(`/api/bank/accounts/${accountId}`, {
     data: { balance: 1000, balanceDate: day(now.getUTCDate()) },
   });

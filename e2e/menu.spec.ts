@@ -138,7 +138,7 @@ test('a folded pillar opens its first screen and then the one left in it; outsid
   await menu(page).getByRole('link', { name: 'Operacje' }).click();
   await expect(page).toHaveURL(/\/investments\/operations$/);
   await head(page, 'Oszczędzanie').click();
-  await expect(page).toHaveURL(/\/budget$/);
+  await expect(page).toHaveURL(/\/accounts$/);
   await head(page, 'Inwestowanie').click();
   await expect(page).toHaveURL(/\/investments\/operations$/);
   await menu(page).getByRole('link', { name: 'Pulpit' }).click();
@@ -336,7 +336,7 @@ onSeeded(
   async ({ page, open }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     const groups = page.locator('#menu .groups');
-    for (const view of ['/budget/spending', '/transactions/accounts', '/bills/regular', '/loans']) {
+    for (const view of ['/budget/spending', '/accounts', '/bills/regular', '/loans']) {
       await open(view);
       expect(await groups.evaluate((e) => e.scrollHeight <= e.clientHeight), view).toBe(true);
     }

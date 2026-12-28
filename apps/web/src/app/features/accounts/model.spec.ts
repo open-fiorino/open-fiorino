@@ -53,5 +53,6 @@ describe('detail', () => {
     expect(detail(account({ cash: true }), 'cash')).toBe('cash');
     expect(detail(account({ number: '' }), 'cash')).toBe('Example Bank');
     expect(detail(account({ number: '', name: 'Example Bank' }), 'cash')).toBe('');
+    expect(detail(account({ cash: true, name: 'Cash' }), 'cash')).toBe('');
   });
 });

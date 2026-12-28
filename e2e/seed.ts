@@ -9,8 +9,8 @@ export const VIEWS = [
   '/dashboard',
   '/budget',
   '/budget/spending',
+  '/accounts',
   '/transactions',
-  '/transactions/accounts',
   '/envelopes',
   '/investments',
   '/investments/assets',
@@ -52,6 +52,7 @@ export const VIEWS = [
 
 /** Views of one thing; `{loan}` is its id in the seeded household. */
 const DETAILS = [
+  '/accounts/{account}',
   '/loans/{loan}',
   '/loans/{loan}?view=schedule',
   '/loans/{loan}?view=calculators',
@@ -66,7 +67,7 @@ const DETAILS = [
 ];
 export const SCREENS = [...VIEWS, ...DETAILS];
 
-export type Ids = Record<'loan' | 'person' | 'typed' | 'asset' | 'bought' | 'thing', number>;
+export type Ids = Record<'loan' | 'person' | 'typed' | 'asset' | 'bought' | 'thing' | 'account', number>;
 export const viewAt = (view: string, ids: Ids) =>
   view.replace(/\{(\w+)\}/g, (_, name: keyof Ids) => String(ids[name]));
 
@@ -272,5 +273,6 @@ export async function seedIds(page: Page): Promise<Ids> {
     asset: bought.instrumentId,
     bought: bought.id,
     thing: home.id,
+    account: firm.id,
   };
 }

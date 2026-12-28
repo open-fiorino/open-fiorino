@@ -333,7 +333,7 @@ test('the menu marks the open entry or view on every screen, and picks go along'
   for (const [url, open, pillar] of [
     ['/budget', 'Miesiąc', 'Oszczędzanie'],
     ['/budget/spending', 'Wydatki', 'Oszczędzanie'],
-    ['/transactions/accounts', 'Konta', 'Oszczędzanie'],
+    ['/accounts', 'Konta', 'Oszczędzanie'],
     ['/bills/regular', 'Stałe płatności', 'Oszczędzanie'],
     ['/loans/new', 'Kredyty', 'Zobowiązania'],
     ['/investments/costs', 'Koszty', 'Inwestowanie'],

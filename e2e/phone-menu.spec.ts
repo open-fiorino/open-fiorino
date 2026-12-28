@@ -32,7 +32,7 @@ test('a pillar opens the screen left in it, tapped again it lists its screens', 
   await expect(sheet(page)).toBeHidden();
 
   await place(page, 'Oszczędzanie').click();
-  await expect(page).toHaveURL(/\/budget$/);
+  await expect(page).toHaveURL(/\/accounts$/);
   // The name of the pillar above the title does the same.
   await page.getByRole('main').getByRole('button', { name: 'Oszczędzanie' }).click();
   await sheet(page).getByRole('link', { name: 'Transakcje' }).click();
@@ -54,7 +54,7 @@ test('a pillar opens the screen left in it, tapped again it lists its screens', 
   await signUp(page);
   await page.goto('/dashboard');
   await place(page, 'Oszczędzanie').click();
-  await expect(page).toHaveURL(/\/budget$/);
+  await expect(page).toHaveURL(/\/accounts$/);
 });
 
 test('every screen of the computer menu is at most two taps away from any other', async ({ page }) => {

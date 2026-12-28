@@ -108,7 +108,7 @@ import { detail, summary } from './model';
           </ui-card>
         }
         <ui-card>
-          <ui-table class="clickable">
+          <ui-table class="compact clickable">
             <table>
               <thead>
                 <tr>
@@ -169,13 +169,15 @@ import { detail, summary } from './model';
               <tfoot>
                 <tr>
                   <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
-                  <td class="right nowrap extra">{{ sums().income | money: 'sign' }}</td>
-                  <td class="right nowrap extra">{{ -sums().expenses | money: 'sign' }}</td>
-                  <td class="right nowrap key" data-testid="sum">
-                    {{ foreign() ? '' : (sums().total | money) }}
+                  <td class="right nowrap extra" data-testid="sum-income">
+                    {{ sums().income | money: 'sign' }}
                   </td>
+                  <td class="right nowrap extra" data-testid="sum-expenses">
+                    {{ -sums().expenses | money: 'sign' }}
+                  </td>
+                  <td class="right nowrap key" data-testid="sum">{{ sums().total | money }}</td>
                   @if (foreign()) {
-                    <td class="right nowrap extra">{{ sums().total | money }}</td>
+                    <td class="extra"></td>
                   }
                 </tr>
               </tfoot>

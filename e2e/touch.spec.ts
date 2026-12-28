@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { joinHousehold, signUp } from './helpers';
+import { headerAction, joinHousehold, signUp } from './helpers';
 import { test as onSeeded } from './seeded';
 
 const NAME = 'Bartłomiej-Konstanty Wielkopolski';
@@ -131,8 +131,8 @@ test('a transaction hidden from a long name keeps the table in its card and says
 
 onSeeded('icon buttons keep their width beside long texts', async ({ page, open }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await open('/transactions/accounts');
-  await page.getByRole('button', { name: /^Przedsiębiorstwo/ }).click();
+  await open('/accounts/{account}');
+  await (await headerAction(page, 'Zmień nazwę')).click();
   const close = page.getByRole('dialog').getByRole('button', { name: 'Zamknij' });
   expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(40);
 
@@ -163,14 +163,7 @@ onSeeded(
   },
 );
 
-const LISTS = [
-  '/dashboard',
-  '/transactions/accounts',
-  '/budget/spending',
-  '/investments/costs',
-  '/import',
-  '/settings',
-];
+const LISTS = ['/dashboard', '/accounts', '/budget/spending', '/investments/costs', '/import', '/settings'];
 /** Space of the first and the last row of every list that starts or ends a card. */
 const spaces = () => {
   const out: string[] = [];

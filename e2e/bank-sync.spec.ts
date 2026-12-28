@@ -167,6 +167,13 @@ test('from the key to transactions, and a second fetch adds nothing @phone', asy
     // Two uploads would be noise: only the fetch that brought something is on the list.
     expect((await (await page.request.get('/api/imports')).json()).total).toBe(1);
 
+    // Taken back like an uploaded file, the whole history comes again.
+    const uploads = await (await page.request.get('/api/imports')).json();
+    await page.request.delete(`/api/imports/${uploads.items[0].id}`);
+    expect(await names(page)).toEqual([]);
+    await card.getByRole('button', { name: 'Pobierz teraz' }).click();
+    await expect(card.locator('ui-notice')).toContainText('Dodane: 3 operacje.');
+
     await card.getByRole('button', { name: 'Odłącz bank' }).click();
     await card.getByRole('button', { name: 'Tak, odłącz bank' }).click();
     await expect(card).toHaveCount(0);
@@ -301,6 +308,16 @@ test('an ended consent, an error of the bank and its limit say so and change no 
       expect(said.includes(secret), secret.slice(0, 8)).toBe(false);
     const stored = await server.sql<{ key_secret: string }>('SELECT key_secret FROM bank_sync_keys');
     expect(stored[0]!.key_secret).toMatch(/^v1:/);
+
+    // Another secret key of the server: the key has to be added again and the consent renewed, and that is enough.
+    await server.halt();
+    await server.resume({ OPENFIORINO_SECRET_KEY: 'another-e2e-key-not-a-secret-9876543210' });
+    expect((await fetchNow(page, id)).error).toBeTruthy();
+    const key = { appId: bank.appId, privateKey: bank.privateKey, agreed: true };
+    expect((await page.request.put('/api/bank-sync/key', { data: key })).status()).toBe(204);
+    expect((await fetchNow(page, id)).error).toContain('Zgoda w banku już nie działa');
+    expect(await consent(page, bank)).toMatchObject({ id, waiting: false });
+    expect(await fetchNow(page, id)).toMatchObject({ rowsNew: 0, error: null });
   } finally {
     await stop();
   }

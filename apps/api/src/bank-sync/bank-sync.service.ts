@@ -166,18 +166,17 @@ export class BankSyncService {
     this.needReady();
     const who = { appId: input.appId, privateKey: input.privateKey };
     await this.asked(() => this.source.check(who, returnAddress()));
+    const before = await this.db.one<{ appId: string }>(
+      `SELECT app_id AS "appId" FROM bank_sync_keys WHERE ${personal('user_id', '$1')}`,
+      [m.id],
+    );
     // Sessions belong to an application, so with another one they are of no use.
-    await this.db.tx(async (q) => {
-      await q.query(`DELETE FROM bank_sync_keys WHERE ${personal('user_id', '$1')} AND app_id <> $2`, [
-        m.id,
-        who.appId,
-      ]);
-      await q.query(
-        `INSERT INTO bank_sync_keys (user_id, app_id, key_secret) VALUES ($1, $2, $3)
-         ON CONFLICT (user_id) DO UPDATE SET key_secret = excluded.key_secret, agreed_at = now()`,
-        [m.id, who.appId, this.secrets.seal(who.privateKey)],
-      );
-    });
+    if (before && before.appId !== who.appId) await this.removeKey(m);
+    await this.db.query(
+      `INSERT INTO bank_sync_keys (user_id, app_id, key_secret) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id) DO UPDATE SET app_id = excluded.app_id, key_secret = excluded.key_secret, agreed_at = now()`,
+      [m.id, who.appId, this.secrets.seal(who.privateKey)],
+    );
   }
 
   /** Ends every consent and forgets the key; what was fetched stays. */
@@ -216,7 +215,7 @@ export class BankSyncService {
     const who = await this.credentials(m);
     const session = await this.asked(() => this.source.open(who, code));
     if (!session.accounts.length) {
-      await this.close(who, session.id);
+      await this.close(who, this.secrets.seal(session.id));
       throw new BadRequestException(problem('bankSync.noAccounts'));
     }
     const [old] = await this.db.query<Row>(
@@ -224,7 +223,7 @@ export class BankSyncService {
       [m.id, COUNTRY, trip.bank],
     );
     const saved = await this.saveSession(m, trip.bank, session);
-    if (old && old.validUntil > new Date()) await this.close(who, this.unsealed(old.session));
+    if (old && old.validUntil > new Date()) await this.close(who, old.session);
     return saved;
   }
 
@@ -338,7 +337,10 @@ export class BankSyncService {
       if (c.validUntil <= new Date()) throw new BankSyncError('expired');
       const who = await this.credentials(m);
       const links = await this.db.query<Link>(
-        `SELECT id, uid_secret AS uid, number, currency, bank_account_id AS "accountId", fetched_on AS "fetchedOn"
+        `SELECT id, uid_secret AS uid, number, currency, bank_account_id AS "accountId",
+                -- After the first fetch was undone the whole history comes again.
+                CASE WHEN EXISTS (SELECT 1 FROM bank_tx t WHERE t.account_id = bank_account_id AND t.synced)
+                     THEN fetched_on END AS "fetchedOn"
          FROM bank_connection_accounts WHERE connection_id = $1 AND bank_account_id IS NOT NULL ORDER BY id`,
         [c.id],
       );
@@ -368,7 +370,7 @@ export class BankSyncService {
   private async fetchOne(c: Row, m: Member, who: Credentials, link: Link, present?: Present) {
     await this.needAccess(m, link.accountId);
     if (!link.uid) throw new BankSyncError('bank', 'account not in the consent');
-    const uid = this.unsealed(link.uid);
+    const uid = this.readUid(link.uid);
     const transactions = await this.source.transactions(who, uid, fetchFrom(link.fetchedOn), present);
     const balances = await this.source.balances(who, uid, present);
     // Access may have been withdrawn, or the bank disconnected, while the bank was answering.
@@ -382,6 +384,15 @@ export class BankSyncService {
     );
     await this.db.query('UPDATE bank_connection_accounts SET fetched_on = $2 WHERE id = $1', [link.id, day]);
     return saved;
+  }
+
+  /** Sealed before the secret key of the server changed, it cannot be read: only a new consent helps. */
+  private readUid(sealed: string): string {
+    try {
+      return this.secrets.open(sealed);
+    } catch {
+      throw new BankSyncError('expired', 'sealed with another key');
+    }
   }
 
   private async needAccess(m: Member, accountId: number): Promise<void> {
@@ -407,16 +418,18 @@ export class BankSyncService {
     if (c.validUntil > new Date() && this.secrets.enabled) {
       // A key that no longer opens must not keep the person from disconnecting.
       const who = await this.credentials(m).catch(() => null);
-      if (who) await this.close(who, this.unsealed(c.session));
+      if (who) await this.close(who, c.session);
     }
     await this.db.query('DELETE FROM bank_connections WHERE id = $1', [c.id]);
   }
 
   /** The consent ends by itself in time, so a provider that does not answer stops nothing. */
-  private async close(who: Credentials, session: string): Promise<void> {
-    await this.source.close(who, session).catch((e: unknown) => {
-      this.log.warn(logLine`a session was not closed: ${e instanceof BankSyncError ? e.code : 'error'}`);
-    });
+  private async close(who: Credentials, sealed: string): Promise<void> {
+    try {
+      await this.source.close(who, this.secrets.open(sealed));
+    } catch (e) {
+      this.log.warn(logLine`a session was not closed: ${e instanceof BankSyncError ? e.code : 'unreadable'}`);
+    }
   }
 
   private async connections(m: Member): Promise<Connection[]> {

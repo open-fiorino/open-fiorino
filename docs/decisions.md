@@ -8,10 +8,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 - The basic version covers investments, bank transactions, envelopes, the dashboard and loans.
 - The server answers each person in Polish or English: the saved choice, else the language the web app sends, else Polish. The browser's `Accept-Language` is not used, so one screen never mixes languages while the web app speaks only Polish. English uses `en-GB` formats. Texts saved in the database are never translated. See [CONTRIBUTING.md](../CONTRIBUTING.md#texts).
 - The name is OpenFiorino: one word, never "Fiorino" alone, as a money app and a van have that name. Polish texts do not decline it ("w OpenFiorino"). The logo and the colours stay. Technical names follow it: `openfiorino` for the command, image, Compose project, database and its user, `OPENFIORINO_*` for settings. There are no aliases for the working name; an installation moves by a copy ([administration.md](administration.md#moving-from-bilans)).
-
-## Open
-
-- The licence (there is no `LICENSE` file yet); it stays open.
+- The licence is AGPL-3.0: whoever offers a changed version to others has to show its code. The name of it in files is `AGPL-3.0-only`.
 
 ## Investments
 

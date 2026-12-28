@@ -32,6 +32,8 @@ Good first changes:
 - A bank or broker the app does not read yet: [docs/integrations.md](docs/integrations.md#adding-one).
 - A new language: [Texts](#texts).
 
+What you send comes under the licence of the project, [AGPL-3.0](LICENSE). Do not bring in code or libraries whose licence does not allow it.
+
 An AI agent may write the code; you answer for it, so read it before you send it. Agents start from [AGENTS.md](AGENTS.md).
 
 The rest of this document is the rules of the code.

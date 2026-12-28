@@ -149,3 +149,7 @@ The chart above comes from `npm run build && npm run shots`, made of invented da
 | [docs/decisions.md](docs/decisions.md) | decisions and what they rest on |
 
 OpenFiorino shows data and advises nothing. It is not connected with any broker, Yahoo, EODHD, GPW or NBP.
+
+## Licence
+
+[AGPL-3.0](LICENSE): use it, change it and share it for free. Whoever gives a changed version to others, also only as a service over a network, has to offer them its code under the same licence.

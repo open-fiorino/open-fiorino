@@ -34,6 +34,7 @@ if (taken)
 
 const labels = {
   title: 'OpenFiorino',
+  licenses: 'AGPL-3.0-only',
   version,
   revision: commit,
   created: git('show', '-s', '--format=%cI', 'HEAD'),

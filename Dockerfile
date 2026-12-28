@@ -27,7 +27,7 @@ RUN apk upgrade --no-cache \
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4400 NODE_OPTIONS=--max-old-space-size=256 BACKUP_DIR=/backups
 COPY --from=deps /app/node_modules node_modules
-COPY package.json ./
+COPY package.json LICENSE ./
 COPY --from=build /app/integrations/package.json integrations/
 COPY --from=build /app/integrations/dist integrations/dist
 COPY --from=build /app/apps/api/package.json apps/api/

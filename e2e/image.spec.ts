@@ -71,6 +71,7 @@ exit 1
     expect(asked).toContain(`--build-arg COMMIT=${first}`);
     expect(asked).toContain(`org.opencontainers.image.revision=${first}`);
     expect(asked).toContain('org.opencontainers.image.version=0.1.0');
+    expect(asked).toContain('org.opencontainers.image.licenses=AGPL-3.0-only');
 
     // The same commit again is nothing new; another commit needs another version.
     writeFileSync(label, `${first}\n`);

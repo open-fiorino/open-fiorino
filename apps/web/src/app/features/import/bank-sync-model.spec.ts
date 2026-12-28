@@ -52,9 +52,11 @@ describe('an account of the bank', () => {
 });
 
 it('a fetch says what it added and what was there', () => {
-  expect(broughtText({ rowsNew: 0, rowsDup: 9 })).toBe('Nic nowego.');
-  expect(broughtText({ rowsNew: 1, rowsDup: 0 })).toBe('Dodane: 1 operacja.');
-  expect(broughtText({ rowsNew: 5, rowsDup: 9 })).toBe('Dodane: 5 operacji. Już były: 9.');
+  // A number keeps to its word with a space that does not break.
+  const text = (f: { rowsNew: number; rowsDup: number }) => broughtText(f).replace(/\s/g, ' ');
+  expect(text({ rowsNew: 0, rowsDup: 9 })).toBe('Nic nowego.');
+  expect(text({ rowsNew: 1, rowsDup: 0 })).toBe('Dodane: 1 operacja.');
+  expect(text({ rowsNew: 5, rowsDup: 9 })).toBe('Dodane: 5 operacji. Już były: 9.');
 });
 
 it('the id of the application is read from the name of the key file', () => {

@@ -3656,5 +3656,7 @@
   "accounts.beforeFirst": "Before the first transaction, {{day}}",
   "accounts.todayOn": "Today, {{day}}",
   "accounts.typeBalanceFrom": "Enter the balance and a day from {{day}} to today.",
-  "accounts.typeBalance": "Enter the balance and a day up to today."
+  "accounts.typeBalance": "Enter the balance and a day up to today.",
+  "accounts.dayBetween": "Pick a day from {{from}} to today ({{today}}).",
+  "accounts.dayUntil": "Pick a day up to today ({{today}})."
 }

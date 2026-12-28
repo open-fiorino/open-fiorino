@@ -13,12 +13,15 @@ import {
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, get } from '../../core/api';
+import { Failure } from '../../core/failure';
+import { tr } from '../../core/i18n';
 import { Submit } from '../../core/submit';
 import { today } from '../../core/today';
 import {
   Actions,
   addDays,
   Button,
+  day,
   DayPipe,
   Dialog,
   Facts,
@@ -40,6 +43,7 @@ import { type DayTotal, startFrom } from './model';
     Button,
     DayPipe,
     Facts,
+    Failure,
     Field,
     Form,
     FormsModule,
@@ -64,7 +68,7 @@ import { type DayTotal, startFrom } from './model';
           >
             <input uiInput name="balance" uiNumber step="0.01" required [(ngModel)]="balance" />
           </ui-field>
-          <ui-field [label]="'accounts.endOfDay' | transloco">
+          <ui-field [label]="'accounts.endOfDay' | transloco" [error]="outside()">
             <input
               uiInput
               name="balanceDate"
@@ -96,13 +100,17 @@ import { type DayTotal, startFrom } from './model';
             </p>
           }
         </div>
+      } @else if (data.error()) {
+        <app-failure small [of]="data" />
       } @else {
         <ui-skeleton [block]="120" />
       }
       <ui-actions>
-        <button uiButton [busy]="form.busy()" [disabled]="!account()">
-          {{ 'transactions.saveBalance' | transloco }}
-        </button>
+        @if (!data.error()) {
+          <button uiButton [busy]="form.busy()" [disabled]="!account()">
+            {{ 'transactions.saveBalance' | transloco }}
+          </button>
+        }
         <button uiButton="link" type="button" (click)="dismissed.emit()">{{ later() }}</button>
       </ui-actions>
     </form>
@@ -125,6 +133,15 @@ export class BalanceForm {
   protected readonly date = signal(this.today);
   private readonly days = computed(() => this.account()?.days ?? []);
   protected readonly from = computed(() => (this.days()[0] ? addDays(this.days()[0]!.date, -1) : null));
+  /** What the field of the day says when the typed day is before the history or after today. */
+  protected readonly outside = computed(() => {
+    const d = this.date();
+    const from = this.from();
+    if (!d || (d <= this.today && (!from || d >= from))) return '';
+    return from
+      ? tr('accounts.dayBetween', { from: day(from), today: day(this.today) })
+      : tr('accounts.dayUntil', { today: day(this.today) });
+  });
   protected readonly counted = computed(() => {
     const balance = this.balance();
     if (balance === null || !this.date()) return null;
@@ -139,6 +156,7 @@ export class BalanceForm {
   }
 
   protected async save() {
+    if (this.outside()) return;
     const body = { balance: Number(this.balance()), balanceDate: this.date() };
     if (!(await this.form.run(() => this.api.patch(`bank/accounts/${this.accountId()}`, body)))) return;
     this.saved.emit();

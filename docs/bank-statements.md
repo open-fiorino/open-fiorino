@@ -47,7 +47,8 @@ The old address `/transactions/accounts` leads to `/accounts`, and the search fi
 The bank app shows today's balance, and hardly anybody knows the one before the first transaction of a file. So the person gives the balance at the end of any day, and the start is counted.
 
 - One form after an upload, behind "Podaj saldo" and behind "Zmień saldo" of an account. Only for those who may change the account.
-- The day is today at first; it may be any from the day before the first transaction to today. Transactions of the chosen day count as done by its end.
+- The day is today at first; it may be any from the day before the first transaction to today. Transactions of the chosen day count as done by its end. A day outside that range is named at the field with the allowed days and is not sent.
+- When the account does not load, the form shows the usual failure with "Spróbuj ponownie".
 - While typing, it shows the balance before the first transaction and today's: the typed one less the transactions up to the day, and with the later ones added (`startFrom` in `apps/web/src/app/features/accounts/model.ts`, over the sums of days the account screen gives).
 - Amounts take a comma or a dot, spaces between thousands and a minus.
 - Saved is the typed balance with its day, not the start. An older file uploaded later adds days before it: the start moves back and today's balance stays.

@@ -3699,5 +3699,7 @@
   "accounts.beforeFirst": "Przed pierwszą transakcją, {{day}}",
   "accounts.todayOn": "Dziś, {{day}}",
   "accounts.typeBalanceFrom": "Wpisz saldo i dzień od {{day}} do dziś.",
-  "accounts.typeBalance": "Wpisz saldo i dzień do dziś."
+  "accounts.typeBalance": "Wpisz saldo i dzień do dziś.",
+  "accounts.dayBetween": "Wybierz dzień od {{from}} do dziś ({{today}}).",
+  "accounts.dayUntil": "Wybierz dzień najpóźniej dziś ({{today}})."
 }

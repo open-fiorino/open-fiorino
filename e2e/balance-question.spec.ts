@@ -155,3 +155,73 @@ test('an older file moves the start back and undoing it leaves the account right
   expect(back.balance).toBe(4000);
   expect(back.chart).toEqual(before.chart);
 });
+
+/** The first read of one account fails, the next ones go through. */
+async function failOnce(page: Page) {
+  let failed = false;
+  await page.route(/\/api\/bank\/accounts\/\d+(\?|$)/, (route) => {
+    if (failed || route.request().method() !== 'GET') return route.fallback();
+    failed = true;
+    return route.fulfill({ status: 500, json: { message: 'fault' } });
+  });
+}
+
+test('a failed read of the account says so and trying again brings the form back', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/import?from=bank');
+  await drop(page).setInputFiles(mbankFile(FILE));
+  await failOnce(page);
+  await page.getByRole('button', { name: 'Zapisz 3 nowych' }).click();
+  await expect(ask(page).getByRole('alert')).toContainText('Spróbuj ponownie');
+  await expect(ask(page).getByRole('button', { name: 'Zapisz saldo' })).toHaveCount(0);
+  await ask(page).getByRole('button', { name: 'Spróbuj ponownie' }).click();
+  await expect(ask(page).getByLabel('Saldo w złotych')).toBeVisible();
+  await expect(ask(page).getByRole('alert')).toHaveCount(0);
+  await ask(page).getByRole('button', { name: 'Zrobię to później' }).click();
+  await expect(page.getByTestId('import-done')).toBeVisible();
+
+  await page.unrouteAll();
+  await failOnce(page);
+  await page.goto('/accounts');
+  await page
+    .getByRole('row', { name: /mBank …0001/ })
+    .getByRole('button', { name: 'Podaj saldo' })
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('alert')).toContainText('Spróbuj ponownie');
+  await dialog.getByRole('button', { name: 'Spróbuj ponownie' }).click();
+  await expect(dialog.getByLabel('Na koniec dnia')).toHaveAttribute('min', daysAgo(21));
+});
+
+test('a day outside the history sends nothing and names the allowed days', async ({ page }) => {
+  await signUp(page);
+  await page.goto('/import?from=bank');
+  await drop(page).setInputFiles(mbankFile(FILE));
+  await page.getByRole('button', { name: 'Zapisz 3 nowych' }).click();
+  const sent: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'PATCH') sent.push(r.url());
+  });
+  await ask(page).getByLabel('Saldo w złotych').fill('1000');
+  const day = ask(page).getByLabel('Na koniec dnia');
+  const save = ask(page).getByRole('button', { name: 'Zapisz saldo' });
+  const error = ask(page).locator('ui-field.invalid .error');
+  const allowed = /^Wybierz dzień od .+ do dziś \(.+\)\.$/;
+
+  for (const wrong of [daysAgo(30), daysAgo(-3)]) {
+    await day.fill(wrong);
+    await expect(error).toHaveText(allowed);
+    await expect(day).toHaveAttribute('aria-invalid', 'true');
+    await save.click();
+    await expect(ask(page)).toBeVisible();
+    await expect(ask(page).getByTestId('counted')).toHaveCount(0);
+  }
+  expect(sent).toEqual([]);
+
+  await day.fill(daysAgo(21));
+  await expect(error).toHaveCount(0);
+  await save.click();
+  await expect(page.getByTestId('import-done')).toBeVisible();
+  expect(sent).toHaveLength(1);
+  expect((await account(page, 'mBank …0001')).balance).toBe(1000 + 5000 - 900 - 120.5);
+});

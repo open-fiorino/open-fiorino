@@ -20,7 +20,7 @@ A home, a car or another thing of value counts in net wealth in Reports from the
 ## Where it counts
 
 - Net wealth in Reports, the main number and the chart: savings and investments + things − loans, at the end of each month. A home bought before the start of the chart is on it from the first month. "Chart without the home and things" shows the chart as it was counted before.
-- The net wealth share card, the CSV of the wealth tab, the export, MCP (`list_things`) and the chat, with the same levels.
+- The net wealth share card, the CSV of the wealth tab, the export and MCP (`list_things`), with the same levels.
 - The loan page shows today's value of the homes joined to the loan, and what is left after the debt.
 - Not in savings, FIRE (how long the money lasts), the cushion or "to spend": a home cannot pay the bills.
 

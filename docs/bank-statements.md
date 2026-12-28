@@ -18,9 +18,10 @@ A file may hold several accounts (mBank's list, ING, Millennium, Alior, BNP Pari
 
 1. A preview: bank, account, period, the number of new operations and of those already there.
 2. The account is told by its number. A number with its middle covered fits the only account with the same ends. A file without one goes to the account that already has most of its operations; otherwise you pick an account or make a new one. When the number in the file differs from the chosen account's, a warning shows. The number of an account hidden from the person works like an unknown one.
-3. The balance from the file (MT940 `:62F:` or a balance column) is saved for the day of the last operation. Without it you type one for a chosen day. Today's balance is that one plus later transactions.
-4. A balance from a file replaces the present one unless it is older; a typed one always does.
-5. Undoing a statement that set the balance brings back the one there would be without the file.
+3. The balance from the file (MT940 `:62F:` or a balance column) is saved for the day of the last operation. Today's balance is that one plus later transactions.
+4. A saved account without any balance asks "Ile było na koncie?" before the next account of the file or the next file (see [Asking for the balance](#asking-for-the-balance)). "Zrobię to później" leaves it with "Podaj saldo".
+5. A balance from a file replaces the present one unless it is older; a typed one always does.
+6. Undoing a statement that set the balance brings back the one there would be without the file.
 
 ## Accounts
 
@@ -40,6 +41,17 @@ An account (`/accounts/:id`) has its own screen:
 - Who sees only the balance sees the balance alone: no chart, sums or transactions, and the screen asks for no categories or hidden purchases.
 
 The old address `/transactions/accounts` leads to `/accounts`, and the search finds accounts by name and bank.
+
+### Asking for the balance
+
+The bank app shows today's balance, and hardly anybody knows the one before the first transaction of a file. So the person gives the balance at the end of any day, and the start is counted.
+
+- One form after an upload, behind "Podaj saldo" and behind "Zmień saldo" of an account. Only for those who may change the account.
+- The day is today at first; it may be any from the day before the first transaction to today. Transactions of the chosen day count as done by its end.
+- While typing, it shows the balance before the first transaction and today's: the typed one less the transactions up to the day, and with the later ones added (`startFrom` in `apps/web/src/app/features/accounts/model.ts`, over the sums of days the account screen gives).
+- Amounts take a comma or a dot, spaces between thousands and a minus.
+- Saved is the typed balance with its day, not the start. An older file uploaded later adds days before it: the start moves back and today's balance stays.
+- Purchases hidden from the person stand in the sums of days as on the chart, as one sum on the first day of their month.
 
 ### The balance of a day
 

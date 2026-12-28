@@ -146,6 +146,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | Saving opens with "Konta"; an account is a screen of its own, and its transactions reuse the list of Transactions (`TransactionList`) with the account fixed | `features/accounts`, `features/transactions/transaction-list.ts` |
 | The balance of a day and "Saldo po" start from today's balance and go back over the rows the person sees, so a purchase hidden from them moves to the first day of its month with the rest of them and no step of the chart gives it away | `bank/balance.ts`, `bank/bank.service.ts` (`account`, `balancesAfter`) |
 | Income and spending of an account are in zloty, as in Transactions, also on the screen of an account in another currency; own transfers stay in its currency | `bank/bank.service.ts` (`accounts`) |
+| A missing balance is asked for after the upload, not before, and may wait; the person gives the balance of any day and the start is counted, and the typed day is what is saved, so an older file moves the start and keeps today | `features/import/bank-import.ts`, `features/accounts/account-dialogs.ts` (`BalanceForm`) |
 
 ## Languages
 

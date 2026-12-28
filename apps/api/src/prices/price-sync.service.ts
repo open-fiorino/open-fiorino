@@ -401,6 +401,8 @@ export class PriceSync implements OnApplicationBootstrap, OnApplicationShutdown 
          SELECT a.currency, f.date FROM bank_accounts a
          CROSS JOIN LATERAL (SELECT t.date FROM bank_tx t WHERE t.account_id = a.id ORDER BY t.date LIMIT 1) f
          WHERE a.currency <> 'PLN'
+         UNION ALL
+         SELECT currency, min(start_on) FROM deposits WHERE currency <> 'PLN' GROUP BY 1
        ) x WHERE currency IS NOT NULL AND d IS NOT NULL GROUP BY currency`,
     );
     const from = new Map<string, string>();

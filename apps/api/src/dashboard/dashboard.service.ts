@@ -11,7 +11,18 @@ import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { InvestmentsService } from '../investments/investments.service.js';
 import { LoansService } from '../loans/loans.service.js';
 import { SavingsService } from '../savings/savings.service.js';
-import { accountsTrend, addedUp, ahead, investmentsTrend, loansTrend, pace, onAccounts } from './engine.js';
+import { DepositsService } from '../deposits/deposits.service.js';
+import {
+  accountsTrend,
+  addedUp,
+  ahead,
+  depositsTrend,
+  investmentsTrend,
+  loansTrend,
+  monthEnds,
+  pace,
+  onAccounts,
+} from './engine.js';
 
 export const DashboardQuery = z.object({
   day: day.optional(),
@@ -31,6 +42,7 @@ export class DashboardService {
     private readonly bank: BankService,
     private readonly access: Access,
     private readonly savings: SavingsService,
+    private readonly deposits: DepositsService,
   ) {}
 
   async summary(m: Member, day = today()) {
@@ -52,6 +64,7 @@ export class DashboardService {
       methods,
       coming,
       schedules,
+      onDeposits,
     ] = await Promise.all([
       this.envelopes.daily(scope, thisMonth, day),
       this.investments.withHistory(scope),
@@ -62,6 +75,7 @@ export class DashboardService {
       this.savings.forDashboard(scope, day),
       this.bills.comingInPln(scope, day),
       this.loans.schedules(scope),
+      this.deposits.worth(scope.ids('deposit', 'balance'), monthEnds(day)),
     ]);
 
     const accounts = allAccounts.filter((a) => !a.business);
@@ -147,6 +161,10 @@ export class DashboardService {
                   ? { amount: portfolio.totals.total, share: portfolio.totals.share }
                   : null,
             },
+      /** Term deposits the person sees, as "Konta" sums them; null without any this year. */
+      deposits: onDeposits.some((v) => v !== 0)
+        ? { value: onDeposits.at(-1)!, ...depositsTrend(onDeposits) }
+        : null,
       loans: loans.length
         ? {
             count: loans.length,

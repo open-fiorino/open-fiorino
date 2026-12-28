@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DepositsModule } from '../deposits/deposits.module.js';
 import { BankModule } from '../bank/bank.module.js';
 import { BillsModule } from '../bills/bills.module.js';
 import { EnvelopesModule } from '../envelopes/envelopes.module.js';
@@ -9,7 +10,15 @@ import { DashboardController } from './dashboard.controller.js';
 import { DashboardService } from './dashboard.service.js';
 
 @Module({
-  imports: [BankModule, BillsModule, EnvelopesModule, InvestmentsModule, LoansModule, SavingsModule],
+  imports: [
+    BankModule,
+    BillsModule,
+    DepositsModule,
+    EnvelopesModule,
+    InvestmentsModule,
+    LoansModule,
+    SavingsModule,
+  ],
   controllers: [DashboardController],
   providers: [DashboardService],
 })

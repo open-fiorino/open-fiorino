@@ -18,6 +18,7 @@ export interface Found {
   envelopes: { id: number; name: string }[];
   loans: { id: number; name: string }[];
   accounts: { id: number; name: string }[];
+  deposits: { id: number; name: string }[];
 }
 
 export interface Hit {
@@ -138,6 +139,17 @@ export function groups(
           label: a.name,
           meta: '',
           path: `/accounts/${a.id}`,
+        })),
+      },
+      {
+        id: 'deposits',
+        feature: 'saving',
+        heading: tr('deposits.heading'),
+        hits: found.deposits.map((d) => ({
+          id: `d-${d.id}`,
+          label: d.name,
+          meta: '',
+          path: `/accounts/deposits/${d.id}`,
         })),
       },
     );

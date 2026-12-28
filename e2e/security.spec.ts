@@ -58,7 +58,7 @@ test('the search of one household finds nothing of another', async ({ browser })
     data: { name: 'Kino Luna', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' },
   });
   await a.request.post('/api/bank/accounts', { data: { name: 'Kino Luna' } });
-  const empty = { transactions: [], instruments: [], envelopes: [], loans: [], accounts: [] };
+  const empty = { transactions: [], instruments: [], envelopes: [], loans: [], accounts: [], deposits: [] };
   expect(await (await b.request.get('/api/search?q=kino luna')).json()).toEqual(empty);
   expect(await (await b.request.get('/api/search?q=AAA')).json()).toEqual(empty);
   const own = await (await a.request.get('/api/search?q=kino luna')).json();

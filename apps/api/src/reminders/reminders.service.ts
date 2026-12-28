@@ -6,12 +6,14 @@ import { addDays, today } from '../common/dates.js';
 import { day } from '../common/zod.js';
 import { OLD_STATEMENT_DAYS } from '../dashboard/engine.js';
 import { Db } from '../db/db.service.js';
+import { DepositsService } from '../deposits/deposits.service.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { AlertsService } from '../investments/alerts.service.js';
 import { LayoutService } from '../layout/layout.service.js';
 import { SavingsService } from '../savings/savings.service.js';
 import { rulesFor } from '../tax/rules.js';
 import {
+  depositReminders,
   due,
   envelopeReminders,
   ikeReminder,
@@ -63,6 +65,7 @@ export class RemindersService {
     private readonly envelopes: EnvelopesService,
     private readonly savings: SavingsService,
     private readonly alerts: AlertsService,
+    private readonly deposits: DepositsService,
   ) {}
 
   async list(m: Member, day = today()) {
@@ -168,7 +171,7 @@ export class RemindersService {
   /** Reminders made from the data the person sees, as the screens they lead to show it. */
   private async made(m: Member, day: string) {
     const scope = await this.access.scope(m);
-    const [wrappers, statements, events, month, methods, fixed, alerts] = await Promise.all([
+    const [wrappers, statements, events, month, methods, fixed, alerts, deposits] = await Promise.all([
       this.db.query<{ kind: 'ike' | 'ikze' }>(
         `SELECT DISTINCT wrapper AS kind FROM broker_accounts WHERE id = ANY($1::bigint[]) AND wrapper IN ('ike', 'ikze')`,
         [scope.own('broker')],
@@ -189,6 +192,7 @@ export class RemindersService {
         [scope.ids('loan'), day],
       ),
       this.alerts.fired(scope),
+      this.deposits.ending(scope),
     ]);
     const soon = events.filter((e) => e.date >= day && e.date <= addDays(day, PAYMENT_LEAD));
     return [
@@ -202,6 +206,7 @@ export class RemindersService {
       ...(methods.budget === 'envelopes' ? envelopeReminders(month.envelopes, day) : []),
       ...rateReminders(fixed, day),
       ...priceReminders(alerts, day),
+      ...depositReminders(deposits, day),
     ].filter((r) => r !== null);
   }
 }

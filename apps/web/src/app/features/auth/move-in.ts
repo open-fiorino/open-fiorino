@@ -10,7 +10,7 @@ import { type Point, Points } from './points';
 
 interface Moving {
   role: Role;
-  goes: { accounts: number; loans: number; things: number; businesses: number };
+  goes: { accounts: number; loans: number; things: number; deposits: number; businesses: number };
   alone: boolean;
   stays: { envelopes: number; jars: number; bills: number; rules: number };
 }
@@ -19,6 +19,7 @@ const LABELS = {
   accounts: 'auth.moving.accounts',
   loans: 'auth.moving.loans',
   things: 'auth.moving.things',
+  deposits: 'auth.moving.deposits',
   businesses: 'auth.moving.businesses',
   envelopes: 'auth.moving.envelopes',
   jars: 'auth.moving.jars',

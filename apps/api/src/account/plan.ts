@@ -16,11 +16,11 @@ export interface Link {
 }
 
 /** Values a plan may name: `{user}`, `{household}` and the ids of accounts seen in full. */
-export type Param = 'user' | 'household' | 'bank' | 'broker' | 'loan' | 'thing';
+export type Param = 'user' | 'household' | 'bank' | 'broker' | 'loan' | 'thing' | 'deposit';
 
 /**
  * Where a person's export starts, as a condition on the row's id: the person, the household,
- * and the accounts, loans and things they see in full.
+ * and the accounts, loans, things and deposits they see in full.
  */
 const ROOTS: Record<string, (id: string) => string> = {
   users: (id) => `${id} = {user}::bigint`,
@@ -29,6 +29,7 @@ const ROOTS: Record<string, (id: string) => string> = {
   broker_accounts: (id) => `${id} = ANY({broker}::bigint[])`,
   loans: (id) => `${id} = ANY({loan}::bigint[])`,
   things: (id) => `${id} = ANY({thing}::bigint[])`,
+  deposits: (id) => `${id} = ANY({deposit}::bigint[])`,
 };
 const heldInFull = (alias: string) =>
   `${alias}.instrument_id IN (SELECT o.instrument_id FROM broker_ops o WHERE o.account_id = ANY({broker}::bigint[]))`;
@@ -111,7 +112,7 @@ export function exportPlan(links: Link[], m: Member): { table: string; where: st
 /** Turns `{param}` placeholders into `$n`, binding only the values the query uses. */
 export function bindParams(sql: string, values: Record<Param, unknown>): { sql: string; params: unknown[] } {
   const names: Param[] = [];
-  const out = sql.replace(/\{(user|household|bank|broker|loan|thing)\}/g, (_, name: Param) => {
+  const out = sql.replace(/\{(user|household|bank|broker|loan|thing|deposit)\}/g, (_, name: Param) => {
     if (!names.includes(name)) names.push(name);
     return `$${names.indexOf(name) + 1}`;
   });
@@ -144,6 +145,7 @@ const KIND: Record<string, Param> = {
   broker_accounts: 'broker',
   loans: 'loan',
   things: 'thing',
+  deposits: 'deposit',
 };
 
 /** Blanks every id of an account or loan the person does not see; `seen` holds the ids they see, by kind. */

@@ -3,11 +3,12 @@ import {
   accountsTrend,
   addedUp,
   ahead,
+  depositsTrend,
   investmentsTrend,
   loansTrend,
   monthEnds,
-  pace,
   onAccounts,
+  pace,
 } from './engine.js';
 
 describe('pace', () => {
@@ -241,5 +242,19 @@ describe('ahead', () => {
     const own = events.filter((e) => e.kind !== 'income');
     expect(ahead(own, '2026-12-25')).toMatchObject({ income: null, amount: 30 });
     expect(ahead([], '2026-12-25')).toEqual({ next: [], income: null, amount: 0 });
+  });
+});
+
+describe('depositsTrend', () => {
+  it('starts with the first month with a deposit and tells the change of this one', () => {
+    expect(depositsTrend([0, 0, 1_000, 1_004.05, 1_008.1])).toEqual({
+      change: 4.05,
+      line: [1_000, 1_004.05, 1_008.1],
+    });
+  });
+
+  it('knows nothing without deposits, and no change with one month only', () => {
+    expect(depositsTrend([0, 0])).toEqual({ change: null, line: [] });
+    expect(depositsTrend([500])).toEqual({ change: null, line: [500] });
   });
 });

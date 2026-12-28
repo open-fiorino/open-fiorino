@@ -34,6 +34,8 @@ export interface SearchResult {
   envelopes: { id: number; name: string }[];
   loans: { id: number; name: string }[];
   accounts: { id: number; name: string }[];
+  /** Term deposits seen in full, by their bank. */
+  deposits: { id: number; name: string }[];
 }
 
 /** `%word%` for ILIKE, with the wildcards inside the word taken literally. */
@@ -61,7 +63,7 @@ export class SearchService {
     const scope = await this.access.scope(m);
     const words = q.split(/\s+/).filter(Boolean).map(like);
     const n = words.length;
-    const [transactions, instruments, envelopes, loans, accounts] = await Promise.all([
+    const [transactions, instruments, envelopes, loans, accounts, deposits] = await Promise.all([
       this.lists.page<SearchResult['transactions'][number]>(FOUND_TRANSACTIONS, scope, {
         page: 1,
         pageSize: LIMIT,
@@ -95,7 +97,13 @@ export class SearchService {
          ORDER BY a.name, a.id LIMIT ${LIMIT}`,
         [scope.ids('bank', 'balance'), ...words],
       ),
+      this.db.query<SearchResult['deposits'][number]>(
+        `SELECT d.id, d.bank AS name FROM deposits d
+         WHERE d.id = ANY($1::bigint[]) AND ${everyWord(['d.bank'], n, 2)}
+         ORDER BY d.closed_on IS NOT NULL, d.end_on, d.id LIMIT ${LIMIT}`,
+        [scope.ids('deposit'), ...words],
+      ),
     ]);
-    return { transactions: transactions.items, instruments, envelopes, loans, accounts };
+    return { transactions: transactions.items, instruments, envelopes, loans, accounts, deposits };
   }
 }

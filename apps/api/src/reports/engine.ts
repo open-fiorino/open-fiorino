@@ -101,8 +101,10 @@ export function investAt(points: InvestPoint[], date: string): { value: number; 
 
 export interface NetPoint {
   date: string;
-  /** Null when some account's balance on that day is not known. */
+  /** Bank accounts and deposits; null when some account's balance on that day is not known. */
   bank: number | null;
+  /** The part of `bank` on term deposits. */
+  deposits: number;
   investments: number;
   total: number | null;
   /** What homes, cars and other things are worth. */
@@ -151,6 +153,7 @@ export function netWorth(
   invest: InvestPoint[],
   loans: { owed: (day: string) => number }[] = [],
   things: (day: string) => number = () => 0,
+  deposits: (day: string) => number = () => 0,
 ): NetWorth {
   const dates = checkpoints(year, end);
   const since = accounts.map((a) => ({ name: a.name, since: sinceOf(a, dates) }));
@@ -161,12 +164,14 @@ export function netWorth(
   const rows = dates.map((date) => {
     const known = knownFrom === null || date >= knownFrom;
     const i = investAt(invest, date);
-    const bank = known ? accounts.reduce((s, a) => s + (plnAt(a, date) ?? 0), 0) : null;
+    const kept = grosze(deposits(date));
+    const bank = known ? accounts.reduce((s, a) => s + (plnAt(a, date) ?? 0), kept) : null;
     const debt = loans.reduce((s, l) => s + grosze(l.owed(date)), 0);
     const held = grosze(things(date));
     return {
       date,
       bank: bank === null ? null : fromGrosze(bank),
+      deposits: fromGrosze(kept),
       investments: fromGrosze(grosze(i.value)),
       total: bank === null ? null : fromGrosze(bank + grosze(i.value)),
       things: fromGrosze(held),
@@ -178,6 +183,7 @@ export function netWorth(
   const points = rows.map((r) => ({
     date: r.date,
     bank: r.bank,
+    deposits: r.deposits,
     investments: r.investments,
     total: r.total,
     things: r.things,
@@ -199,6 +205,7 @@ export function netWorth(
     const base = {
       date: r.date,
       bank: r.bank!,
+      deposits: r.deposits,
       investments: r.investments,
       total: r.total!,
       things: r.things,

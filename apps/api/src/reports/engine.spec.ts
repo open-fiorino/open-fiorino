@@ -94,6 +94,7 @@ describe('netWorth', () => {
     expect(n.points[0]).toEqual({
       date: '2025-12-31',
       bank: 2500,
+      deposits: 0,
       investments: 0,
       total: 2500,
       things: 0,
@@ -482,6 +483,18 @@ describe('net wealth', () => {
       expect(g(p.net!)).toBe(g(plain.points[i]!.net!) + g(home(p.date)));
     }
     expect(quarters.at(-1)!.things).toBe(400_000.01);
+  });
+
+  it('counts deposits in savings, so money moved to one does not change the total', () => {
+    // 1 000 left the account on 15 March and went to a deposit worth 1 000.50 at the end of the month.
+    const moved = account({ days: [...account().days, { date: '2026-03-15', amount: -1_000 }] });
+    const deposit = (day: string) => (day >= '2026-03-15' ? (day >= '2026-04-01' ? 1_001.2 : 1_000.5) : 0);
+    const plain = netWorth(2026, end, [account()], []);
+    const { points, change } = netWorth(2026, end, [moved], [], [], () => 0, deposit);
+    expect(points[3]).toMatchObject({ date: '2026-03-31', deposits: 1_000.5 });
+    expect(g(points[2]!.total!)).toBe(g(plain.points[2]!.total!) + 100_000);
+    expect(g(points[3]!.total!)).toBe(g(plain.points[3]!.total!) + 100_050);
+    expect(change).toBe(plain.change! + 1.2);
   });
 
   it('may be below zero, and is not known where the total is not', () => {

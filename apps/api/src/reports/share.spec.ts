@@ -8,7 +8,16 @@ const year = (rows: [bank: number | null, investments: number, debt: number][], 
     const m = first + i;
     const date = m === 0 ? '2025-12-31' : `2026-${String(m).padStart(2, '0')}-28`;
     const total = bank === null ? null : bank + investments;
-    return { date, bank, investments, total, things: 0, debt, net: total === null ? null : total - debt };
+    return {
+      date,
+      bank,
+      deposits: 0,
+      investments,
+      total,
+      things: 0,
+      debt,
+      net: total === null ? null : total - debt,
+    };
   });
 
 describe('wealthKind', () => {

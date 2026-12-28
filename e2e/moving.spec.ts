@@ -87,7 +87,7 @@ test('an account comes with its history and categories, hidden until its owner s
   const token = await invite(jan, ola.email);
   expect(await call(ola.r, 'GET', `/api/household/moving/${token}`)).toEqual({
     role: 'owner',
-    goes: { accounts: 2, loans: 0, things: 1, businesses: 0 },
+    goes: { accounts: 2, loans: 0, things: 1, deposits: 0, businesses: 0 },
     alone: true,
     stays: { envelopes: 0, jars: 0, bills: 0, rules: 1 },
   });

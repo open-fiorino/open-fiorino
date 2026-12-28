@@ -111,7 +111,7 @@ describe('asSeen', () => {
 
 describe('bindParams', () => {
   it('numbers only the values a query uses, each once', () => {
-    const values = { user: 1, household: 2, bank: [3], broker: [4], loan: [5], thing: [6] };
+    const values = { user: 1, household: 2, bank: [3], broker: [4], loan: [5], thing: [6], deposit: [7] };
     expect(bindParams('a = {bank} OR b = {user} OR c = {bank}', values)).toEqual({
       sql: 'a = $1 OR b = $2 OR c = $1',
       params: [[3], 1],

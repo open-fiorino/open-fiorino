@@ -115,6 +115,17 @@ export function accountsTrend(
   };
 }
 
+/** Term deposits at the ends of months from the first with any, and what this month changed. */
+export function depositsTrend(values: number[]): Trend {
+  const first = values.findIndex((v) => v !== 0);
+  if (first < 0) return { change: null, line: [] };
+  const [before, now] = [values.at(-2), values.at(-1)!];
+  return {
+    change: before === undefined ? null : fromGrosze(grosze(now) - grosze(before)),
+    line: values.slice(first),
+  };
+}
+
 /** The value at the ends of months, and the result of this one: a deposit or a withdrawal is none. */
 export function investmentsTrend(dates: string[], value: number[], result: number[], day: string): Trend {
   const at = (d: string) => dates.findLastIndex((x) => x <= d);

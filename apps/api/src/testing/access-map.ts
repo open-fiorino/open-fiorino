@@ -50,6 +50,7 @@ export type Table =
   | 'reminders'
   | 'sessions'
   | 'things'
+  | 'deposits'
   | 'users';
 
 export interface RouteAccess {
@@ -84,6 +85,16 @@ const MONTH = 'month=2026-12';
 const LOAN = { name: 'Dom', amount: 1000, firstDue: '2024-01-15', months: 12, rate: 5, kind: 'equal' };
 const FIRM = { name: 'JDG', accountId: null, tax: 'linear', zus: 'full', vat: 'monthly' };
 const THING = { kind: 'car', name: 'Auto', boughtOn: '2024-01-15', price: 1000, owner: 'shared' };
+const DEPOSIT = {
+  bank: 'Bank',
+  amount: 1000,
+  rate: 5,
+  startOn: '2024-01-15',
+  months: 12,
+  capitalization: 'end',
+  owner: 'shared',
+};
+const DEPOSIT_END = { outcome: 'paid', closedOn: '2025-01-15', received: 1000 };
 const LEASE = { name: 'Auto', lessor: 'Leasing', firstDue: '2025-06-15', months: 36, installment: 1000 };
 
 export const ROUTES: Record<string, RouteAccess> = {
@@ -299,6 +310,18 @@ export const ROUTES: Record<string, RouteAccess> = {
   'PUT /api/things/:id': at('accounts', { ids: { id: 'things' }, body: THING }),
   'DELETE /api/things/:id': at('accounts', { ids: { id: 'things' } }),
 
+  'GET /api/deposits': at('accounts'),
+  'POST /api/deposits': at('accounts'),
+  'GET /api/deposits/outlook': at('none', {
+    query: 'amount=1000&rate=5&startOn=2024-01-15&months=12&capitalization=end',
+  }),
+  'GET /api/deposits/transfers': at('accounts', { query: 'amount=1000&date=2024-01-15&way=out' }),
+  'GET /api/deposits/:id': at('accounts', { ids: { id: 'deposits' } }),
+  'PUT /api/deposits/:id': at('accounts', { ids: { id: 'deposits' }, body: DEPOSIT }),
+  'DELETE /api/deposits/:id': at('accounts', { ids: { id: 'deposits' } }),
+  'POST /api/deposits/:id/end': at('accounts', { ids: { id: 'deposits' }, body: DEPOSIT_END }),
+  'DELETE /api/deposits/:id/end': at('accounts', { ids: { id: 'deposits' } }),
+
   'GET /api/reports/:year': at('accounts', { values: YEAR }),
   'GET /api/reports/:year/wealth-card': at('accounts', { values: YEAR }),
   'GET /api/reports/:year/csv': imports('accounts', { values: YEAR, query: 'tab=rok' }),
@@ -456,6 +479,7 @@ export const TOOLS: Record<string, ToolAccess> = {
   get_envelopes: reads('household'),
   list_loans: reads('accounts'),
   list_things: reads('accounts'),
+  list_deposits: reads('accounts'),
   get_loan: reads('accounts', { ids: { loanId: 'loans' } }),
   simulate_overpayment: reads('accounts', { ids: { loanId: 'loans' }, args: { amount: 100 } }),
   check_annex: reads('accounts', { ids: { loanId: 'loans' }, args: { cost: 100, rate: 5, months: 60 } }),
@@ -699,6 +723,18 @@ export const SENT_IDS: Record<string, SentIds> = {
   'PUT /api/things/:id': {
     fields: { owner: 'users', loanId: 'loans' },
     body: (own) => ({ ...THING, owner: own('users'), loanId: own('loans') }),
+  },
+  'POST /api/deposits': {
+    fields: { owner: 'users', startTxId: 'bank_tx' },
+    body: (own) => ({ ...DEPOSIT, owner: own('users'), startTxId: own('bank_tx') }),
+  },
+  'PUT /api/deposits/:id': {
+    fields: { owner: 'users', startTxId: 'bank_tx' },
+    body: (own) => ({ ...DEPOSIT, owner: own('users'), startTxId: own('bank_tx') }),
+  },
+  'POST /api/deposits/:id/end': {
+    fields: { endTxId: 'bank_tx' },
+    body: (own) => ({ ...DEPOSIT_END, endTxId: own('bank_tx') }),
   },
   'POST /api/businesses': {
     fields: { accountId: 'bank_accounts' },

@@ -12,6 +12,7 @@ export const KINDS = [
   'loan',
   'rate',
   'price',
+  'deposit',
 ] as const;
 export type ReminderKind = (typeof KINDS)[number];
 
@@ -21,6 +22,9 @@ const IKE_LEAD = 14;
 const PIT_LEAD = 14;
 /** Days before a regular payment or a loan instalment when its reminder shows. */
 export const PAYMENT_LEAD = 3;
+
+/** Days before the last day of a term deposit when its reminder shows. */
+export const DEPOSIT_LEAD = 7;
 
 /** Days before the end of a fixed interest period when its reminder shows. */
 const RATE_LEAD = 60;
@@ -245,6 +249,30 @@ export function rateReminders(
     feature: 'loans' as const,
     link: `/loans/${l.id}`,
     action: tr('reminders.see'),
+  }));
+}
+
+/** A term deposit near its last day, until the person says what happened to it. */
+export function depositReminders(
+  deposits: { id: number; bank: string; endOn: string; currency: string; atEnd: number }[],
+  day: string,
+): Reminder[] {
+  return deposits.map((d) => ({
+    key: `deposit:${d.id}:${d.endOn}`,
+    kind: 'deposit' as const,
+    text: tr(d.endOn < day ? 'reminders.depositEnded' : 'reminders.depositEnds', {
+      bank: d.bank,
+      endOn: dayText(d.endOn, day),
+    }),
+    title: tr('reminders.depositTitle', { bank: d.bank }),
+    note: null,
+    date: d.endOn,
+    amount: d.currency === 'PLN' ? d.atEnd : null,
+    from: addDays(d.endOn, -DEPOSIT_LEAD),
+    until: null,
+    feature: 'saving' as const,
+    link: `/accounts/deposits/${d.id}`,
+    action: tr('reminders.depositAction'),
   }));
 }
 

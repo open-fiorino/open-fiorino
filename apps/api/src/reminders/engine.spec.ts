@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   dayText,
+  depositReminders,
   due,
   envelopeReminders,
   ikeReminder,
@@ -175,6 +176,29 @@ describe('rateReminders', () => {
       link: '/loans/4',
       text: 'Kredyt Dom: stałe oprocentowanie do 1 marca 2027',
     });
+  });
+});
+
+describe('depositReminders', () => {
+  const deposit = { id: 5, bank: 'Bank Przykładowy', endOn: '2027-01-10', currency: 'PLN', atEnd: 10_119.83 };
+  it('starts 7 days before the last day and leads to the deposit until the person says what happened', () => {
+    const [r] = depositReminders([deposit], '2027-01-03');
+    expect(r).toMatchObject({
+      key: 'deposit:5:2027-01-10',
+      kind: 'deposit',
+      from: '2027-01-03',
+      until: null,
+      amount: 10_119.83,
+      link: '/accounts/deposits/5',
+      text: 'Lokata w Bank Przykładowy kończy się 10 stycznia. Powiedz, co z nią dalej.',
+    });
+    expect(due([r!], [], '2027-01-02', [], all)).toEqual([]);
+    expect(due([r!], [], '2027-02-01', [], all)).toHaveLength(1);
+  });
+
+  it('says it ended once past, without an amount in another currency', () => {
+    const [r] = depositReminders([{ ...deposit, currency: 'EUR' }], '2027-01-11');
+    expect(r).toMatchObject({ amount: null, text: expect.stringContaining('skończyła się') });
   });
 });
 

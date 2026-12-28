@@ -8,6 +8,7 @@ import {
   periods,
   valueOn,
   waiting,
+  worthIn,
 } from './engine.js';
 import { DEPOSIT_TAX } from './rules.js';
 
@@ -115,7 +116,13 @@ describe('the value on a day', () => {
     it(`on the last day equals the amount at the end to a grosz (${capitalization})`, () => {
       for (const d of [
         deposit({ capitalization }),
-        deposit({ capitalization, amount: 123_456.78, rate: 7.35, startOn: '2027-11-30', endOn: '2030-02-27' }),
+        deposit({
+          capitalization,
+          amount: 123_456.78,
+          rate: 7.35,
+          startOn: '2027-11-30',
+          endOn: '2030-02-27',
+        }),
         deposit({ capitalization, amount: 0.01, rate: 99, startOn: '2028-02-29', endOn: '2028-03-01' }),
       ]) {
         expect(valueOn(d, d.endOn)).toBe(outlook(d).atEnd);
@@ -159,5 +166,19 @@ describe('a deposit broken early', () => {
     expect(brokenOffer(d, '2026-02-15')).toBe(10_041.27);
     expect(brokenOffer(d, '2026-02-01')).toBe(10_041.27);
     expect(brokenOffer(d, '2026-01-31')).toBe(10_000);
+  });
+});
+
+describe('the worth of many deposits in zloty', () => {
+  const pln = { ...deposit(), id: 1, currency: 'PLN' };
+  const eur = { ...deposit({ amount: 1_000, rate: 0 }), id: 2, currency: 'EUR' };
+  it('adds each at the rate of its currency that day', () => {
+    const rates = new Map([['EUR', { '2026-03-31': 4.25 }]]);
+    expect(worthIn([pln, eur], rates, '2026-03-31')).toEqual({ value: 10_119.83 + 4_250, unrated: [] });
+  });
+
+  it('leaves out one without a rate and one not counted that day', () => {
+    expect(worthIn([pln, eur], new Map(), '2026-03-31')).toEqual({ value: 10_119.83, unrated: [2] });
+    expect(worthIn([pln, eur], new Map(), '2025-01-01')).toEqual({ value: 0, unrated: [] });
   });
 });

@@ -33,6 +33,7 @@ import {
 import { wealthCard, wealthKind } from './share.js';
 import { worthOfAll } from '../things/engine.js';
 import { ThingsService } from '../things/things.service.js';
+import { DepositsService } from '../deposits/deposits.service.js';
 import { locale, problem, says, tr } from '../i18n/texts.js';
 
 const COUNTED = `NOT t.transfer AND NOT ${maybeDuplicate('t.id', '$4')}`;
@@ -71,6 +72,7 @@ interface Cover {
   broker: number[];
   loan: number[];
   thing: number[];
+  deposit: number[];
 }
 
 /** The last day of `year` that is counted: its end, or the asked day in the year that is going on. */
@@ -91,6 +93,7 @@ export class ReportsService {
     private readonly loans: LoansService,
     private readonly savings: SavingsService,
     private readonly things: ThingsService,
+    private readonly deposits: DepositsService,
   ) {}
 
   async report(m: Member, year: number, asked = today()) {
@@ -106,7 +109,9 @@ export class ReportsService {
       scope.ids('loan', 'balance').length -
       scope.ids('loan').length +
       scope.ids('thing', 'balance').length -
-      scope.ids('thing').length;
+      scope.ids('thing').length +
+      scope.ids('deposit', 'balance').length -
+      scope.ids('deposit').length;
 
     const [wealth, first, months, cats, years] = await Promise.all([
       this.wealth(m, scope, year, end, {
@@ -114,6 +119,7 @@ export class ReportsService {
         broker: scope.ids('broker'),
         loan: scope.ids('loan'),
         thing: scope.ids('thing'),
+        deposit: scope.ids('deposit'),
       }),
       this.db.one<{ date: string | null }>(
         `SELECT min(date) AS date FROM ${seenTx('$2')} WHERE account_id = ANY($1::bigint[])`,
@@ -234,12 +240,14 @@ export class ReportsService {
       broker: scope.ids('broker'),
       loan: scope.ids('loan'),
       thing: scope.ids('thing'),
+      deposit: scope.ids('deposit'),
     };
     const pick = (of: (kind: Account) => number[]): Cover => ({
       bank: full.bank.filter((id) => of('bank').includes(id)),
       broker: full.broker.filter((id) => of('broker').includes(id)),
       loan: full.loan.filter((id) => of('loan').includes(id)),
       thing: full.thing.filter((id) => of('thing').includes(id)),
+      deposit: full.deposit.filter((id) => of('deposit').includes(id)),
     });
     const count = async (ids: Cover) => (await this.wealth(m, scope, year, end, ids)).net.points;
     const nothing = (points: NetPoint[]) =>
@@ -252,7 +260,8 @@ export class ReportsService {
       ids = pick((k) => scope.shared(k));
       points = await count(ids);
     }
-    const size = (c: Cover) => c.bank.length + c.broker.length + c.loan.length + c.thing.length;
+    const size = (c: Cover) =>
+      c.bank.length + c.broker.length + c.loan.length + c.thing.length + c.deposit.length;
     const card = wealthCard(points);
     return {
       covers,
@@ -272,7 +281,8 @@ export class ReportsService {
 
   /** Savings, investments, things and loans of the given ones seen in full, at the end of each month of the year. */
   private async wealth(m: Member, scope: Scope, year: number, end: string, ids: Cover) {
-    const [accounts, days, series, schedules, things, index] = await Promise.all([
+    const dates = checkpoints(year, end);
+    const [accounts, days, series, schedules, things, index, kept] = await Promise.all([
       this.db.query<{
         id: number;
         name: string;
@@ -293,7 +303,9 @@ export class ReportsService {
       this.loans.schedules(scope),
       this.things.counted(ids.thing),
       this.things.index(),
+      this.deposits.worth(ids.deposit, dates),
     ]);
+    const onDeposits = new Map(dates.map((d, i) => [d, kept[i]!]));
     const loans = schedules.filter((l) => ids.loan.includes(l.id));
     const rates = await this.monthEndRates(
       accounts.filter((a) => a.currency !== 'PLN' && a.balance !== null).map((a) => a.currency),
@@ -332,7 +344,7 @@ export class ReportsService {
       accounts,
       unrated,
       loans,
-      net: netWorth(year, end, history, points, loans, held),
+      net: netWorth(year, end, history, points, loans, held, (day) => onDeposits.get(day) ?? 0),
       estimate: worthOfAll(things, index, end).estimate,
     };
   }
@@ -397,6 +409,7 @@ export class ReportsService {
       lines.push([
         tr('reports.periodEnd'),
         tr('reports.cash'),
+        tr('reports.ofWhichDeposits'),
         tr('reports.investments'),
         tr('reports.total'),
         tr('reports.change'),
@@ -408,6 +421,7 @@ export class ReportsService {
         lines.push([
           q.date,
           plMoney(q.bank),
+          plMoney(q.deposits),
           plMoney(q.investments),
           plMoney(q.total),
           opt(q.change),
@@ -421,6 +435,7 @@ export class ReportsService {
           '',
           '',
           '',
+          '',
           plMoney(r.net.change),
           plMoney(r.net.saved!),
           plMoney(r.net.gains!),
@@ -431,6 +446,7 @@ export class ReportsService {
         [
           tr('reports.monthEnd'),
           tr('reports.cash'),
+          tr('reports.ofWhichDeposits'),
           tr('reports.investments'),
           tr('reports.total'),
           tr('reports.things'),
@@ -442,6 +458,7 @@ export class ReportsService {
         lines.push([
           p.date,
           money(p.bank),
+          plMoney(p.deposits),
           plMoney(p.investments),
           money(p.total),
           plMoney(p.things),

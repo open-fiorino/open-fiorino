@@ -10,6 +10,7 @@ import { InvestmentsService, OPERATIONS } from '../investments/investments.servi
 import { AnnexQuery, LoansService, SimulationQuery } from '../loans/loans.service.js';
 import { ReportsService } from '../reports/reports.service.js';
 import { ThingsService } from '../things/things.service.js';
+import { DepositsService } from '../deposits/deposits.service.js';
 import { monthSums } from './months.js';
 
 export interface ReadTool {
@@ -44,6 +45,7 @@ export class ReadTools {
     loans: LoansService,
     reports: ReportsService,
     things: ThingsService,
+    deposits: DepositsService,
   ) {
     const operations = listSchema(OPERATIONS);
     const transactions = listSchema(TRANSACTIONS);
@@ -167,6 +169,12 @@ export class ReadTools {
         'Homes, cars and other things of value the user sees, counted in net worth: kind, name, value today in PLN and `estimate`, the quarter of the Eurostat index of prices of existing dwellings a home was carried with since its last typed value. In full also the owner, the purchase, the joined loan and the typed values; of a thing shared by its value only (level "balance") nothing more. Sold ones have `soldOn` and no value.',
         z.object({}),
         (user) => things.list(user),
+      ),
+      tool(
+        'list_deposits',
+        'Term deposits the user sees, counted in savings and net worth from their first day: bank, currency, `status` (coming, open, waiting: past the last day with nobody saying what happened, closed), value today with interest after the 19% tax counted day by day, the same in PLN at the NBP rate, and `total` in PLN. In full also the amount, the yearly rate, the first and last day, capitalization, interest so far, the outlook at the end and the outcome; of a deposit shared by its value only (level "balance") nothing more.',
+        z.object({}),
+        (user) => deposits.list(user),
       ),
       tool(
         'get_yearly_report',

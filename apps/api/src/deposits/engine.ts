@@ -127,3 +127,27 @@ export function brokenOffer(t: DepositTerms, day: string): number {
 
 /** Whether the deposit is past its last day and nobody said yet what happened. */
 export const waiting = (t: DepositTerms, day: string) => t.closedOn === null && day > t.endOn;
+
+/** Rates of a currency to zloty by day; a missing day has no rate. */
+export type Rates = Record<string, number | null>;
+
+/**
+ * What deposits are worth in zloty at the end of `day`, each at the rate of its currency that day. One without a rate
+ * that day is left out and named in `unrated`.
+ */
+export function worthIn(
+  deposits: readonly (DepositTerms & { id: number; currency: string })[],
+  rates: ReadonlyMap<string, Rates>,
+  day: string,
+): { value: number; unrated: number[] } {
+  let sum = 0;
+  const unrated: number[] = [];
+  for (const d of deposits) {
+    const value = valueOn(d, day);
+    if (value === null) continue;
+    const rate = d.currency === 'PLN' ? 1 : (rates.get(d.currency)?.[day] ?? null);
+    if (rate === null) unrated.push(d.id);
+    else sum += grosze(value * rate);
+  }
+  return { value: fromGrosze(sum), unrated };
+}

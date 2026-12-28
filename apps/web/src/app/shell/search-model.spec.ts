@@ -25,6 +25,7 @@ const FOUND: Found = {
   envelopes: [{ id: 3, name: 'Kino i wyjścia' }],
   loans: [{ id: 4, name: 'Kredyt na kino' }],
   accounts: [{ id: 5, name: 'Konto na kino' }],
+  deposits: [{ id: 6, name: 'Bank na kino' }],
 };
 
 const ALL = { on: () => true };
@@ -51,7 +52,15 @@ describe('screens', () => {
 describe('groups', () => {
   it('keeps the order', () => {
     const g = groups('kino', ITEMS, FOUND, ALL);
-    expect(g.map((x) => x.id)).toEqual(['transactions', 'instruments', 'envelopes', 'loans', 'accounts']);
+    expect(g.map((x) => x.id)).toEqual([
+      'transactions',
+      'instruments',
+      'envelopes',
+      'loans',
+      'accounts',
+      'deposits',
+    ]);
+    expect(g.at(-1)!.hits[0]).toMatchObject({ path: '/accounts/deposits/6' });
   });
 
   it('opens a window of a screen by its address', () => {

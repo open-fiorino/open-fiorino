@@ -23,7 +23,7 @@ import { inviteExpiry, keepsOwner, levelChoices, type MemberRow } from './engine
 import { problem, says } from '../i18n/texts.js';
 
 const LEVELS = ['full', 'balance', 'hidden'] as const;
-const KINDS = ['bank', 'broker', 'loan', 'thing'] as const;
+const KINDS = ['bank', 'broker', 'loan', 'thing', 'deposit'] as const;
 
 export const NewInvite = z.object({
   email: z.email(says('household.validEmail')).max(200),
@@ -73,18 +73,21 @@ const NAMES: Record<Account, string> = {
   broker: `SELECT 'broker', a.id, a.name, a.user_id, NULL, a.currency FROM broker_accounts a WHERE a.household_id = $1`,
   loan: `SELECT 'loan', a.id, a.name, a.user_id, NULL, NULL FROM loans a WHERE a.household_id = $1`,
   thing: `SELECT 'thing', a.id, a.name, a.user_id, NULL, NULL FROM things a WHERE a.household_id = $1`,
+  deposit: `SELECT 'deposit', a.id, a.bank, a.user_id, NULL, a.currency FROM deposits a WHERE a.household_id = $1`,
 };
 const COLUMN: Record<Account, string> = {
   bank: 'bank_account_id',
   broker: 'broker_account_id',
   loan: 'loan_id',
   thing: 'thing_id',
+  deposit: 'deposit_id',
 };
 const TABLE: Record<Account, string> = {
   bank: 'bank_accounts',
   broker: 'broker_accounts',
   loan: 'loans',
   thing: 'things',
+  deposit: 'deposits',
 };
 
 @Injectable()
@@ -359,8 +362,9 @@ export class HouseholdService {
   private async chosen(householdId: number): Promise<Map<string, Level>> {
     const rows = await this.db.query<{ kind: Account; id: number; userId: number; level: Level }>(
       `SELECT CASE WHEN l.bank_account_id IS NOT NULL THEN 'bank' WHEN l.broker_account_id IS NOT NULL
-                   THEN 'broker' WHEN l.loan_id IS NOT NULL THEN 'loan' ELSE 'thing' END AS kind,
-              coalesce(l.bank_account_id, l.broker_account_id, l.loan_id, l.thing_id) AS id, l.user_id AS "userId", l.level
+                   THEN 'broker' WHEN l.loan_id IS NOT NULL THEN 'loan' WHEN l.thing_id IS NOT NULL THEN 'thing'
+                   ELSE 'deposit' END AS kind,
+              coalesce(l.bank_account_id, l.broker_account_id, l.loan_id, l.thing_id, l.deposit_id) AS id, l.user_id AS "userId", l.level
        FROM account_access l JOIN users u ON u.id = l.user_id WHERE u.household_id = $1`,
       [householdId],
     );

@@ -445,7 +445,7 @@ const ratio = (a: string, b: string) => {
   return (hi! + 0.05) / (lo! + 0.05);
 };
 
-test('each pillar has its icon white on a tile in its accent, and nothing else in the menu has one @phone', async ({
+test('each pillar has its icon white on a tile in its accent, and nothing else in the menu has one', async ({
   page,
 }) => {
   await signUp(page);

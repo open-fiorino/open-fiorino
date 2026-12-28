@@ -222,6 +222,10 @@ interface Row {
       flex-wrap: wrap;
       gap: 12px;
     }
+    .more > button {
+      max-width: 100%;
+      white-space: normal;
+    }
     .line {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;

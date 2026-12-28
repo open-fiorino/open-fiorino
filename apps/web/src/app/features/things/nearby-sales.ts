@@ -99,11 +99,11 @@ import { type NearbyAnswer, nearbyValue, placeOf, placeText } from './model';
               <dt>{{ 'things.nearbyFor' | transloco: { area: count(usedArea()) } }}</dt>
               <dd class="total">{{ whole(value(h.median)) }}</dd>
             </dl>
-            <ui-actions>
+            <div>
               <button uiButton type="button" (click)="take(value(h.median))">
                 {{ 'things.nearbyUse' | transloco }}
               </button>
-            </ui-actions>
+            </div>
           } @else {
             <ui-notice kind="warning">
               {{ 'things.nearbyTooFew' | transloco: { count: a.count, km: a.km } }}

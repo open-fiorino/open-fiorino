@@ -12,7 +12,7 @@ Rewards for habits, not for wealth. One small screen, "Mój herb" (`/crest`), op
 | What the conditions need | `facts.service.ts`, with the calculations the screens use |
 | Names and words | `badges.*` in `apps/web/src/i18n/pl.json`; moments under their ids |
 | Drawings of moments, rules, streaks and the crest | `apps/web/src/app/ui/drawing` (rules: `rules.ts`) |
-| Signs on the screens and the rows of things to do | `apps/web/src/app/features/badges/sign.ts`, `signs.ts`, `model.ts` (`signView`, `newsRow`) |
+| Signs on the screens and the strip of things to do | `apps/web/src/app/features/badges/sign.ts`, `signs.ts`, `model.ts` (`signView`, `newsRow`) |
 
 ## The five rules
 
@@ -71,14 +71,16 @@ City (saving), orchard (investing) and bridge (loans) stand on the screens they 
 - The rule still stands on "Mój herb" and counts for the crest.
 - A hidden rule that stops being met comes back for good and says what is missing; the server forgets it was hidden.
 - "Pokaż ukryte znaki" in the settings of "Mój herb" brings all of them back (`POST /api/badges/show` without a sign).
-- Hiding the crest as a whole hides signs, streaks and the rows of things to do everywhere.
+- Hiding the crest as a whole hides signs, streaks and its good things at the bottom of things to do everywhere.
 
 ## In things to do
 
-- New rules and moments are one row of "Do zrobienia" on the dashboard with their drawing, "Zobacz" and "x"; several at once are one row with their number. It takes the third place of the list, so urgent rows stay above it.
-- "Zobacz" opens "Mój herb" at that rule or moment, opened (`/crest?open=…`); for several, the screen itself. Both "Zobacz" and "x" end the row (`POST /api/badges/seen`).
-- Of the rules never met, the closest (`closest` in `signs`) is a calm row at the end of the list with a link to its screen. It has no dots; a row put off or closed before, under the key `rule:<rule>` (`rule:spread-risk`), stays so until another rule is the closest.
-- None of these rows counts in the number of reminders beside the menu.
+Both stand in the strip at the bottom of "Do zrobienia", one good thing at a time: first the news, then lower spending, then the closest rule ([dashboard.md](dashboard.md#one-good-thing-at-the-bottom)).
+
+- New rules and moments: their drawing, the name and "Spełniona zasada" or "Nowe osiągnięcie"; several at once are one with their number.
+- A tap opens "Mój herb" at that rule or moment, opened (`/crest?open=…`); for several, the screen itself. Both a tap and "x" end the news (`POST /api/badges/seen`).
+- Of the rules never met, the closest (`closest` in `signs`): its pale drawing, "Blisko zasady: …" and what is missing; a tap opens its screen. "x" closes it under the key `rule:<rule>` (`rule:spread-risk`); it stays closed until another rule is the closest.
+- None of them counts in the number of reminders beside the menu.
 
 ## When they are worked out
 

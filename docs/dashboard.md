@@ -62,6 +62,20 @@ One list, three shown and the rest behind "More". In this order:
 - With nothing to do: the drawing "goalReached", drawn line by line once, "Wszystko zrobione" and the next payment ahead whose reminder is still to come, with the day it comes; without one only the drawing and the words.
 - Transfers between own accounts are not expenses. The items from "Money to distribute" down show only to those who may change the data, and count only accounts they see in full.
 
+### One good thing at the bottom
+
+A strip under the list, "Jeszcze n" and "Cofnij", across the whole card on `--sunk`: a drawing, a short title and one line. It is not a thing to do, so it keeps an "x" beside its link and never counts beside the menu. One at a time, in this order:
+
+| Kind | Drawing and words | A tap opens | Ends when |
+|---|---|---|---|
+| News of the crest | the rule or moment; several are one with their number | "Mój herb" at it | opened or closed (`POST /api/badges/seen`) |
+| Lower spending | two bars, "W listopadzie 412 zł mniej" | Transactions: expenses of that month | opened or closed, for that month |
+| The closest rule never met | its pale drawing, "Blisko zasady: …", what is missing | the screen of the rule | closed; another rule that becomes the closest shows |
+
+- "x" closes the one shown and the next one takes its place; the focus stays on "x".
+- Lower spending comes from `GET /api/dashboard/lower?day=…` ([calculations.md](calculations.md#dashboard)) and is closed under the key `spending:YYYY-MM`, the closest rule under `rule:<rule>`, both as reminders are (`POST /api/reminders/close`).
+- It shows also when everything is done, and is absent when there is nothing good to say. Hiding the crest leaves only spending; without the pillar of saving there is no spending.
+
 ## Ahead (`ahead-card.ts`)
 
 The next three confirmed payments and installments of the coming 30 days, and what they take before the next known income, or to the end of the month. Without payments there is no card.
@@ -78,7 +92,4 @@ The next three confirmed payments and installments of the coming 30 days, and wh
 
 ## The crest
 
-Rows of "Do zrobienia", never a card of their own and never counted beside the menu ([badges.md](badges.md#in-things-to-do)):
-
-- News of the crest: one row with a drawing, "Zobacz" and "x", until closed or "Mój herb" is opened. It takes the third place, so two urgent rows stay above it; with nothing else to do the card shows for it alone.
-- The closest rule never met: a calm row at the end with a link to its screen.
+News of the crest and the closest rule never met stand in the strip at the bottom of "Do zrobienia" (above), never in its list, never in a card of their own and never counted beside the menu ([badges.md](badges.md#in-things-to-do)).

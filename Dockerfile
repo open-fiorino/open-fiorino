@@ -1,4 +1,4 @@
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY integrations/package.json integrations/
@@ -10,7 +10,7 @@ COPY apps apps
 COPY scripts/compress-web.mjs scripts/
 RUN npm run build
 
-FROM node:24-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY integrations/package.json integrations/
@@ -18,7 +18,7 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN npm ci --omit=dev -w api && npm cache clean --force
 
-FROM node:24-alpine
+FROM node:26-alpine
 # The client of PostgreSQL is for `openfiorino backup` and `openfiorino restore`; its version is the one of the database.
 RUN apk upgrade --no-cache \
   && apk add --no-cache postgresql18-client \

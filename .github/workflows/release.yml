@@ -1,0 +1,57 @@
+# A tag such as v0.2.0 publishes the image openfiorino:0.2.0 for ordinary computers and for ARM, and moves `latest`.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: release
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/check-tag.mjs "$GITHUB_REF_NAME"
+      - run: npm run image
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Send the image of this kind of machine
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          to="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/openfiorino:${GITHUB_REF_NAME#v}-$ARCH"
+          docker tag "openfiorino:${GITHUB_REF_NAME#v}" "$to"
+          docker push "$to"
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Join both kinds under one version
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/openfiorino"
+          version="${GITHUB_REF_NAME#v}"
+          docker buildx imagetools create -t "$image:$version" -t "$image:latest" \
+            "$image:$version-amd64" "$image:$version-arm64"

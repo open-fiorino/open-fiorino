@@ -25,6 +25,8 @@ Ideas, bug reports and changes are welcome, in English or Polish.
 4. `npm run check` must pass. It takes a few minutes; `npm run check:fast` leaves out the browser tests.
 5. Open a pull request: what changes for a person, why, and pictures of changed screens with invented data.
 
+GitHub then runs `npm run check`, looks for known holes in the libraries and the image, and starts the app from `compose.yml` (`.github/workflows/check.yml`). When a browser test fails there, its trace is in the `test-results` of the run.
+
 Good first changes:
 
 - A bank or broker the app does not read yet: [docs/integrations.md](docs/integrations.md#adding-one).
@@ -39,6 +41,9 @@ The rest of this document is the rules of the code.
 1. Choose the number by [docs/image.md](docs/image.md#what-may-change-between-versions), put it in the root `package.json` and run `npm install --package-lock-only`.
 2. Commit both files alone: `chore: version 0.2.0`.
 3. `npm run image` builds `openfiorino:0.2.0` from that commit. It refuses a version already made from another one.
+4. To publish it, the maintainer sends a tag with the same number: `git tag v0.2.0 && git push origin v0.2.0`. GitHub builds the image for amd64 and arm64, puts it in the registry of the repository as `openfiorino:0.2.0` and moves `latest` (`.github/workflows/release.yml`). A tag other than the version is refused.
+
+Actions in the workflows are pinned to a commit, with the version beside it; Dependabot proposes newer ones.
 
 ## Commits and language
 

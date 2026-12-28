@@ -1,0 +1,32 @@
+name: Bug
+description: Something does not work as it should. In English or Polish.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everybody can read this.** No real statements, amounts, account numbers or e-mail addresses, also in pictures and logs. Invent them.
+
+        A security problem goes to a private report, not here: see SECURITY.md.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      placeholder: 1. I opened…
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes:
+      label: What you saw, and what you expected
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: '`docker compose exec app openfiorino version`, or `git log -1 --format=%h` in the code'
+    validations: { required: true }
+  - type: input
+    id: place
+    attributes:
+      label: Where it runs
+      placeholder: Synology NAS, Safari on a phone

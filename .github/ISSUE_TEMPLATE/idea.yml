@@ -1,0 +1,23 @@
+name: Idea
+description: Something new, or something that could work better. In English or Polish.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everybody can read this.** Invent the amounts and names in examples and pictures.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do, and what stands in the way
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I would like to build it

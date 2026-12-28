@@ -90,3 +90,11 @@ exit 1
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+/** `scripts/check-tag.mjs`, run before a tag publishes an image. */
+test('only a tag equal to the version publishes an image', () => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+  const check = (tag: string) => spawnSync(process.execPath, ['scripts/check-tag.mjs', tag]).status;
+  expect(check(`v${version}`)).toBe(0);
+  for (const tag of [version, `v${version}1`, 'v99.0.0', '']) expect(check(tag), tag).toBe(1);
+});

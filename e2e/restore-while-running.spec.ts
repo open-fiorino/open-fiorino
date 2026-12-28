@@ -64,7 +64,7 @@ const held = async (server: Server, mode: 'ShareLock' | 'ExclusiveLock') => {
   await db.connect();
   try {
     const { rows } = await db.query(
-      `SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND objid = 4401 AND mode = $1
+      `SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND objid = 4402 AND mode = $1
          AND granted AND database = (SELECT oid FROM pg_database WHERE datname = $2)`,
       [mode, url.pathname.slice(1)],
     );

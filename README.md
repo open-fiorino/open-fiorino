@@ -40,10 +40,10 @@ You need:
 - A computer or NAS with [Docker](https://docs.docker.com/get-started/get-docker/) and Docker Compose 2, and git.
 - 2 GB of free memory and about 3 GB of disk to build the app. Running, it takes about 100 MB of memory with its database.
 
-1. Get the code. Take the address from the "Code" button of this repository:
+1. Get the code:
 
    ```bash
-   git clone <address of this repository> openfiorino
+   git clone https://github.com/open-fiorino/open-fiorino.git openfiorino
    cd openfiorino
    ```
 

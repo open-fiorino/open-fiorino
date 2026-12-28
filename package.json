@@ -35,6 +35,7 @@
     "prettier": "^3.8.1"
   },
   "description": "Self-hosted household finances: see day by day when your investments were up and when they were down",
+  "repository": "github:open-fiorino/open-fiorino",
   "engines": {
     "node": ">=24"
   }

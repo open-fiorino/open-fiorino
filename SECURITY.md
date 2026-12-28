@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Do not describe it in a public issue. Use a private security report in the repository.
+Do not describe it in a public issue. Use a [private security report](https://github.com/open-fiorino/open-fiorino/security/advisories/new).
 
 ## What the app does
 

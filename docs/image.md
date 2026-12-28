@@ -15,7 +15,7 @@ docker image inspect --format '{{json .Config.Labels}}' openfiorino:0.1.0
 docker run --rm openfiorino:0.1.0 openfiorino version
 ```
 
-A published version is in the registry of the repository, under "Packages" on its page, for amd64 and arm64. In the `compose.yml` below put its whole address, such as `ghcr.io/<owner>/openfiorino:0.1.0`; then nothing has to be built.
+Published versions are in the [registry of the repository](https://github.com/open-fiorino/open-fiorino/pkgs/container/openfiorino), for amd64 and arm64. In the `compose.yml` below write `ghcr.io/open-fiorino/openfiorino:0.1.0` as the image; then nothing has to be built.
 
 To move the image to another machine without a registry: `docker save openfiorino:0.1.0 | ssh nas docker load`.
 

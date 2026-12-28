@@ -101,7 +101,6 @@ test('every number on the dashboard matches the screen it leads to @phone', asyn
   await expect(page).toHaveURL(/\/envelopes\?/);
 
   // The whole row leads to its screen.
-  const whole = (text: string) => new RegExp(text.replace(/\szł/, '').replace(/\s/g, '\\s') + ',');
   await page.goto('/dashboard');
   await page.getByTestId('loans').click();
   await expect(page).toHaveURL(/\/loans$/);
@@ -112,7 +111,14 @@ test('every number on the dashboard matches the screen it leads to @phone', asyn
 
   await page.goto('/dashboard');
   await page.getByTestId('investments').getByRole('link', { name: 'Inwestycje' }).click();
-  await expect(page.locator('ui-stat', { hasText: 'Wartość dziś' })).toContainText(whole(value));
+  // The dashboard rounds; the screen of investments has grosze.
+  const { value: exact } = (await (await page.request.get('/api/dashboard')).json()).investments;
+  expect(Number(value.replace(/[^\d]/g, ''))).toBe(Math.round(exact));
+  const grosze = exact
+    .toFixed(2)
+    .replace(/\B(?=(\d{3})+\.)/g, '\\s')
+    .replace('.', ',');
+  await expect(page.locator('ui-stat', { hasText: 'Wartość dziś' })).toContainText(new RegExp(grosze));
 });
 
 test('the api agrees with the accounts and the portfolio', async ({ page }) => {

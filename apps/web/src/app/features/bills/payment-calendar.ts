@@ -28,7 +28,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         [style.--days]="days().length"
         (keydown)="key($event)"
       >
-        @for (m of spans(); track m.label; let first = $first) {
+        @for (m of spans(); track $index; let first = $first) {
           <span
             class="month"
             [class.first]="first"

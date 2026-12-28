@@ -395,7 +395,8 @@ test('without a source Investments say so once and lead to typing a price @phone
 test('a price is typed and a symbol changed under the new names; the button stands under the price @phone', async ({
   page,
 }) => {
-  const symbol = `NEW${Math.floor(Math.random() * 1e6)}.PL`;
+  // Without a quote of its own: on a weekday today's one would win over the typed price.
+  const symbol = `BRAK${Math.floor(Math.random() * 1e6)}.PL`;
   await signUp(page);
   const r = page.request;
   await buy(r, [symbol]);

@@ -51,6 +51,13 @@ describe('bills model', () => {
     ]);
   });
 
+  it('gives a month with few days a name that fits above them', () => {
+    const left = (from: string) => monthSpans(calendarDays(from, '2027-01-26', []))[0];
+    expect(left('2026-12-27')).toEqual({ label: 'Grudzień 2026', days: 5 });
+    expect(left('2026-12-28')).toEqual({ label: 'Gru', days: 4 });
+    expect(left('2026-12-31')).toEqual({ label: '', days: 1 });
+  });
+
   it('moves between days with the keyboard', () => {
     expect(moveDay(3, 'ArrowRight', 30)).toBe(4);
     expect(moveDay(0, 'ArrowLeft', 30)).toBe(0);

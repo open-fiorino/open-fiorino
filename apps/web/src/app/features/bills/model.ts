@@ -1,4 +1,4 @@
-import { capital, longMonth, money, weekday } from '../../ui';
+import { capital, longMonth, money, shortMonth, weekday } from '../../ui';
 import { locale, tr } from '../../core/i18n';
 
 export type Cycle = 'monthly' | 'bimonthly' | 'quarterly' | 'yearly';
@@ -177,18 +177,20 @@ export function calendarDays(from: string, to: string, events: CalendarEvent[]):
   return out;
 }
 
-/** Months the days run through, with how many days of each, for the headers above the calendar. */
+/**
+ * Months the days run through, with how many days of each, for the headers above the calendar. A month with few days
+ * has no room for its whole name: up to 4 days get the short one, a single day none.
+ */
 export function monthSpans(days: CalendarDay[]): { label: string; days: number }[] {
-  const out: { key: string; label: string; days: number }[] = [];
+  const out: { key: string; days: number }[] = [];
   for (const d of days) {
     const key = d.date.slice(0, 7);
     const last = out[out.length - 1];
     if (last?.key === key) last.days++;
-    else {
-      out.push({ key, label: capital(longMonth(d.date)), days: 1 });
-    }
+    else out.push({ key, days: 1 });
   }
-  return out.map(({ label, days }) => ({ label, days }));
+  const name = (key: string, days: number) => (days > 4 ? longMonth(key) : days > 1 ? shortMonth(key)! : '');
+  return out.map(({ key, days }) => ({ label: capital(name(key, days)), days }));
 }
 
 const KEYS: Record<string, (index: number, count: number) => number> = {

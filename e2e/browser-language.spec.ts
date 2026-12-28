@@ -176,14 +176,17 @@ test('a slow connection shows no Polish text in an English session, also when th
     await signIn(page, email, languages[0] === 'pl-PL' ? 'pl' : 'en');
     await speaks(page, 'en');
     await settled(page);
-    expect(polishIn(await seenTexts(page), HOME_DATA), `after signing in, ${languages[0]}`).toEqual([]);
+    expect(
+      polishIn(await seenTexts(page), [...HOME_DATA, email]),
+      `after signing in, ${languages[0]}`,
+    ).toEqual([]);
 
     await page.goto('/settings/account');
     await speaks(page, 'en');
     await settled(page);
     const texts = await seenTexts(page);
     expect(texts).toContain(say('en', 'settings.yourAccount'));
-    expect(polishIn(texts, HOME_DATA), `a new page, ${languages[0]}`).toEqual([]);
+    expect(polishIn(texts, [...HOME_DATA, email]), `a new page, ${languages[0]}`).toEqual([]);
     await context.close();
   }
 });

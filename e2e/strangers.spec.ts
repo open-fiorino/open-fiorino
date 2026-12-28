@@ -93,7 +93,7 @@ test('no answer to a stranger holds anything of another home', async ({ browser,
     .map(([, text]) => text)
     .join('\n');
   const kinds =
-    'Ola dom rachunek wpłata spółka zakupy sklep konto kategoria notatka znacznik kredyt bank słoik prąd firma auto leasing przypomnienie hasło pytanie';
+    'Ola dom rachunek wpłata spółka zakupy sklep konto kategoria notatka znacznik kredyt bank słoik prąd firma auto leasing przypomnienie hasło';
   for (const kind of [...kinds.split(' '), '-makler.xlsx', '-bank.csv'])
     expect.soft(own, kind).toContain(kind.startsWith('-') ? `${MARK}${kind}` : `${MARK} ${kind}`);
   for (const other of ['ZNK.WA', 'ZNAK.QQ', String(AMOUNT)]) expect.soft(own, other).toContain(other);

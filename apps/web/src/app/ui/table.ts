@@ -121,7 +121,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       padding-inline: 0;
     }
     @media (min-width: 761px) {
-      ui-table :is(td, th) .small {
+      ui-table :is(td, th) .small.small {
         --target: 36px;
         margin-block: calc((1lh - var(--target)) / 2);
       }
@@ -386,7 +386,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       ui-table.compact .actions .small {
         min-height: 44px;
       }
-      ui-table :is(.open, :is(td, th) .small) {
+      ui-table :is(.open, :is(td, th) .small.small) {
         --target: 44px;
       }
     }

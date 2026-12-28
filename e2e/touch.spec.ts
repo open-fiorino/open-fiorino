@@ -175,8 +175,21 @@ const spaces = () => {
       top = Math.min(top, r.top);
       bottom = Math.max(bottom, r.bottom);
     };
+    // A target without a fill or a frame shows only its words; its room may lie over the padding.
+    const drawn = (e: Element) => {
+      const s = getComputedStyle(e);
+      const words = [...e.querySelectorAll('*')].every((k) =>
+        k.matches('span, strong, small, ui-icon, svg *, svg'),
+      );
+      return (
+        !e.matches('button, a') ||
+        !words ||
+        s.backgroundColor !== 'rgba(0, 0, 0, 0)' ||
+        (parseFloat(s.borderBottomWidth) > 0 && !s.borderBottomColor.endsWith(', 0)'))
+      );
+    };
     for (const e of row.querySelectorAll('button, a, input, select, svg, canvas'))
-      if (seen(e)) add(e.getBoundingClientRect());
+      if (seen(e) && drawn(e)) add(e.getBoundingClientRect());
     const texts = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
     while (texts.nextNode()) {
       if (!texts.currentNode.textContent!.trim()) continue;

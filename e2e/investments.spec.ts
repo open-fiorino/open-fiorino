@@ -234,10 +234,10 @@ test('one currency for the whole section, remembered on the device @phone', asyn
   await expect(page).toHaveURL(new RegExp(`/investments/assets/${h.instrumentId}$`));
   await expect(currency.getByRole('button', { name: 'Oryginalna' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Twój wynik' }).click();
-  await expect(page.getByRole('heading', { name: /USD na (plusie|minusie)/ })).toBeVisible();
+  await expect(page.locator('ui-big-number .big')).toHaveText(/^[+−][\d\s,]+USD$/);
   await expect(page.getByText('Wpływ kursu walutowego', { exact: true })).toHaveCount(0);
   await currency.getByRole('button', { name: 'PLN' }).click();
-  await expect(page.getByRole('heading', { name: /zł na (plusie|minusie)/ })).toBeVisible();
+  await expect(page.locator('ui-big-number .big')).toHaveText(/^[+−][\d\s,]+zł$/);
   await expect(page.getByText('Wpływ kursu walutowego', { exact: true })).toBeVisible();
   await expect(page.getByText('+200,00 zł').first()).toBeVisible();
   await noSidewaysScroll(page);

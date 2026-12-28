@@ -22,7 +22,7 @@ export interface BigNumberPill {
         }
       </div>
       @if (note()) {
-        <p class="note num" [class.meta]="!titled()">{{ note() }}</p>
+        <p class="note" [class.meta]="!titled()">{{ note() }}</p>
       }
     </div>
     <ng-content select="[uiCardActions]" />

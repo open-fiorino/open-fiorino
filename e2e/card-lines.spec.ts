@@ -22,19 +22,23 @@ for (const view of SCREENS)
 
 /** Where the title of each card that shares stands, against its top line and its share icon. */
 const shareRows = (page: Page) =>
-  page.locator('main ui-card:has(> header > ui-share-button)').evaluateAll((cards) =>
-    cards.map((card) => {
-      const top = card.getBoundingClientRect().top + parseFloat(getComputedStyle(card).paddingTop) + 1;
-      const title = card.querySelector('h2')!.getBoundingClientRect();
-      const share = card.querySelector('header > ui-share-button')!.getBoundingClientRect();
-      const middle = share.top + share.height / 2;
-      return {
-        title: card.querySelector('h2')!.textContent!.trim(),
-        low: Math.round(title.top - top),
-        beside: middle > title.top && middle < title.bottom,
-      };
-    }),
-  );
+  page
+    .locator('main ui-card:is(:has(> header > ui-share-button), :has(> ui-big-number > ui-share-button))')
+    .evaluateAll((cards) =>
+      cards.map((card) => {
+        const top = card.getBoundingClientRect().top + parseFloat(getComputedStyle(card).paddingTop) + 1;
+        const title = card.querySelector('h2')!.getBoundingClientRect();
+        const share = card
+          .querySelector(':is(header, ui-big-number) > ui-share-button')!
+          .getBoundingClientRect();
+        const middle = share.top + share.height / 2;
+        return {
+          title: card.querySelector('h2')!.textContent!.trim(),
+          low: Math.round(title.top - top),
+          beside: middle > title.top && middle < title.bottom,
+        };
+      }),
+    );
 
 for (const view of ['/investments', '/investments/results', '/reports'])
   onSeeded(

@@ -1,11 +1,22 @@
-import { Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put, Req } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Put,
+  Req,
+} from '@nestjs/common';
 import type { Request } from 'express';
 import type { z } from 'zod';
 import { CurrentUser } from '../auth/auth.guard.js';
 import type { User } from '../auth/auth.service.js';
 import { IMPORTERS, Roles } from '../common/access.js';
 import { ValidBody } from '../common/zod.js';
-import { Assign, BankSyncService, Finish, Key, Start } from './bank-sync.service.js';
+import { Assign, Automatic, BankSyncService, Finish, Key, Start } from './bank-sync.service.js';
 import type { Present } from './source.js';
 
 /** The person's own connections with banks; what they fetch lands in the accounts they may add to. */
@@ -68,6 +79,17 @@ export class BankSyncController {
   @HttpCode(200)
   fetch(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number, @Req() req: Request) {
     return this.sync.fetchNow(user, id, presentOf(req));
+  }
+
+  @Patch('connections/:id')
+  @Roles(...IMPORTERS)
+  @HttpCode(204)
+  setAutomatic(
+    @CurrentUser() user: User,
+    @Param('id', ParseIntPipe) id: number,
+    @ValidBody(Automatic) body: z.infer<typeof Automatic>,
+  ) {
+    return this.sync.setAutomatic(user, id, body.automatic);
   }
 
   @Delete('connections/:id')

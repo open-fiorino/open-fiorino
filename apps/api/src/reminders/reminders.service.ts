@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
 import { BillsService } from '../bills/bills.service.js';
-import { Access, type Member, personal, seenTx } from '../common/access.js';
+import { Access, mayImport, type Member, personal, seenTx } from '../common/access.js';
 import { addDays, today } from '../common/dates.js';
 import { day } from '../common/zod.js';
 import { OLD_STATEMENT_DAYS } from '../dashboard/engine.js';
@@ -13,6 +13,7 @@ import { LayoutService } from '../layout/layout.service.js';
 import { SavingsService } from '../savings/savings.service.js';
 import { rulesFor } from '../tax/rules.js';
 import {
+  bankReminders,
   depositReminders,
   due,
   envelopeReminders,
@@ -53,7 +54,7 @@ export interface OwnRow {
 
 /**
  * Reminders of one person: written by them, or made from their data (IKE and IKZE, the tax return, payments,
- * old statements, envelopes above plan, loans, prices they wait for). They show on the dashboard and beside the menu; there is no mail and no push.
+ * old statements, connections with banks, envelopes above plan, loans, prices they wait for). They show on the dashboard and beside the menu; there is no mail and no push.
  */
 @Injectable()
 export class RemindersService {
@@ -153,6 +154,17 @@ export class RemindersService {
     return { off: await this.off(m) };
   }
 
+  /** The person's connections with banks; one whose access was taken away is not theirs to mend. */
+  private banks(m: Member) {
+    return this.db.query<Parameters<typeof bankReminders>[0][number]>(
+      `SELECT id, bank, (valid_until AT TIME ZONE 'UTC')::date AS "validUntil",
+              CASE WHEN last_error IS DISTINCT FROM 'noAccess' THEN (failing_since AT TIME ZONE 'UTC')::date END AS "failingSince",
+              last_error IS NOT DISTINCT FROM 'expired' AS expired, automatic
+       FROM bank_connections WHERE ${personal('user_id', '$1')} ORDER BY id`,
+      [m.id],
+    );
+  }
+
   private own(m: Member) {
     return this.db.query<OwnRow>(
       `SELECT id, title, day, source FROM reminders WHERE ${personal('user_id', '$1')} AND NOT done ORDER BY day, id`,
@@ -171,7 +183,7 @@ export class RemindersService {
   /** Reminders made from the data the person sees, as the screens they lead to show it. */
   private async made(m: Member, day: string) {
     const scope = await this.access.scope(m);
-    const [wrappers, statements, events, month, methods, fixed, alerts, deposits] = await Promise.all([
+    const [wrappers, statements, events, month, methods, fixed, alerts, deposits, banks] = await Promise.all([
       this.db.query<{ kind: 'ike' | 'ikze' }>(
         `SELECT DISTINCT wrapper AS kind FROM broker_accounts WHERE id = ANY($1::bigint[]) AND wrapper IN ('ike', 'ikze')`,
         [scope.own('broker')],
@@ -179,7 +191,10 @@ export class RemindersService {
       this.db.query<{ id: number; name: string; lastDate: string }>(
         `SELECT a.id, a.name, max(t.date) AS "lastDate" FROM bank_accounts a
          JOIN ${seenTx('$2')} t ON t.account_id = a.id AND t.source = 'file'
-         WHERE a.id = ANY($1::bigint[]) AND NOT a.cash GROUP BY a.id, a.name`,
+         WHERE a.id = ANY($1::bigint[]) AND NOT a.cash
+           AND NOT EXISTS (SELECT 1 FROM bank_connection_accounts l JOIN bank_connections c ON c.id = l.connection_id
+                           WHERE l.bank_account_id = a.id AND c.automatic AND c.next_at IS NOT NULL)
+         GROUP BY a.id, a.name`,
         [scope.ids('bank'), scope.member.id],
       ),
       // From yesterday, so the calendar includes today's payments.
@@ -193,6 +208,7 @@ export class RemindersService {
       ),
       this.alerts.fired(scope),
       this.deposits.ending(scope),
+      mayImport(m) ? this.banks(m) : [],
     ]);
     const soon = events.filter((e) => e.date >= day && e.date <= addDays(day, PAYMENT_LEAD));
     return [
@@ -203,6 +219,7 @@ export class RemindersService {
       pitReminder(day, (y) => rulesFor(y)?.deadline ?? `${y + 1}-04-30`),
       ...paymentReminders(soon, day),
       ...statementReminders(statements, day, OLD_STATEMENT_DAYS),
+      ...bankReminders(banks, day),
       ...(methods.budget === 'envelopes' ? envelopeReminders(month.envelopes, day) : []),
       ...rateReminders(fixed, day),
       ...priceReminders(alerts, day),

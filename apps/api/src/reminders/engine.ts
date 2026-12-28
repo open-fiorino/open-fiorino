@@ -8,6 +8,7 @@ export const KINDS = [
   'pit',
   'payment',
   'statement',
+  'bank',
   'envelope',
   'loan',
   'rate',
@@ -202,6 +203,72 @@ export function statementReminders(
       feature: 'saving' as const,
       link: '/import',
       action: tr('reminders.uploadNew'),
+    };
+  });
+}
+
+/** Days before the end of a consent at a bank when its reminder shows. */
+const CONSENT_LEAD = 7;
+/** Days of failed fetches before they are worth a word. */
+const FAILING_DAYS = 3;
+
+/**
+ * Connections with banks that need the person: the consent ends or has ended, or nothing came for days. Each stays
+ * until it is mended.
+ */
+export function bankReminders(
+  connections: {
+    id: number;
+    bank: string;
+    validUntil: string;
+    /** The day of the first failed fetch in a row. */
+    failingSince: string | null;
+    /** The bank no longer takes the consent, whatever its last day. */
+    expired: boolean;
+    automatic: boolean;
+  }[],
+  day: string,
+): Reminder[] {
+  return connections.flatMap((c) => {
+    const row = {
+      kind: 'bank' as const,
+      date: null,
+      amount: null,
+      until: null,
+      feature: 'saving' as const,
+      link: '/import/bank',
+      action: tr('reminders.renew'),
+    };
+    const { bank } = c;
+    const ended = c.expired && c.failingSince ? c.failingSince : c.validUntil;
+    if (c.expired || c.validUntil <= day)
+      return {
+        ...row,
+        key: `bank:${c.id}:${ended}`,
+        text: tr('reminders.consentEnded', { bank }),
+        title: tr('reminders.consentTitle', { bank }),
+        note: tr('reminders.consentEndedNote'),
+        from: ended,
+      };
+    if (addDays(c.validUntil, -CONSENT_LEAD) <= day)
+      return {
+        ...row,
+        key: `bank:${c.id}:${addDays(c.validUntil, -CONSENT_LEAD)}`,
+        text: tr('reminders.consentEnds', { bank, end: dayText(c.validUntil, day) }),
+        title: tr('reminders.consentTitle', { bank }),
+        note: null,
+        date: c.validUntil,
+        from: addDays(c.validUntil, -CONSENT_LEAD),
+      };
+    if (!c.automatic || !c.failingSince) return [];
+    return {
+      ...row,
+      key: `bank:${c.id}:${c.failingSince}`,
+      text: tr('reminders.bankFails', { bank, since: dayText(c.failingSince, day) }),
+      title: tr('reminders.bankFailsTitle', { bank }),
+      note: tr('reminders.bankFailsNote', { since: dayText(c.failingSince, day) }),
+      from: addDays(c.failingSince, FAILING_DAYS),
+      action: tr('reminders.see'),
     };
   });
 }

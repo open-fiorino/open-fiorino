@@ -5,6 +5,8 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
 } from '@nestjs/common';
 import { z } from 'zod';
 import { Steps } from '../auth/steps.js';
@@ -14,10 +16,11 @@ import { today } from '../common/dates.js';
 import { logLine } from '../common/log.js';
 import { publicUrl } from '../common/public-url.js';
 import { Db } from '../db/db.service.js';
-import { language, problem, says, type TextKey, tr } from '../i18n/texts.js';
+import { chooseLanguage, inLanguage, language, problem, says, type TextKey, tr } from '../i18n/texts.js';
+import type { User } from '../auth/auth.service.js';
 import { Secrets } from '../mail/secrets.js';
 import { isPrivateKey } from './enable-banking.js';
-import { fetchFrom, statementOf } from './engine.js';
+import { DAY_HOURS, fetchFrom, planNext, statementOf } from './engine.js';
 import {
   type BankChoice,
   BankSource,
@@ -76,6 +79,8 @@ export const Assign = z.object({
     .max(100),
 });
 
+export const Automatic = z.object({ automatic: z.boolean() });
+
 export interface LinkedAccount {
   id: number;
   /** The last four digits. */
@@ -95,6 +100,8 @@ export interface Connection {
   bank: string;
   validUntil: Date;
   expired: boolean;
+  /** Fetches by itself every day. */
+  automatic: boolean;
   fetchedAt: Date | null;
   error: string | null;
   rowsNew: number;
@@ -114,6 +121,8 @@ interface Row {
   bank: string;
   session: string;
   validUntil: Date;
+  failures: number;
+  failingSince: Date | null;
 }
 interface Link {
   id: number;
@@ -124,17 +133,28 @@ interface Link {
   fetchedOn: string | null;
 }
 
-const ROW = `c.id, c.user_id AS "userId", c.bank, c.session_secret AS session, c.valid_until AS "validUntil"`;
+const ROW = `c.id, c.user_id AS "userId", c.bank, c.session_secret AS session, c.valid_until AS "validUntil",
+             c.failures, c.failing_since AS "failingSince"`;
+
+/** Time left for the person to fetch themselves right after a consent or a choice of accounts, before the app does. */
+const GRACE = `interval '10 minutes'`;
+
+/** How often the app looks for connections whose time has come; 0 never. */
+export class BankSyncSettings {
+  constructor(readonly everyMs: number) {}
+}
 
 /**
  * Transactions straight from banks through Enable Banking, read only. The key, the connections and what they show are
  * the person's own; what is fetched goes the way of an uploaded file, into accounts they may add to.
  */
 @Injectable()
-export class BankSyncService {
+export class BankSyncService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly log = new Logger('BankSync');
   private readonly running = new Map<number, Promise<FetchResult>>();
   private readonly known = new Map<string, { at: number; banks: BankChoice[] }>();
+  private timer?: NodeJS.Timeout;
+  private looking = false;
 
   constructor(
     private readonly db: Db,
@@ -143,7 +163,40 @@ export class BankSyncService {
     private readonly steps: Steps,
     private readonly source: BankSource,
     private readonly bank: BankService,
+    private readonly settings: BankSyncSettings,
   ) {}
+
+  onApplicationBootstrap() {
+    if (this.settings.everyMs > 0 && this.secrets.enabled)
+      this.timer = setInterval(() => void this.fetchDue(), this.settings.everyMs);
+  }
+
+  onApplicationShutdown() {
+    clearInterval(this.timer);
+  }
+
+  /** Connections whose time has come, one after another; for the timer. */
+  async fetchDue(): Promise<void> {
+    if (this.looking) return;
+    this.looking = true;
+    try {
+      const due = await this.db.query<
+        Row & { householdId: number; role: Member['role'] } & Pick<User, 'language' | 'lastLanguage'>
+      >(
+        `SELECT ${ROW}, u.household_id AS "householdId", u.role, u.language, u.last_language AS "lastLanguage"
+         FROM bank_connections c JOIN users u ON u.id = c.user_id
+         WHERE c.automatic AND c.next_at <= now() AND u.disabled_at IS NULL ORDER BY c.next_at`,
+      );
+      for (const c of due)
+        await inLanguage(chooseLanguage(c.language, c.lastLanguage), () =>
+          this.run(c, { id: c.userId, householdId: c.householdId, role: c.role }),
+        );
+    } catch (e) {
+      this.log.error(logLine`${e instanceof Error ? e.name : 'fetch failed'}`);
+    } finally {
+      this.looking = false;
+    }
+  }
 
   async status(m: Member) {
     const key = await this.db.one<{ appId: string }>(
@@ -233,7 +286,10 @@ export class BankSyncService {
         `INSERT INTO bank_connections (user_id, bank, country, session_secret, valid_until)
          VALUES ($1, $2, $3, $4, $5)
          ON CONFLICT (user_id, country, bank) DO UPDATE SET
-           session_secret = excluded.session_secret, valid_until = excluded.valid_until, last_error = NULL
+           session_secret = excluded.session_secret, valid_until = excluded.valid_until, last_error = NULL,
+           failures = 0, failing_since = NULL,
+           next_at = CASE WHEN EXISTS (SELECT 1 FROM bank_connection_accounts l WHERE l.connection_id = bank_connections.id
+                                         AND l.bank_account_id IS NOT NULL) THEN now() + ${GRACE} END
          RETURNING id`,
         [m.id, bank, COUNTRY, this.secrets.seal(session.id), session.validUntil],
       );
@@ -306,6 +362,11 @@ export class BankSyncService {
         [a.id, accountId, accountId === null],
       );
     }
+    await this.db.query(
+      `UPDATE bank_connections SET next_at = now() + ${GRACE}
+       WHERE id = $1 AND next_at IS NULL AND last_error IS DISTINCT FROM 'expired'`,
+      [c.id],
+    );
   }
 
   /** Fetches now, as the person asked; a fetch already running is awaited instead. */
@@ -314,6 +375,19 @@ export class BankSyncService {
     const c = await this.need(m, connection);
     this.needReady();
     return this.run(c, m, present);
+  }
+
+  /** Fetching every day on or off. Turned on again, it does not fetch sooner than a day after the last time. */
+  @Imports()
+  async setAutomatic(m: Member, connection: number, automatic: boolean): Promise<void> {
+    const c = await this.need(m, connection);
+    await this.db.query(
+      `UPDATE bank_connections SET automatic = $2,
+         next_at = CASE WHEN next_at IS NOT NULL AND failures = 0
+                        THEN greatest(now(), fetched_at + make_interval(hours => $3)) ELSE next_at END
+       WHERE id = $1`,
+      [c.id, automatic, DAY_HOURS],
+    );
   }
 
   /** Ends the consent of one bank; its transactions stay. */
@@ -358,10 +432,12 @@ export class BankSyncService {
     } catch (e) {
       fault = this.faultOf(c, e);
     }
+    const plan = planNext(new Date(), fault, c);
     await this.db.query(
-      `UPDATE bank_connections SET fetched_at = now(), last_error = $2, rows_new = $3, rows_dup = $4
+      `UPDATE bank_connections SET fetched_at = now(), last_error = $2, rows_new = $3, rows_dup = $4,
+         next_at = $6, failures = $7, failing_since = $8
        WHERE id = $1 AND session_secret = $5`,
-      [c.id, fault, sum.rowsNew, sum.rowsDup, c.session],
+      [c.id, fault, sum.rowsNew, sum.rowsDup, c.session, plan.nextAt, plan.failures, plan.failingSince],
     );
     return { ...sum, error: fault && tr(TEXTS[fault]) };
   }
@@ -436,7 +512,7 @@ export class BankSyncService {
     const rows = await this.db.query<
       Omit<Connection, 'accounts' | 'expired' | 'error'> & { fault: Fault | null }
     >(
-      `SELECT id, bank, valid_until AS "validUntil", fetched_at AS "fetchedAt", last_error AS fault,
+      `SELECT id, bank, automatic, valid_until AS "validUntil", fetched_at AS "fetchedAt", last_error AS fault,
               rows_new AS "rowsNew", rows_dup AS "rowsDup"
        FROM bank_connections WHERE ${personal('user_id', '$1')} ORDER BY bank, id`,
       [m.id],

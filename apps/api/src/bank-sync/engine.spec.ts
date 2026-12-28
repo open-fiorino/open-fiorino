@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { balanceOf, fetchFrom, rowOf, statementOf } from './engine.js';
-import type { SourceTransaction } from './source.js';
+import { balanceOf, fetchFrom, planNext, rowOf, statementOf } from './engine.js';
+import type { Fault, SourceTransaction } from './source.js';
 
 const TODAY = '2026-12-28';
 const tx = (more: SourceTransaction = {}): SourceTransaction => ({
@@ -121,4 +121,46 @@ it('a statement has its rows from the oldest and the number of the account', () 
 it('the first fetch asks for everything, later ones overlap the last days', () => {
   expect(fetchFrom(null)).toBeNull();
   expect(fetchFrom('2026-12-28')).toBe('2026-12-18');
+});
+
+describe('the next fetch', () => {
+  const NOW = new Date('2026-12-28T10:00:00Z');
+  const fresh = { failures: 0, failingSince: null };
+  const hours = (fault: Fault | null, before: Parameters<typeof planNext>[2] = fresh) => {
+    const { nextAt } = planNext(NOW, fault, before);
+    return nextAt && (nextAt.getTime() - NOW.getTime()) / 3_600_000;
+  };
+
+  it('is a day after a good one, which forgets the failures', () => {
+    const before = { failures: 5, failingSince: new Date('2026-12-20T10:00:00Z') };
+    expect(planNext(NOW, null, before)).toEqual({
+      nextAt: new Date('2026-12-29T10:00:00Z'),
+      failures: 0,
+      failingSince: null,
+    });
+  });
+
+  it('comes later after each failure, up to a day, and never in a loop', () => {
+    let plan = planNext(NOW, 'bank', fresh);
+    const gaps = [hours('bank')];
+    for (let i = 0; i < 5; i++) {
+      gaps.push(hours('bank', plan));
+      plan = planNext(NOW, 'bank', plan);
+    }
+    expect(gaps).toEqual([1, 3, 8, 24, 24, 24]);
+    expect(plan).toMatchObject({ failures: 6, failingSince: NOW });
+  });
+
+  it('counts the failing days from the first failure', () => {
+    const since = new Date('2026-12-25T10:00:00Z');
+    expect(planNext(NOW, 'offline', { failures: 3, failingSince: since }).failingSince).toBe(since);
+  });
+
+  it('waits six hours at a limit, a day for a wrong key or no access, and for the person at the end of a consent', () => {
+    expect(hours('limit')).toBe(6);
+    expect(hours('limit', { failures: 2, failingSince: NOW })).toBe(8);
+    expect(hours('key')).toBe(24);
+    expect(hours('noAccess')).toBe(24);
+    expect(hours('expired')).toBeNull();
+  });
 });

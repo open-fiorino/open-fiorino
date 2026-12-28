@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  bankReminders,
   dayText,
   depositReminders,
   due,
@@ -50,6 +51,49 @@ describe('due', () => {
     expect(due(list, [], '2026-12-22', ['own'], all).map((r) => r.kind)).toEqual(['statement', 'ike']);
     const noInvesting = due(list, [], '2026-12-22', [], (f) => f !== 'investing');
     expect(noInvesting.map((r) => r.kind)).toEqual(['own', 'statement']);
+  });
+});
+
+describe('bankReminders', () => {
+  const DAY = '2026-12-28';
+  const mbank = {
+    id: 3,
+    bank: 'mBank',
+    validUntil: '2027-06-01',
+    failingSince: null,
+    expired: false,
+    automatic: true,
+  };
+  const shown = (c: Partial<typeof mbank> | { failingSince: string }, day = DAY) =>
+    due(bankReminders([{ ...mbank, ...c }], day), [], day, [], all).map((r) => [r.key, r.text, r.action]);
+
+  it('a connection that works says nothing', () => {
+    expect(shown({})).toEqual([]);
+  });
+
+  it('shows from a week before the end of the consent and stays after it', () => {
+    expect(shown({ validUntil: '2027-01-05' })).toEqual([]);
+    expect(shown({ validUntil: '2027-01-04' })).toEqual([
+      ['bank:3:2026-12-28', expect.stringContaining('kończy się 4 stycznia 2027'), 'Odnów'],
+    ]);
+    expect(shown({ validUntil: DAY })).toEqual([
+      ['bank:3:2026-12-28', expect.stringContaining('wygasła'), 'Odnów'],
+    ]);
+    expect(shown({ validUntil: '2026-10-01', automatic: false })).toHaveLength(1);
+  });
+
+  it('a consent the bank ended early shows at once', () => {
+    expect(shown({ expired: true, failingSince: DAY })).toEqual([
+      ['bank:3:2026-12-28', expect.stringContaining('wygasła'), 'Odnów'],
+    ]);
+  });
+
+  it('failures are worth a word after three days, and only when it fetches by itself', () => {
+    expect(shown({ failingSince: '2026-12-26' })).toEqual([]);
+    expect(shown({ failingSince: '2026-12-25' })).toEqual([
+      ['bank:3:2026-12-25', 'Od 25 grudnia nie udaje się pobrać transakcji z mBank', 'Zobacz'],
+    ]);
+    expect(shown({ failingSince: '2026-12-25', automatic: false })).toEqual([]);
   });
 });
 

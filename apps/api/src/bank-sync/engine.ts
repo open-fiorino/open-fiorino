@@ -2,7 +2,7 @@ import type { Statement, StatementRow } from '../bank/parsers/index.js';
 import { round2 } from '../common/money.js';
 import { addDays } from '../common/dates.js';
 import { numberOf } from './enable-banking.js';
-import type { SourceBalance, SourceTransaction } from './source.js';
+import type { Fault, SourceBalance, SourceTransaction } from './source.js';
 
 /** Days fetched again each time: a bank books card payments a few days late. */
 export const OVERLAP_DAYS = 10;
@@ -88,4 +88,30 @@ export function statementOf(
     closingBalance: balanceOf(balances, account.currency, today),
     warnings: [],
   };
+}
+
+const HOUR_MS = 3_600_000;
+export const DAY_HOURS = 24;
+/** Hours to the next try after each failure in a row; many banks let the app in only four times a day by itself. */
+const GAPS = [1, 3, 8, DAY_HOURS];
+/** What the provider advises once the bank says that it was asked too often. */
+const LIMIT_HOURS = 6;
+
+export interface Plan {
+  /** Null: nothing helps but the person. */
+  nextAt: Date | null;
+  failures: number;
+  failingSince: Date | null;
+}
+
+/** When to fetch again after a fetch that ended with `fault`, or well (null). */
+export function planNext(now: Date, fault: Fault | null, before: Omit<Plan, 'nextAt'>): Plan {
+  const after = (hours: number) => new Date(now.getTime() + hours * HOUR_MS);
+  if (!fault) return { nextAt: after(DAY_HOURS), failures: 0, failingSince: null };
+  const failed = { failures: before.failures + 1, failingSince: before.failingSince ?? now };
+  if (fault === 'expired') return { nextAt: null, ...failed };
+  // Asking sooner changes nothing until somebody mends the key or gives the access back.
+  if (fault === 'key' || fault === 'noAccess') return { nextAt: after(DAY_HOURS), ...failed };
+  const gap = GAPS[Math.min(before.failures, GAPS.length - 1)]!;
+  return { nextAt: after(fault === 'limit' ? Math.max(gap, LIMIT_HOURS) : gap), ...failed };
 }

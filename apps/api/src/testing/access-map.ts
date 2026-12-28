@@ -381,6 +381,10 @@ export const ROUTES: Record<string, RouteAccess> = {
     body: { accounts: [{ id: 1, to: 'skip' }] },
   }),
   'POST /api/bank-sync/connections/:id/fetch': imports('accounts', { ids: { id: 'bank_connections' } }),
+  'PATCH /api/bank-sync/connections/:id': imports('self', {
+    ids: { id: 'bank_connections' },
+    body: { automatic: false },
+  }),
   'DELETE /api/bank-sync/connections/:id': imports('self', { ids: { id: 'bank_connections' } }),
   'GET /api/mail': at('self'),
   'POST /api/mail/test': imports('self'),

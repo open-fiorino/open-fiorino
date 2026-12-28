@@ -354,3 +354,81 @@ onSeeded(
     }
   },
 );
+
+test('names of the menu are dark and of one size, and corners in a frame follow the frame', async ({
+  page,
+  browser,
+}) => {
+  await signUp(page);
+  await page.request.post('/api/badges/seen');
+  await page.request.patch('/api/layout/features', { data: { saving: true, investing: true, loans: true } });
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  await page.request.post('/api/bills', {
+    data: { name: 'Prąd', amount: 120.5, cycle: 'monthly', anchor: tomorrow, accountId: null },
+  });
+  await page.setViewportSize({ width: 1360, height: 900 });
+  await page.goto('/budget/spending');
+  await expect(menu(page).locator('.tree')).toBeVisible();
+  const text = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = 'var(--text)';
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  const colors = await menu(page)
+    .locator('.groups a')
+    .evaluateAll((all) => all.map((a) => getComputedStyle(a).color));
+  expect(new Set(colors)).toEqual(new Set([text]));
+  await expect(menu(page).locator('.groups [aria-current=page]')).toHaveCount(1);
+  expect(await contrasts(browser, page, '#menu', '.groups a', 7)).toEqual([]);
+
+  const sizes = await menu(page)
+    .locator('.pillar.open :is(.head, .line > a) > span')
+    .evaluateAll((all) => all.map((e) => getComputedStyle(e).fontSize));
+  expect(sizes.length).toBeGreaterThan(3);
+  expect(new Set(sizes).size).toBe(1);
+
+  const corners = await menu(page)
+    .locator('.pillar.open')
+    .evaluate((frame) => {
+      const f = getComputedStyle(frame);
+      const gap = parseFloat(f.borderTopWidth) + parseFloat(f.paddingTop);
+      return {
+        expected: parseFloat(f.borderTopLeftRadius) - gap,
+        inner: [...frame.querySelectorAll('a')].map((a) =>
+          parseFloat(getComputedStyle(a).borderTopLeftRadius),
+        ),
+      };
+    });
+  for (const r of corners.inner) expect(Math.abs(r - corners.expected)).toBeLessThanOrEqual(1);
+
+  // Every pillar folded once, each name with room for its number and the arrow.
+  const fits = () =>
+    page.locator('#menu section.pillar:not(.open) .head').evaluateAll((all) =>
+      all.flatMap((head) => {
+        head.classList.add('counted');
+        const name = head.querySelector(':scope > span') as HTMLElement;
+        const cut = name.scrollWidth > name.clientWidth;
+        const count = head.parentElement!.querySelector('.count')?.getBoundingClientRect();
+        const over = count && name.getBoundingClientRect().right > count.left;
+        head.classList.remove('counted');
+        return cut || over ? [name.textContent] : [];
+      }),
+    );
+  for (const language of ['pl', 'en']) {
+    await page.request.patch('/api/auth/me', { data: { language } });
+    for (const view of ['/budget', '/investments', '/loans']) {
+      await page.goto(view);
+      await expect(page.locator('#menu section.pillar.open')).toHaveCount(1);
+      expect(await fits(), `${language} ${view}`).toEqual([]);
+    }
+  }
+  await page.request.patch('/api/auth/me', { data: { language: 'pl' } });
+  await page.goto('/investments');
+  await expect(menu(page).getByTestId('menu-reminders')).toHaveCount(1);
+  const full = await icons(page);
+  await size(page).click();
+  await expect(size(page)).toHaveAccessibleName('Schowaj menu');
+  expect(await icons(page)).toEqual(full);
+});

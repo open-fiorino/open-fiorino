@@ -142,11 +142,7 @@ h3 {
 .list a.sub {
   min-height: 40px;
   padding-left: 30px;
-  color: var(--text-2);
   font-size: var(--type-m);
-}
-.list a.sub[aria-current] {
-  color: var(--text);
 }
 .list a[aria-current] {
   background: var(--accent-soft);

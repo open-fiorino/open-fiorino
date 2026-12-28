@@ -81,6 +81,9 @@ All navigation is on the left, under the band (`shell/shell.ts`): the dashboard 
 - Three states, switched by the icon at the left of the logo, which never moves and draws the present state: icons with names (248 px), icons only (70 px), hidden. The state is kept in this browser (`shell/side-menu.ts`) and set on the page before the first paint, so nothing jumps.
 - Every icon keeps its place in every state. With icons only, the names stay for a screen reader and show in a tip on pointing and on focus; counts stand on the icon.
 - The menu is `--menu`, a little darker than the page. A pillar is not indented and has a thin frame (`--menu-edge`); the open one takes its accent. Its icon is none of its entries'.
+- Names are `--text` (at least 7:1 on the menu), icons of entries `--text-2`: words are read, icons only help to find them. The open entry stands out by its fill and weight 500, not by a darker colour.
+- A pillar's name and its entries share one size (`--type-base`); the pillar keeps weight 500. Views on a tree are one step smaller (`--type-m`).
+- An entry inside a frame has the corner of the frame less the gap between them (`--radius` less `--inset`, 4 px), so the two curves run side by side.
 - Only the pillar of the open screen is unfolded; outside the pillars the last open one, on the first visit the first one that is on. A folded pillar is one line: a click opens the screen left in it during this visit, at first its first screen.
 - The views of the open screen hang under its entry on a tree, without icons (`--tree`); with icons only the tree keeps its lines and has a dot for each view. They show only while their screen is open, and take along what is kept between views: a month, accounts, a year. Loans has them only while it has the payoff plan.
 - Exactly one entry is marked as open: the view on a tree, else the entry.
@@ -95,6 +98,7 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 
 - A pillar opens the screen left in it during this visit. Tapped again, or by its name above the title, it lists its screens, each followed by its other views a little in; the other pillars follow below, so any screen is two taps away.
 - Every place has its name under the icon. When a name would be cut, only the open place keeps it.
+- Names of screens and of their views in the list are `--text`; a view is a little in and one step smaller.
 - The count of reminders stands by the pillar they are about. In the list of a pillar the bell with the number beside a screen opens the window "Przypomnienia"; own reminders are on the dashboard.
 
 ## Numbers in tables

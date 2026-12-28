@@ -360,10 +360,11 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     }
     /* A pillar in a thin frame; the one of the open screen unfolded, the others one line. */
     .pillar {
+      --inset: 4px;
       display: flex;
       flex-direction: column;
       gap: 1px;
-      padding: 3px;
+      padding: calc(var(--inset) - 1px);
       border: 1px solid var(--menu-edge);
       border-radius: var(--radius);
       background: rgb(255 255 255 / 0.5);
@@ -378,24 +379,28 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       min-height: 34px;
       padding: 0 10px;
       border-radius: var(--radius-s);
-      color: var(--text-2);
+      color: var(--text);
       text-decoration: none;
       scroll-margin: 12px;
     }
+    .side a > ui-icon {
+      color: var(--text-2);
+    }
+    /* Inside a frame the corner runs beside the corner of the frame. */
+    .pillar :is(a, .count) {
+      border-radius: calc(var(--radius) - var(--inset));
+    }
     .side a:hover {
       background: var(--menu-hover);
-      color: var(--text);
     }
     .side a:focus-visible {
       outline-offset: -2px;
     }
     .side a.on {
       background: color-mix(in srgb, var(--accent) 15%, #fff);
-      color: var(--text);
       font-weight: 500;
     }
     .side a.up {
-      color: var(--text);
       font-weight: 500;
     }
     .side a > span {
@@ -407,8 +412,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     }
     .side .head {
       min-height: 38px;
-      color: var(--text);
-      font-size: var(--type-m);
       font-weight: 500;
     }
     .head > ui-icon:first-child {
@@ -425,9 +428,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     }
     .side a.counted > span {
       margin-right: 30px;
-    }
-    .side .head.counted > span {
-      margin-right: 36px;
     }
     .count {
       position: absolute;

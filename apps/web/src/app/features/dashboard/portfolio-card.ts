@@ -77,9 +77,14 @@ import { type Dashboard, portfolioFacts, whole } from './model';
       white-space: nowrap;
     }
     ui-spark {
-      flex: none;
-      width: 112px;
+      flex: 0 1 112px;
+      min-width: 56px;
       height: 58px;
+    }
+    @container (max-width: 300px) {
+      .today strong {
+        font-size: var(--type-xl);
+      }
     }
     ui-stats {
       --stat-size: var(--type-l);

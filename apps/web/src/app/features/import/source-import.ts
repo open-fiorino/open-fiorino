@@ -92,12 +92,12 @@ export type Brought = 'broker' | 'bank' | 'loan';
           </div>
         </ui-card>
       } @else if (state().source === connect) {
-        <button uiButton="link" type="button" class="back" (click)="open('')">
+        <button uiButton="link" type="button" class="back wraps" (click)="open('')">
           <ui-icon name="left" [size]="16" />{{ 'import.allSources' | transloco }}
         </button>
         <app-bank-sync (imported)="imported.emit('bank')" />
       } @else if (state().source === mail) {
-        <button uiButton="link" type="button" class="back" (click)="open('')">
+        <button uiButton="link" type="button" class="back wraps" (click)="open('')">
           <ui-icon name="left" [size]="16" />{{ 'import.allSources' | transloco }}
         </button>
         <app-mail-import (imported)="imported.emit('bank')" />

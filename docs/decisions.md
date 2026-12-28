@@ -99,7 +99,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | Decision | Where |
 |---|---|
 | 2026-12-27: no chat inside the app. It was removed with its code, API, settings and tables, as unused code that sends data outside is a risk; rejected: keeping it as an add-on that is off. `CHAT_*` left in `.env` is ignored | `apps/api/migrations` |
-| 2026-12-27: connecting an own agent is a row "Agent AI (MCP)" of Twoje konto with a window (`/settings/account?open=agent`), for every role and only for own tokens; rejected: a screen of its own | `features/settings/account.page.ts` |
+| 2026-12-27: connecting an own agent is a row "Agent AI (MCP)" of Twoje konto with a window (`/settings/account?open=agent`), for every role and only for own tokens. It opens without the proof that it is you, which comes with a new token; rejected: a screen of its own | `features/settings/account.page.ts` |
 | 2026-12-27: "own MCP" means an own agent connected to the MCP server of the app; rejected: the app calling MCP servers of others | `mcp/` |
 | A dry run over MCP does the change in a database transaction and rolls it back | `db.service.ts` |
 | An empty list of senders refuses everything; a domain covers its subdomains | `mail/engine.ts` |

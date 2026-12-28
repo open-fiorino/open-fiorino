@@ -64,13 +64,15 @@ const SCOPES: Option<TokenScope>[] = [
           </button></ui-actions
         >
       } @else {
-        <form class="inline" [uiForm]="form" (submitted)="create()">
-          <ui-field
-            [label]="'settings.tokenName' | transloco"
-            [example]="'settings.tokenNameExample' | transloco"
-            ><input uiInput name="name" required [(ngModel)]="name"
-          /></ui-field>
-          <ui-segmented [label]="'settings.tokenScope' | transloco" [options]="scopes" [(value)]="scope" />
+        <form [uiForm]="form" (submitted)="create()">
+          <div class="form-grid">
+            <ui-field
+              [label]="'settings.tokenName' | transloco"
+              [example]="'settings.tokenNameExample' | transloco"
+              ><input uiInput name="name" required [(ngModel)]="name"
+            /></ui-field>
+            <ui-segmented [label]="'settings.tokenScope' | transloco" [options]="scopes" [(value)]="scope" />
+          </div>
           <ui-actions
             ><button uiButton="secondary" [busy]="form.busy()">
               {{ 'settings.createToken' | transloco }}

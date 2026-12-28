@@ -86,6 +86,7 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | ważna chwila | moment | milestone, achievement |
 | wgraj (plik) | upload | |
 | wpłacone, wpłaty | paid in, payments in | contributions, deposits |
+| lokata, lokaty | deposit, deposits (a term deposit at a bank) | savings account |
 | wpływy | income | inflow, earnings |
 | wskaźnik (WIBOR…) | index | |
 | wyciąg | statement | extract |

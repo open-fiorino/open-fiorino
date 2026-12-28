@@ -35,6 +35,7 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 | `dashboard` | one request gathers numbers from envelopes, investments, loans and the bank (`engine.ts`) |
 | `tax` | PIT-38: FIFO at NBP rates, losses, dividends, form fields (`engine.ts`, `rules.ts`); retirement accounts (`relief.ts`, `relief-rules.ts`) |
 | `reports` | yearly reports: wealth, income and spending, categories, loans (`engine.ts`) |
+| `deposits` | term deposits: interest after tax day by day, their transfers and their end (`engine.ts`; the tax and its sources in `rules.ts`) ([deposits.md](deposits.md)) |
 | `things` | a home, a car and other things: their value on a day, a home by the Eurostat index of dwelling prices (`engine.ts`) |
 | `mcp` | tools for an agent, on the same services as the app (`read-tools.ts`) |
 | `mail` | the IMAP mailbox, read-only, the password vault for PDF files, the guard of internal addresses |
@@ -73,7 +74,7 @@ Data belongs to a household (`households`). A person belongs to one household an
 | `child` | own accounts; others' and shared ones at most as a balance, hidden by default | nothing |
 
 - Envelopes, categories and rules belong to the household (`household_id`). Everyone in it sees them.
-- A bank account, a brokerage account and a loan have an owner (`user_id`) or are shared (`user_id` empty).
+- A bank account, a brokerage account, a loan, a thing and a deposit have an owner (`user_id`) or are shared (`user_id` empty).
 - The owner sees their own account in full. Adults see a shared account in full.
 - Someone else's account: the level in `account_access` for this person; without an entry an adult sees everything, a child nothing.
 - Levels: `full`; `balance` (balance or value; of a loan also the next installment; without transactions, operations, the terms, schedule and changes of a loan); `hidden` (for this person the account does not exist: not in lists, sums or the export, and a question about it ends with 404).

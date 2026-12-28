@@ -12,6 +12,7 @@ One field on every screen. It opens with **Ctrl+K** (**⌘K** on a Mac), and on 
 | Envelopes | name | Envelopes with this one open |
 | Loans | name and bank | the loan |
 | Accounts | name and bank | the account |
+| Deposits | bank, of deposits seen in full | the deposit |
 
 - Every word must be found; case does not matter.
 - Data is searched from 2 characters, 5 results in a group. The screen a result leads to shows the rest.

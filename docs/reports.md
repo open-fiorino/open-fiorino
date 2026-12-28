@@ -12,6 +12,7 @@ A report counts accounts and loans seen in full. "Balance only" accounts, accoun
 - When a balance on 31 December of the previous year is unknown, the report says so. Growth is counted from the first end of a month with all balances known; earlier months are empty, not zero.
 - **Investment gains**: the change of the result from Investments (prices, finished sales, dividends, fees).
 - **Saved**: the rest of the change. Both parts give the change to a grosz, for the year and every quarter.
+- Term deposits are a part of savings from their first to their last day, with the interest after tax grown by the end of each month; the table by month shows them in "W tym lokaty" ([deposits.md](deposits.md)).
 - When "saved" differs from income minus spending, the explanation gives the difference: usually a transfer to a brokerage account not marked as own, or cash waiting there.
 
 ### Net wealth

@@ -50,6 +50,9 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A side chosen by hand pairs with the row of the other account with the opposite amount at most 3 days away, the closest day first; one that comes later in a statement takes the same choice | `bank/engine.ts` (`partnerOf`, `pairTransfers`) |
 | Transfers marked by hand before the field existed have no account and show as "Konto spoza aplikacji" | migration `transfer_pairs` |
 | The list names a transaction by the shop or sender, else its title; the whole description of the bank is in "Dane z banku" | `features/transactions/transactions.page.ts` |
+| A term deposit counts days of a year of 365 also in a leap year, and rounds interest and tax up to a grosz by the Tax Ordinance; a bank that counts otherwise differs by grosze, and the amount received is typed | `deposits/engine.ts` |
+| A transfer pointed at by a deposit becomes an own transfer to an account outside the app, so a person who does not see the deposit learns nothing of it | `deposits/deposits.service.ts`, `link` |
+| A deposit seen as a balance counts on "Konta" and the dashboard, but not in Reports, as bank accounts | `deposits/deposits.service.ts`, `reports/reports.service.ts` |
 
 ## Loans
 

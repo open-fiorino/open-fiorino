@@ -22,6 +22,7 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 | Envelope over its amount | when more is spent than it has (envelopes method) | end of the month or money moved to it | saving |
 | Loan installments | 3 days before | the date | debts |
 | End of a fixed rate | 60 days before the end of the period | the end | debts |
+| End of a deposit | 7 days before its last day | the person ends the deposit | saving |
 | Price alert | the day of the first daily close at or past the price | "Więcej" on the dashboard opens it | investing |
 | Old statements | the day the newest statement is over 30 days old | 30 days later, or a new statement; that one shows again once old | saving |
 

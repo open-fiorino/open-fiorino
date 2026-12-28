@@ -68,8 +68,9 @@ The next three confirmed payments and installments of the coming 30 days, and wh
 
 ## What has changed (`changes-card.ts`)
 
-- A row each for accounts and loans: the amount today, a line of 12 months and the change of this month with its sign. Less debt is good news, so it is green. Investments have their own card, so no amount stands twice. Without accounts and loans there is no card.
+- A row each for accounts, deposits and loans: the amount today, a line of 12 months and the change of this month with its sign. Less debt is good news, so it is green. Investments have their own card, so no amount stands twice. Without accounts and loans there is no card.
 - Accounts: balances in PLN at the last NBP rate, without accounts of a business and those without a balance or a rate; how much of it is in jars. Loans are not subtracted.
+- Deposits: today's value with interest after tax, the same sum as on "Konta"; the line starts at the first month with a deposit ([deposits.md](deposits.md)). Only while Saving is on.
 - Loans: the sum of what is left.
 - A change or a line that is not known is absent, never zero. An account or a loan seen only by its balance has neither.
 - A pillar that is off has no row.

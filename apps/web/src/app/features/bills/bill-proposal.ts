@@ -92,6 +92,12 @@ import { tr } from '../../core/i18n';
     .acts > .v-link {
       margin-bottom: 0;
     }
+    @media (max-width: 359px) {
+      .meta,
+      .acts {
+        grid-column: 1 / -1;
+      }
+    }
     .last {
       grid-column: 1 / -1;
       margin: 0;

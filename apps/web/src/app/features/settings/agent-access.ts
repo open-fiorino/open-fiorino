@@ -178,7 +178,9 @@ export class AgentAccess {
 
   /** The proof comes before the form, so nothing typed is lost. */
   protected async start() {
-    if (await this.confirm.ask()) this.adding.set(true);
+    if (!(await this.confirm.ask())) return;
+    this.fresh.set(null);
+    this.adding.set(true);
   }
 
   protected async create() {

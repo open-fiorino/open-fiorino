@@ -74,7 +74,7 @@ test('"Cofnij" and the settings of the crest bring the sign back', async ({ page
   await page.goto('/investments/accounts');
   const future = sign(page, 'futureAccount');
   await future.getByRole('button', { name: 'Ukryj: Konto na przyszłość' }).focus();
-  await page.keyboard.press('Enter');
+  await stored(page, { click: () => page.keyboard.press('Enter') });
   await stored(page, page.getByRole('button', { name: 'Cofnij ukrycie: Konto na przyszłość' }));
   await expect(future.getByRole('button', { name: 'Ukryj: Konto na przyszłość' })).toBeFocused();
   await page.reload();

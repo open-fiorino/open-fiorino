@@ -73,7 +73,7 @@ test('sign-in has no neon strip on a phone and only the drawing beside the form 
   const aside = page.locator('app-auth-page aside');
   if (page.viewportSize()!.width < 860) {
     await expect(aside).toBeHidden();
-    const brand = (await page.locator('app-auth-page .brand').boundingBox())!;
+    const brand = (await page.locator('app-auth-page ui-logo').boundingBox())!;
     expect(brand.y).toBeLessThan(40);
   } else {
     await expect(aside.locator('ui-picture')).toBeVisible();

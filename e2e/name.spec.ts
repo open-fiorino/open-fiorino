@@ -25,6 +25,14 @@ const pieces = (page: Page) =>
       }
       found.push({ where: parent.outerHTML.slice(0, 60), lines: rects.length, cut });
     }
+    // The logo is named by its label; it is cut when the circle stands alone or the name runs out of the window.
+    for (const logo of document.querySelectorAll(`ui-logo[aria-label="${name}"]`)) {
+      if (!logo.checkVisibility()) continue;
+      const word = logo.querySelector('svg.word')!;
+      const box = word.getBoundingClientRect();
+      const cut = !word.checkVisibility() || box.left < 0 || box.right > innerWidth + 0.5;
+      found.push({ where: 'ui-logo', lines: 1, cut });
+    }
     return found;
   }, NAME);
 
@@ -41,7 +49,7 @@ test('the page, the installed app, the band, the sign-in screen and the version 
 }) => {
   await page.goto('/sign-in');
   await expect(page).toHaveTitle(new RegExp(` · ${NAME}$`));
-  await expect(page.locator('.brand')).toHaveText(NAME);
+  await expect(page.getByRole('img', { name: NAME })).toBeVisible();
   const manifest = await (await page.request.get('/manifest.webmanifest')).json();
   expect(manifest).toMatchObject({ name: NAME, short_name: NAME });
 
@@ -57,7 +65,7 @@ test('the name is neither cut nor wrapped on a wide screen, a narrow one and a p
     await page.setViewportSize({ width, height: 800 });
     await page.context().clearCookies();
     await page.goto('/sign-in');
-    await expect(page.locator('.brand')).toBeVisible();
+    await expect(page.getByRole('img', { name: NAME })).toBeVisible();
     await whole(page, '/sign-in', width);
     await signUp(page);
     for (const path of ['/start', '/settings']) {

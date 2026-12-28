@@ -44,7 +44,7 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 
 Every signed-in screen starts with one `app-header` (`shell/header.ts`), and nothing else has the title.
 
-- The band holds only the icon of the menu's state, the logo with the name of the home, and the title with the levels above it. No amounts there: they belong to the first card, with their label.
+- The band holds only the icon of the menu's state, the logo with the name of the home under it, and the title with the levels above it. No amounts there: they belong to the first card, with their label.
 - On a computer the band is 64 px on every screen (`--band`). One gradient runs over the whole window. It stays while the page scrolls, and so does the menu under it. What sticks or gets the focus stops below the band.
 - On a computer the title starts at one place in every state of the menu, after the logo (`--corner`). The pillar is not named above it, the menu shows it; a screen deeper than an entry, such as a loan, has the entry above. The open view of an entry with views is named after a slash: "Budżet / Wydatki".
 - A long title is cut with an ellipsis and shows in full on pointing.
@@ -156,7 +156,7 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 | The month a screen shows | `ui-month-picker` |
 | Everything a pillar lets set | a settings screen, the last entry of the pillar ("Ustawienia"): cards of rows, each shows its present value and opens a window to change it; a switch is a box, one of a few a radio. Rows are `app-setting-row`, an add-on of the pillar `app-addon-check`, reminders `app-reminder-options`, all in `features/settings`. Saving (`/savings`), Investing (`/investments/settings`) and Debts (`/loans/settings`) |
 | What concerns the whole app | "Ustawienia aplikacji" (`/settings`): pillars, add-ons of no pillar, own reminders, the account and help |
-| A picture of a card for social media | `ui-share-button` in `uiCardActions` opens `ui-share-dialog`; the card is drawn by `drawCard` (`ui/share-card.ts`) with one frame for every card: title and lead in one line, a big number, a note, the chart in a panel, two facts, and the logo with the name of the app at the bottom right. `SITE_ADDRESS` there is empty until the site has an address; then it stands in place of the name. A line chart inside the panel is `drawLines` (`ui/share-line.ts`), the months of a year `drawBars` (`ui/share-bars.ts`, with levels at the right when given an `axis`), the way to a goal `drawGoal` (`ui/share-goal.ts`); a card with amounts offers them with `offerAmounts`; content of the window (e.g. a field for the picture only) stands above the options |
+| A picture of a card for social media | `ui-share-button` in `uiCardActions` opens `ui-share-dialog`; the card is drawn by `drawCard` (`ui/share-card.ts`) with one frame for every card: title and lead in one line, a big number, a note, the chart in a panel, two facts, and the wordmark at the bottom right edge (white on neon). `SITE_ADDRESS` there is empty until the site has an address; then the circle and the address stand in place of the wordmark. A line chart inside the panel is `drawLines` (`ui/share-line.ts`), the months of a year `drawBars` (`ui/share-bars.ts`, with levels at the right when given an `axis`), the way to a goal `drawGoal` (`ui/share-goal.ts`); a card with amounts offers them with `offerAmounts`; content of the window (e.g. a field for the picture only) stands above the options |
 
 ## Tables and marks of trades
 
@@ -169,7 +169,12 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 
 Every icon, picture and badge is drawn by hand, by the code in `ui/drawing`: lines on a sheet of 200 x 200, the same every time. No icon library, no emoji, no copied pictures.
 
-- `ui-logo`: a circle drawn by one hand, from `drawing/logo.ts`, simpler below 64 px. The first one after the page loads draws itself in 1.1 s with CSS alone; later ones and people who want less motion get it finished. The files in `public/` (tab, phone, manifest) are the same drawing and never move.
+- `ui-logo`: the wordmark. The circle drawn by one hand (`drawing/logo.ts`) is the O, and its line writes "penFiorino" on (`drawing/wordmark.ts`). Paths made by code, no font, the same shape in every language; screen readers hear "OpenFiorino" once.
+  - Size by `height`: 40 px on the band, 48 px on sign-in and the first run, 44 px on a share card. Small letters take 3/8 of the height; the rest is for tall letters and the tail of the "p". Up to 100 px the line is thicker, above it thinner.
+  - Inks: `dark` letters (`#061b31`) on light backgrounds, `white` letters on the dark band, the circle in its colours in both; `mono` is all white, for neon (share cards).
+  - Where the whole name does not fit, the circle stands alone (a container query), never a cut name.
+  - The first one after the page loads writes itself in 2.4 s with CSS alone, the circle in the first 1.1 s, then the letters; it moves nothing. Later ones and people who want less motion get it finished.
+  - The circle alone stays for the icons in `public/` (tab, phone, manifest; the same drawing, never moving) and beside the site address on a share card.
 - `ui-icon`: lines in the colour of the text. New ones go to `icons.ts`.
 - `ui-envelope`, `ui-jar`: tiles of Envelopes with a level of what is left; `ui-ring`: shares of a sum with the chosen slice; `ui-stepper`: an amount with − and +.
 - `ui-scene`: a picture of an empty place, an answer or a first step, in one colour with hatching. They are in `scenes.ts` and load in a file of their own.

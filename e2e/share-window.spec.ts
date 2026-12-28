@@ -62,6 +62,8 @@ test('sharing a purchase hides the panel and closing it leads back to the operat
 });
 
 test('on a phone the share button of every card is in sight without scrolling', async ({ page, open }) => {
+  // It opens every card in both looks; under a full run it takes close to the default 30 s.
+  test.slow();
   await page.setViewportSize({ width: 390, height: 844 });
   const cards: [string, string | RegExp, string | RegExp][] = [
     ...CARDS,

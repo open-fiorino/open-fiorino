@@ -13,7 +13,7 @@ Ideas, bug reports and changes are welcome, in English or Polish.
 ## Sending a change
 
 1. Fork the repository and make a branch from `main`.
-2. You need Node 24 and Docker:
+2. You need Node 24 or newer and Docker:
 
    ```bash
    npm install

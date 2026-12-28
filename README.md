@@ -102,7 +102,7 @@ The `openfiorino` command lists accounts and helps people who cannot sign in, fo
 
 ## Working on the code
 
-You need Node 24 and Docker.
+You need Node 24 or newer and Docker.
 
 ```bash
 npm install

@@ -65,4 +65,4 @@ What the app promises is in [SECURITY.md](../SECURITY.md). This is how it is che
 - Many client addresses together can use up the 100 wrong passwords an hour of one e-mail and so stop that person from signing in for a while. Without this limit they could guess freely.
 - With `SIGNUP=open` sign-up tells that an address has an account; so does an invitation to a home, to whoever has its link and tries to make a new account.
 - The memory limit of PDF reading is checked in `/proc` (Linux, also in Docker); elsewhere only the time limit and the V8 heap limit work.
-- The Docker image was scanned once, by hand. The base `node:24-alpine` is refreshed at every build.
+- The Docker image was scanned once, by hand. The base `node:26-alpine` is refreshed at every build.

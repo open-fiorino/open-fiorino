@@ -36,7 +36,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first; its rules bind you too. Then [doc
 
 | Command | What it does |
 |---|---|
-| `npm install` | libraries; needs Node 24 |
+| `npm install` | libraries; needs Node 24 or newer |
 | `npm run dev` | database, API and the app with reload at <http://localhost:4401> |
 | `npm run lint` | style, own rules, texts |
 | `npm test` | unit tests |

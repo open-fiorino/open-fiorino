@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { estimateText, heldTotal, KINDS, ownerText, type Thing } from './model';
+import {
+  estimateText,
+  heldTotal,
+  KINDS,
+  nearbyValue,
+  ownerText,
+  placeOf,
+  placeText,
+  type Thing,
+} from './model';
 
 const thing = (change: Partial<Thing> = {}): Thing => ({
   id: 1,
@@ -44,5 +53,29 @@ describe('things', () => {
       650_000.3,
     );
     expect(heldTotal([])).toBe(0);
+  });
+});
+
+describe('the place of a flat', () => {
+  it('reads latitude and longitude as maps copy them', () => {
+    expect(placeOf('52.2297, 21.0122')).toEqual({ lat: 52.2297, lon: 21.0122 });
+    expect(placeOf(' 52,2297, 21,0122 ')).toEqual({ lat: 52.2297, lon: 21.0122 });
+    expect(placeOf('52,2297;21,0122')).toEqual({ lat: 52.2297, lon: 21.0122 });
+    expect(placeOf('52.2297 21.0122')).toEqual({ lat: 52.2297, lon: 21.0122 });
+    expect(placeOf('52.2297° N, 21.0122° E')).toEqual({ lat: 52.2297, lon: 21.0122 });
+    expect(placeOf('52, 21')).toEqual({ lat: 52, lon: 21 });
+  });
+
+  it('refuses anything else', () => {
+    for (const text of ['', 'Warszawa, Marszałkowska 1', '52.2297', '-52.2, 21.0', '52.2, 21.0, 3'])
+      expect(placeOf(text)).toBeNull();
+  });
+
+  it('writes a point back with five decimals', () => {
+    expect(placeText(52.229712, 21.0122)).toBe('52.22971, 21.01220');
+  });
+
+  it('values a flat at the middle price, rounded to a thousand', () => {
+    expect(nearbyValue(12_345, 55)).toBe(679_000);
   });
 });

@@ -24,6 +24,8 @@ import {
 } from '../../ui';
 import type { LoanSummary } from '../loans/model';
 import { KINDS, type Thing, type ThingKind } from './model';
+import { NearbySales } from './nearby-sales';
+import { today } from '../../core/today';
 
 interface Row {
   date: string;
@@ -44,6 +46,7 @@ interface Row {
     FormsModule,
     Header,
     Icon,
+    NearbySales,
     Notice,
     RouterLink,
     Segmented,
@@ -161,10 +164,15 @@ interface Row {
                 </button>
               </div>
             }
-            <div>
+            <div class="more">
               <button uiButton="secondary" type="button" (click)="add()">
                 <ui-icon name="plus" />{{ 'things.addValue' | transloco }}
               </button>
+              @if (kind() === 'home' && nearbyOn()) {
+                <button uiButton="secondary" type="button" (click)="nearby.set(true)">
+                  <ui-icon name="map" />{{ 'things.nearbyOpen' | transloco }}
+                </button>
+              }
             </div>
           </div>
         </ui-card>
@@ -179,6 +187,7 @@ interface Row {
           }
         </ui-actions>
       </form>
+      <app-nearby-sales [(open)]="nearby" (use)="useValue($event)" />
       @if (saved.value(); as t) {
         <ui-dialog [heading]="'things.removeQuestion' | transloco: { name: t.name }" [(open)]="removing">
           <form [uiForm]="removal" (submitted)="remove(t)">
@@ -207,6 +216,11 @@ interface Row {
     }
     .values p {
       margin: 0;
+    }
+    .more {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
     }
     .line {
       display: grid;
@@ -249,6 +263,7 @@ export class ThingFormPage {
   protected readonly values = signal<Row[]>([]);
   protected readonly filled = signal(false);
   protected readonly removing = signal(false);
+  protected readonly nearby = signal(false);
 
   protected readonly heading = computed(() => (this.id() ? tr('things.edit') : tr('things.add')));
   protected readonly example = computed(() =>
@@ -270,6 +285,11 @@ export class ThingFormPage {
   );
   private readonly loanList = get<LoanSummary[]>(() => (this.canWrite() ? { url: 'loans' } : undefined));
   protected readonly loans = computed(() => (this.loanList.value() ?? []).filter((l) => l.level === 'full'));
+
+  private readonly register = get<{ on: boolean }>(() =>
+    this.canWrite() ? { url: 'things/nearby-sales' } : undefined,
+  );
+  protected readonly nearbyOn = computed(() => this.register.value()?.on ?? false);
 
   constructor() {
     effect(() => {
@@ -304,6 +324,16 @@ export class ThingFormPage {
   }
   protected drop(i: number) {
     this.values.update((list) => list.filter((_, k) => k !== i));
+  }
+
+  /** Today's value from the hint of the register: a row of today, kept until the person saves. */
+  protected useValue(value: number) {
+    const day = today();
+    this.values.update((list) =>
+      list.some((r) => r.date === day)
+        ? list.map((r) => (r.date === day ? { ...r, value } : r))
+        : [...list, { date: day, value }],
+    );
   }
 
   protected async save() {

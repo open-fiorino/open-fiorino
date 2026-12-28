@@ -441,6 +441,53 @@ test('one user cannot see or change the home of another, nor tie own things to t
   await b.close();
 });
 
+test('one user cannot see, change or end the deposits of another, nor point at their transfers', async ({
+  browser,
+}) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  const account = await (await a.request.post('/api/bank/accounts', { data: { name: 'Konto A' } })).json();
+  const moved = await (
+    await a.request.post('/api/bank/transactions', {
+      data: { accountId: account.id, date: '2024-01-15', amount: -1000, description: 'Na lokatę' },
+    })
+  ).json();
+  const terms = {
+    bank: 'Bank A',
+    amount: 1000,
+    rate: 5,
+    startOn: '2024-01-15',
+    months: 12,
+    capitalization: 'end',
+  };
+  const deposit = await (
+    await a.request.post('/api/deposits', { data: { ...terms, owner: 'shared', startTxId: moved.id } })
+  ).json();
+  const end = { outcome: 'paid', closedOn: '2025-01-15', received: 1000 };
+  expect((await (await b.request.get('/api/deposits')).json()).deposits).toEqual([]);
+  expect((await b.request.get(`/api/deposits/${deposit.id}`)).status()).toBe(404);
+  const own = { ...terms, owner: 'shared' };
+  expect((await b.request.put(`/api/deposits/${deposit.id}`, { data: own })).status()).toBe(404);
+  expect((await b.request.post(`/api/deposits/${deposit.id}/end`, { data: end })).status()).toBe(404);
+  expect((await b.request.delete(`/api/deposits/${deposit.id}/end`)).status()).toBe(404);
+  expect((await b.request.delete(`/api/deposits/${deposit.id}`)).status()).toBe(404);
+  // Neither the transfer of another home is proposed nor taken.
+  const found = await b.request.get('/api/deposits/transfers?amount=1000&date=2024-01-15&way=out');
+  expect(await found.json()).toEqual([]);
+  expect((await b.request.post('/api/deposits', { data: { ...own, startTxId: moved.id } })).status()).toBe(
+    404,
+  );
+  const mine = await (await b.request.post('/api/deposits', { data: own })).json();
+  expect(
+    (await b.request.post(`/api/deposits/${mine.id}/end`, { data: { ...end, endTxId: moved.id } })).status(),
+  ).toBe(404);
+  const kept = await (await a.request.get(`/api/deposits/${deposit.id}`)).json();
+  expect(kept).toMatchObject({ status: 'waiting', full: { amount: 1000, startTx: { id: moved.id } } });
+  await a.close();
+  await b.close();
+});
+
 test('one user cannot see or change bank data of another', async ({ browser }) => {
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await signUp(a);

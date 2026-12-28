@@ -27,6 +27,7 @@ import { SignsCard } from '../badges/sign';
 import { RemovedNotice } from '../removal/removal';
 import type { BankAccount } from '../transactions/model';
 import { BalanceDialog } from './account-dialogs';
+import { DepositsCard } from './deposits-card';
 import { detail, summary } from './model';
 
 /** Every bank account with its balance and this month, and above them the home's money. */
@@ -35,6 +36,7 @@ import { detail, summary } from './model';
   imports: [
     BalanceDialog,
     Button,
+    DepositsCard,
     Card,
     Empty,
     Failure,
@@ -203,6 +205,7 @@ import { detail, summary } from './model';
           </ui-empty>
         </ui-card>
       }
+      <app-deposits-card />
       <app-signs-card [of]="['safetyCushion', 'city']" />
     } @else if (!list.error()) {
       <ui-card><ui-skeleton [block]="200" /></ui-card>

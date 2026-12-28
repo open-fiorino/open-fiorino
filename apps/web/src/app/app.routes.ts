@@ -87,6 +87,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/accounts/account.page').then((m) => m.AccountPage),
       },
       {
+        path: 'accounts/deposits/new',
+        title: tr('deposits.add'),
+        loadComponent: () => import('./features/accounts/deposit-form.page').then((m) => m.DepositFormPage),
+      },
+      {
+        path: 'accounts/deposits/:id',
+        title: tr('deposits.one'),
+        loadComponent: () => import('./features/accounts/deposit.page').then((m) => m.DepositPage),
+      },
+      {
+        path: 'accounts/deposits/:id/edit',
+        title: tr('deposits.edit'),
+        loadComponent: () => import('./features/accounts/deposit-form.page').then((m) => m.DepositFormPage),
+      },
+      {
         path: 'transactions/rules',
         redirectTo: 'envelopes',
       },

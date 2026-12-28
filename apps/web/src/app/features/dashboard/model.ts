@@ -93,6 +93,8 @@ export interface Dashboard {
         result: { amount: number; share: number | null } | null;
       })
     | null;
+  /** Term deposits at today's value; null without any this year. */
+  deposits: (Trend & { value: number }) | null;
   loans: (Trend & { count: number; balance: number }) | null;
   recent: {
     id: number;
@@ -272,6 +274,7 @@ const PILLARS: Record<DueReminder['kind'], Pillar | null> = {
   payment: 'saving',
   statement: 'saving',
   envelope: 'saving',
+  deposit: 'saving',
   loan: 'debts',
   rate: 'debts',
 };
@@ -473,7 +476,7 @@ export function nextPayment(d: Dashboard, off: readonly string[]) {
 }
 
 export interface Change {
-  id: 'accounts' | 'loans';
+  id: 'accounts' | 'deposits' | 'loans';
   name: string;
   note: string;
   amount: number;
@@ -492,7 +495,7 @@ export function changes(d: Dashboard, on: (f: FeatureId) => boolean): Change[] {
     good: less ? (t.change ?? 0) <= 0 : (t.change ?? 0) >= 0,
     line: t.line,
   });
-  const { accounts: a, loans: l } = d;
+  const { accounts: a, deposits: dep, loans: l } = d;
   const jars = d.methods.jars?.saved ?? 0;
   const out: Change[] = [];
   if (a.known)
@@ -510,6 +513,19 @@ export function changes(d: Dashboard, on: (f: FeatureId) => boolean): Change[] {
           link: '/accounts',
         },
         a,
+      ),
+    );
+  if (dep && on('saving'))
+    out.push(
+      row(
+        {
+          id: 'deposits',
+          name: tr('dashboard.onDeposits'),
+          note: tr('dashboard.depositsToday'),
+          amount: dep.value,
+          link: '/accounts',
+        },
+        dep,
       ),
     );
   if (l && on('loans'))

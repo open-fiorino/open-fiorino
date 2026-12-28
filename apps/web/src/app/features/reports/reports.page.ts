@@ -212,6 +212,7 @@ export class ReportsPage {
   });
   /** A home, a car or another thing counts in net wealth somewhere in the year. */
   protected readonly hasThings = computed(() => (this.r()?.net.points ?? []).some((p) => p.things > 0));
+  protected readonly hasDeposits = computed(() => (this.r()?.net.points ?? []).some((p) => p.deposits > 0));
   /** The chart of net wealth without things, as it was counted before they were. */
   protected readonly withoutThings = computed(() => this.hasThings() && this.view().things === 'out');
   /** Only with loans or things: without them net wealth is the total above. */

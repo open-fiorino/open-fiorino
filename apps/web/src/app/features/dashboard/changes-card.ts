@@ -5,7 +5,7 @@ import { tr } from '../../core/i18n';
 import { Card, inMonthNamed, money, Spark } from '../../ui';
 import { type Change, whole } from './model';
 
-const PILLARS = { accounts: 'saving', loans: 'debts' } as const;
+const PILLARS = { accounts: 'saving', deposits: 'saving', loans: 'debts' } as const;
 
 /** What the home has on accounts and owes: the amount of today, how the year went and what this month changed. */
 @Component({

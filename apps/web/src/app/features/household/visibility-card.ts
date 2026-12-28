@@ -143,6 +143,7 @@ export class VisibilityCard {
     broker: 'household.inInvestments',
     loan: 'household.inLoans',
     thing: 'household.inThings',
+    deposit: 'household.inDeposits',
   };
   protected readonly levels = LEVEL_NAMES;
   protected readonly error = signal<string | null>(null);

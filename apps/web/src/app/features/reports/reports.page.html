@@ -176,6 +176,11 @@
                         <th scope="col" class="right" [uiSort]="netSort" key="total">
                           {{ 'reports.savingsAndInvestments' | transloco }}
                         </th>
+                        @if (hasDeposits()) {
+                          <th scope="col" class="right" [uiSort]="netSort" key="deposits">
+                            {{ 'reports.depositsColumn' | transloco }}
+                          </th>
+                        }
                         @if (hasThings()) {
                           <th scope="col" class="right" [uiSort]="netSort" key="things">
                             {{ 'reports.things' | transloco }}
@@ -198,6 +203,11 @@
                               <span class="sub phone-only">{{
                                 'reports.netTotal' | transloco: { total: (p.total | money) }
                               }}</span>
+                              @if (hasDeposits()) {
+                                <span class="sub phone-only">{{
+                                  'reports.ofWhichDeposits' | transloco: { amount: (p.deposits | money) }
+                                }}</span>
+                              }
                               @if (hasThings()) {
                                 <span class="sub phone-only">{{
                                   'reports.netThings' | transloco: { things: (p.things | money) }
@@ -214,6 +224,14 @@
                           >
                             {{ p.total === null ? ('reports.noData' | transloco) : (p.total | money) }}
                           </td>
+                          @if (hasDeposits()) {
+                            <td
+                              class="right num nowrap"
+                              [attr.data-label]="'reports.depositsColumn' | transloco"
+                            >
+                              {{ p.deposits | money }}
+                            </td>
+                          }
                           @if (hasThings()) {
                             <td class="right num nowrap" [attr.data-label]="'reports.things' | transloco">
                               {{ p.things | money }}
@@ -238,6 +256,7 @@
                 <p>{{ 'reports.netExplained' | transloco }}</p>
                 <p>{{ 'reports.netLoanExplained' | transloco }}</p>
                 <p>{{ 'reports.netHomeExplained' | transloco }}</p>
+                <p>{{ 'reports.netDepositsExplained' | transloco }}</p>
               </ui-details>
             </ui-card>
           }

@@ -26,6 +26,8 @@ export const TABS: Option<Tab>[] = [
 export interface NetPoint {
   date: string;
   bank: number | null;
+  /** The part of `bank` on term deposits. */
+  deposits: number;
   investments: number;
   total: number | null;
   /** What homes, cars and other things are worth. */

@@ -5,7 +5,7 @@ import { today } from './today';
 import { tr } from './i18n';
 
 export type ReminderKind =
-  'own' | 'ike' | 'pit' | 'payment' | 'statement' | 'envelope' | 'loan' | 'rate' | 'price';
+  'own' | 'ike' | 'pit' | 'payment' | 'statement' | 'envelope' | 'loan' | 'rate' | 'price' | 'deposit';
 
 /** Reminders made from data, each switched on the screen it is about: "Przypominaj, gdy…". */
 export const REMINDER_KINDS: { id: ReminderKind; feature: FeatureId; label: string; text: string }[] = [
@@ -16,6 +16,12 @@ export const REMINDER_KINDS: { id: ReminderKind; feature: FeatureId; label: stri
     text: tr('core.remindEnvelopeText'),
   },
   { id: 'payment', feature: 'saving', label: tr('core.remindBill'), text: tr('core.remindBillText') },
+  {
+    id: 'deposit',
+    feature: 'saving',
+    label: tr('core.remindDeposit'),
+    text: tr('core.remindDepositText'),
+  },
   {
     id: 'statement',
     feature: 'saving',

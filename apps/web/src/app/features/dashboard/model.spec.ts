@@ -53,6 +53,7 @@ const base = (x: Parts = {}): Dashboard =>
     methods: { budget: 'envelopes', jars: null, payFirst: null, week52: null, ...x.methods },
     accounts: { count: 1, known: 1, skipped: 0, balance: 500, change: 10, line: [1, 2], ...x.accounts },
     investments: x.investments ?? null,
+    deposits: x.deposits ?? null,
     loans: x.loans ?? null,
     todo: { uncategorized: 0, noEnvelope: 0, noPrices: [], ...x.todo },
   }) as Dashboard;
@@ -274,6 +275,15 @@ describe('changes', () => {
       ['accounts', 'saldo dziś', true],
       ['loans', 'zostało do spłaty', true],
     ]);
+  });
+  it('has a row for deposits, after the accounts, while saving is on', () => {
+    const deposits = { value: 10_041.27, change: 41.27, line: [10_000, 10_041.27] };
+    expect(rows({ ...all, deposits })).toEqual([
+      ['accounts', 'saldo dziś', true],
+      ['deposits', 'wartość dziś z odsetkami', true],
+      ['loans', 'zostało do spłaty', true],
+    ]);
+    expect(rows({ ...all, deposits }, () => false)).toEqual([['accounts', 'saldo dziś', true]]);
   });
   it('leaves out switched off pillars and accounts without a balance', () => {
     expect(rows({ ...all, accounts: { known: 0 } }, () => false)).toEqual([]);

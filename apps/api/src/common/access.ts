@@ -347,10 +347,10 @@ export class Access {
        LEFT JOIN account_access l ON l.${COLUMN[kind]} = a.id AND l.user_id = $2
        WHERE a.household_id = $1`;
     const [rows, businesses] = await Promise.all([
-      this.db.query<Row>((['bank', 'broker', 'loan', 'thing', 'deposit'] as const).map(part).join(' UNION ALL '), [
-        m.householdId,
-        m.id,
-      ]),
+      this.db.query<Row>(
+        (['bank', 'broker', 'loan', 'thing', 'deposit'] as const).map(part).join(' UNION ALL '),
+        [m.householdId, m.id],
+      ),
       this.db.query<BusinessRow>(
         `SELECT b.id, b.user_id AS owner, b.account_id AS "accountId", u.default_level AS "defaultLevel"
          FROM businesses b JOIN users u ON u.id = b.user_id WHERE b.household_id = $1`,

@@ -20,6 +20,7 @@ import {
   Button,
   Dialog,
   envelopeColor,
+  envelopeDark,
   Field,
   Form,
   Icon,
@@ -88,12 +89,13 @@ export const ICONS: { name: IconName; label: string }[] = (
                     type="button"
                     class="color"
                     [style.--c]="tone(i)"
+                    [style.--d]="dark(i)"
                     [attr.aria-label]="label"
                     [attr.aria-pressed]="color() === i"
                     (click)="color.set(i)"
                   >
                     @if (color() === i) {
-                      <ui-icon name="check" [size]="18" />
+                      <span class="seal"><ui-icon name="check" [size]="18" /></span>
                     }
                   </button>
                 }
@@ -107,6 +109,7 @@ export const ICONS: { name: IconName; label: string }[] = (
                     type="button"
                     class="icon"
                     [style.--c]="tone(color())"
+                    [style.--d]="dark(color())"
                     [attr.aria-label]="i.label"
                     [attr.aria-pressed]="icon() === i.name"
                     (click)="icon.set(i.name)"
@@ -249,11 +252,20 @@ export const ICONS: { name: IconName; label: string }[] = (
     }
     .color {
       background: var(--c);
+      color: var(--d);
+    }
+    .color .seal {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--round);
+      background: var(--card);
     }
     .picks .icon {
       border-radius: var(--radius-s);
       background: color-mix(in srgb, var(--c) 14%, #fff);
-      color: color-mix(in srgb, var(--c) 68%, var(--text));
+      color: var(--d);
     }
     .picks button[aria-pressed='true'] {
       box-shadow:
@@ -318,6 +330,7 @@ export class EnvelopeEdit {
   protected readonly colors = COLORS;
   protected readonly icons = ICONS;
   protected readonly tone = envelopeColor;
+  protected readonly dark = envelopeDark;
   protected readonly name = signal('');
   protected readonly color = signal(0);
   protected readonly icon = signal<IconName>('envelope');

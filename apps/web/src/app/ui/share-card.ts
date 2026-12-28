@@ -58,7 +58,7 @@ const INKS: Record<CardLook, CardInk> = {
     edge: '#dfe7f1',
     track: '#dfe7f1',
     pale: '#a9bbd2',
-    series: ['#533afd', '#00a08c', '#d9a300', '#c21bb0'],
+    series: ['#533afd', '#00a894', '#eaa000', '#c21bb0'],
     line: '#533afd',
     ring: '#fff',
     fill: 'rgb(83 58 253 / 0.2)',

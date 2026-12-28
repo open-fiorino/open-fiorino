@@ -54,15 +54,34 @@
   /* Chart readouts. */
   --night: #1c1e54;
   /* Envelopes: fixed payments, then the starting ones in their order. Neighbours stay apart for colour-blind people, and
-     red and green are left out, as they tell a state. The server has the same eight places. */
-  --env-0: #00a08c;
-  --env-1: #6a4ce2;
-  --env-2: #a8571a;
-  --env-3: #1b74d8;
-  --env-4: #f07f2e;
-  --env-5: #4aa9dc;
-  --env-6: #d9a300;
-  --env-7: #e36aa8;
+     red and green are left out, as they tell a state. The server has the same eight places. Each has a light tone,
+     the start of its gradients, and a dark one for icons. */
+  --env-0: #00a894;
+  --env-0-light: #2fd9b4;
+  --env-0-dark: #00685c;
+  --env-1: #6a3dff;
+  --env-1-light: #a878ff;
+  --env-1-dark: #3d1bb0;
+  --env-2: #a81a74;
+  --env-2-light: #e04fae;
+  --env-2-dark: #7d1157;
+  --env-3: #1877f2;
+  --env-3-light: #4cc0ff;
+  --env-3-dark: #0a4aa3;
+  --env-4: #ff6f1a;
+  --env-4-light: #ffb43a;
+  --env-4-dark: #9c3c00;
+  --env-5: #1fa9ea;
+  --env-5-light: #7be3ff;
+  --env-5-dark: #005f8e;
+  --env-6: #eaa000;
+  --env-6-light: #ffdc55;
+  --env-6-dark: #7a5200;
+  --env-7: #f0459a;
+  --env-7-light: #ff9ccb;
+  --env-7-dark: #a31563;
+  /* Spending in no envelope: --context with its tones. */
+  --context-light: #c9d4e2;
   --jar: #2b3a55;
   --jar-fill: #a9bbd2;
   /* Corners: marks and pills, controls, cards, whole panels; --round for dots and tracks. */

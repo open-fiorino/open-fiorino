@@ -117,31 +117,19 @@ button.pool:hover {
 }
 
 .fixed {
-  --c: var(--env-0);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
   width: 100%;
   padding: 14px 18px;
-  border: 1px solid color-mix(in srgb, var(--c) 42%, #fff);
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--c) 14%, #fff);
+  background: var(--card);
   text-align: left;
 }
 .fixed:hover {
-  background: color-mix(in srgb, var(--c) 20%, #fff);
-}
-.fixed .seal {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid color-mix(in srgb, var(--c) 42%, #fff);
-  border-radius: var(--round);
-  background: var(--card);
-  color: color-mix(in srgb, var(--c) 68%, var(--text));
+  background: var(--bg);
 }
 .fixed .sum {
   display: flex;
@@ -151,9 +139,6 @@ button.pool:hover {
 }
 .fixed strong {
   font-size: var(--type-l);
-}
-.fixed .meta {
-  color: color-mix(in srgb, var(--text) 78%, var(--c));
 }
 .ticks {
   display: flex;
@@ -171,7 +156,8 @@ button.pool:hover {
   color: var(--ok);
 }
 .ticks i.on {
-  border-color: var(--card);
+  border-color: var(--ok-soft);
+  background: var(--ok-soft);
 }
 
 [data-src] {

@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { envelopeColor, Icon, type IconName } from '../../ui';
+import { envelopeColor, envelopeDark, Icon, type IconName } from '../../ui';
 
 /** The icon of an envelope on a square of its colour, for lists and windows. */
 @Component({
   selector: 'app-icon-mark',
   imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { 'aria-hidden': 'true', '[style.--c]': 'tone()' },
+  host: { 'aria-hidden': 'true', '[style.--c]': 'tone()', '[style.--d]': 'dark()' },
   template: `<ui-icon [name]="icon()" [size]="22" />`,
   styles: `
     :host {
@@ -17,7 +17,7 @@ import { envelopeColor, Icon, type IconName } from '../../ui';
       height: 40px;
       border-radius: var(--radius);
       background: color-mix(in srgb, var(--c) 17%, #fff);
-      color: color-mix(in srgb, var(--c) 68%, var(--text));
+      color: var(--d);
     }
   `,
 })
@@ -28,5 +28,9 @@ export class IconMark {
   protected readonly tone = computed(() => {
     const c = this.color();
     return typeof c === 'string' ? c : envelopeColor(c);
+  });
+  protected readonly dark = computed(() => {
+    const c = this.color();
+    return typeof c === 'string' ? `color-mix(in srgb, ${c} 68%, var(--text))` : envelopeDark(c);
   });
 }

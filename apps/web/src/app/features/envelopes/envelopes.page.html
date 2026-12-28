@@ -175,7 +175,7 @@
               }
             </header>
             <button type="button" class="fixed" (click)="setOpen('payments', true)">
-              <span class="seal"><ui-icon name="payments" [size]="22" /></span>
+              <ui-envelope tiny name="" value="" note="" icon="payments" [color]="0" />
               <span class="sum">
                 <strong class="num"
                   >{{ f.estimated ? ('envelopes.about' | transloco) : '' }}{{ f.amount | money }}</strong

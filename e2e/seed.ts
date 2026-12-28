@@ -35,8 +35,6 @@ export const VIEWS = [
   '/start',
   '/reports',
   '/reports?view=flow&range=12m',
-  '/ask',
-  '/ask?view=mcp',
   '/bills',
   '/bills/regular',
   '/savings',
@@ -59,8 +57,8 @@ const DETAILS = [
   '/loans/{loan}?view=calculators',
   '/loans/{loan}?view=terms',
   '/loans/{loan}/edit',
-  '/ask?thread={thread}',
   '/household?preview={person}',
+  '/settings/account?open=agent',
   '/investments/operations?operation={typed}',
   '/investments/assets/{asset}',
   '/investments/assets/{asset}?operation={bought}',
@@ -68,7 +66,7 @@ const DETAILS = [
 ];
 export const SCREENS = [...VIEWS, ...DETAILS];
 
-export type Ids = Record<'loan' | 'thread' | 'person' | 'typed' | 'asset' | 'bought' | 'thing', number>;
+export type Ids = Record<'loan' | 'person' | 'typed' | 'asset' | 'bought' | 'thing', number>;
 export const viewAt = (view: string, ids: Ids) =>
   view.replace(/\{(\w+)\}/g, (_, name: keyof Ids) => String(ids[name]));
 
@@ -246,14 +244,7 @@ export async function seedIds(page: Page): Promise<Ids> {
       buyout: 12345.67,
     },
   });
-  await page.request.post('/api/chat/consent');
-  const chat = await page.request.post('/api/chat/ask', { data: { question: `Ile wydaliśmy na ${LONG}?` } });
-  await page.request.post('/api/chat/ask', {
-    data: { question: 'Jakie mamy salda kont?', threadId: (await chat.json()).threadId },
-  });
-  await page.request.post('/api/chat/ask', {
-    data: { question: `Wydatki na ${LONG} miesięcznie`, threadId: (await chat.json()).threadId },
-  });
+  await page.request.post('/api/auth/tokens', { data: { name: LONG.slice(0, 60), scope: 'read' } });
   const invited = await page.request.post('/api/household/invites', {
     data: { email: `${Date.now()}@example.com`, role: 'child' },
   });
@@ -276,7 +267,6 @@ export async function seedIds(page: Page): Promise<Ids> {
   const [bought] = (await (await page.request.get('/api/investments/operations?type=buy')).json()).items;
   return {
     loan: loanId,
-    thread: (await chat.json()).threadId,
     person: kid.id,
     typed: typed.id,
     asset: bought.instrumentId,

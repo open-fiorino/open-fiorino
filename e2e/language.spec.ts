@@ -40,15 +40,11 @@ async function texts(r: APIRequestContext, headers: Record<string, string>) {
   const access = await (await r.get('/api/loans/999999', { headers })).json();
   const reminders = await (await r.get('/api/reminders?day=2026-12-20', { headers })).json();
   const report = await (await r.get('/api/reports/2026/csv?tab=wealth', { headers })).text();
-  const chat = await (
-    await r.post('/api/chat/ask', { headers, data: { question: 'Ile mamy na kontach?' } })
-  ).json();
   return {
     form: form.message,
     access: [access.code, access.message],
     reminder: reminders.due.find((d: { kind: string }) => d.kind === 'payment').text,
     report: report.replace(/^﻿/, '').split(';')[0],
-    source: chat.messages[1].sources[0].label,
   };
 }
 
@@ -57,7 +53,6 @@ const POLISH_TEXTS = {
   access: ['loans.noLoan', 'Nie ma takiego kredytu.'],
   reminder: 'Płatność Prąd: 120,50 zł, 23 grudnia',
   report: 'Raport 2026',
-  source: 'Konta bankowe',
 };
 
 test('the server answers in English when the app asks, and in Polish without a language', async ({
@@ -67,14 +62,12 @@ test('the server answers in English when the app asks, and in Polish without a l
   const r = await person(playwright, baseURL!);
   const bill = { name: 'Prąd', amount: 120.5, cycle: 'monthly', anchor: '2026-12-23', accountId: null };
   expect((await r.post('/api/bills', { data: bill })).status()).toBe(201);
-  expect((await r.post('/api/chat/consent')).ok()).toBe(true);
 
   expect(await texts(r, EN)).toEqual({
     form: 'Enter your first name',
     access: ['loans.noLoan', 'There is no such loan.'],
     reminder: 'Payment Prąd: 120.50 zł, 23 December',
     report: 'Report 2026',
-    source: 'Bank accounts',
   });
   expect(await texts(r, {})).toEqual(POLISH_TEXTS);
   expect(await texts(r, PL)).toEqual(POLISH_TEXTS);

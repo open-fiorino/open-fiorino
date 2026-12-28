@@ -145,7 +145,7 @@ test('category proposals, hidden purchases and the data download leave the numbe
   expect(olaRows.map((t: { counter_account: string }) => t.counter_account)).toContain(DIGITS);
 });
 
-test('the agent and the chat do not get the number either', async ({ baseURL }) => {
+test('the agent does not get the number either', async ({ baseURL }) => {
   const ask = async (p: Person) => {
     const { client, call } = await mcp(baseURL!, await apiToken(p.page.request));
     const found = await call('search_bank_transactions', { account: shared });
@@ -158,15 +158,4 @@ test('the agent and the chat do not get the number either', async ({ baseURL }) 
   expect([names(forOla.found), forOla.searched]).toEqual([true, 1]);
   const forJan = await ask(jan);
   expect([names(forJan.found), forJan.searched]).toEqual([false, 0]);
-
-  const chat = async (p: Person) => {
-    await p.page.request.post('/api/chat/consent');
-    const r = await p.page.request.post('/api/chat/ask', { data: { question: 'Pokaż ostatnie transakcje' } });
-    expect(r.ok()).toBe(true);
-    return r.json();
-  };
-  expect(names(await chat(ola))).toBe(true);
-  const answer = await chat(jan);
-  expect(answer.messages[1].text).toContain('Na oszczędności');
-  expect(names(answer)).toBe(false);
 });

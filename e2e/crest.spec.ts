@@ -125,7 +125,7 @@ test('the screen opens from the menu of the person, by search and from the old a
 
   await page.goto('/dashboard');
   if (onPhone(page))
-    await (await personMenu(page)).getByRole('button', { name: 'Szukaj albo zapytaj' }).click();
+    await (await personMenu(page)).getByRole('button', { name: 'Szukaj', exact: true }).click();
   else {
     await page.locator('app-shell main').waitFor();
     await page.keyboard.press('Control+k');

@@ -160,9 +160,9 @@ test('settings switch pillars and add-ons and keep one pillar on', async ({ page
   await expect(card.getByText('Zobowiązania: wyłączone. Dane zostają, wrócą po włączeniu.')).toBeVisible();
   await card.getByRole('checkbox', { name: /Oszczędzanie/ }).uncheck();
   await expect(card.getByRole('checkbox', { name: /Inwestowanie/ })).toBeDisabled();
-  await card.getByRole('checkbox', { name: /Zapytaj OpenFiorino/ }).check();
+  await card.getByRole('checkbox', { name: /^Raporty/ }).check();
   const nav = page.getByRole('navigation', { name: 'Główna nawigacja' });
-  await expect(nav.getByRole('link', { name: 'Zapytaj OpenFiorino' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Raporty' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Kredyty' })).toHaveCount(0);
   await expect(nav.getByRole('link', { name: 'Transakcje' })).toHaveCount(0);
 });

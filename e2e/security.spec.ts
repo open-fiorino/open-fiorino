@@ -133,24 +133,29 @@ test('the businesses of one user stay with that user', async ({ browser }) => {
   await b.close();
 });
 
-test('conversations with the chat stay private to the person who asked', async ({ browser }) => {
+test('the routes of the chat are gone', async ({ page }) => {
+  await signUp(page);
+  for (const [method, path] of [
+    ['GET', '/api/chat'],
+    ['POST', '/api/chat/consent'],
+    ['POST', '/api/chat/ask'],
+    ['GET', '/api/chat/threads'],
+    ['GET', '/api/chat/threads/1'],
+    ['DELETE', '/api/chat/threads/1'],
+  ]) {
+    expect((await page.request.fetch(path, { method, data: {} })).status(), `${method} ${path}`).toBe(404);
+  }
+});
+
+test('the agent keys of one person stay theirs, also in one household', async ({ browser }) => {
   const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
   await signUp(a);
   await signUp(b);
-  await a.request.post('/api/chat/consent');
-  await b.request.post('/api/chat/consent');
-  const { threadId } = await (
-    await a.request.post('/api/chat/ask', { data: { question: 'Ile zostało w kopertach?' } })
-  ).json();
-
-  expect((await b.request.get(`/api/chat/threads/${threadId}`)).status()).toBe(404);
-  expect((await b.request.delete(`/api/chat/threads/${threadId}`)).status()).toBe(404);
-  const asked = await b.request.post('/api/chat/ask', {
-    data: { question: 'Ile zostało w kopertach?', threadId },
-  });
-  expect(asked.status()).toBe(404);
-  expect((await (await b.request.get('/api/chat/threads')).json()).total).toBe(0);
-  expect((await (await a.request.get(`/api/chat/threads/${threadId}`)).json()).messages).toHaveLength(2);
+  await joinHousehold(b, (await (await a.request.get('/api/auth/me')).json()).householdId, 'viewer');
+  const made = await (await a.request.post('/api/auth/tokens', { data: { name: 'Laptop Oli' } })).json();
+  expect(await (await b.request.get('/api/auth/tokens')).json()).toEqual([]);
+  expect((await b.request.delete(`/api/auth/tokens/${made.id}`)).status()).toBe(404);
+  expect(await (await a.request.get('/api/auth/tokens')).json()).toMatchObject([{ name: 'Laptop Oli' }]);
   await a.close();
   await b.close();
 });

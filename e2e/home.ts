@@ -29,7 +29,6 @@ const OWN: Record<Table, string> = {
   businesses: 'household_id = $2',
   categories: 'household_id = $2',
   category_rules: 'household_id = $2',
-  chat_threads: 'user_id = $1',
   envelope_moves: 'household_id = $2',
   envelopes: 'household_id = $2',
   imports: 'household_id = $2',
@@ -189,7 +188,5 @@ export async function fillHome(page: Page, mark = 'Przykład', amount = 1000) {
     email: `${mark.toLowerCase().replace(/\W/g, '')}-${randomUUID()}@example.com`,
     role: 'viewer',
   });
-  await call(r, 'POST', '/api/chat/consent');
-  await call(r, 'POST', '/api/chat/ask', { question: `Ile wydałem w ${mark} pytanie?` });
   return me;
 }

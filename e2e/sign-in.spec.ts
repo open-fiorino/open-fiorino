@@ -231,7 +231,7 @@ test('a token and two-step sign-in need a proof @phone', async ({ page }) => {
   expect((await (await r.get('/api/auth/me')).json()).twoFactor).toBe(false);
 
   // By keyboard alone.
-  await page.goto('/ask?view=mcp');
+  await page.goto('/settings/account?open=agent');
   await page.getByRole('button', { name: 'Nowy klucz' }).focus();
   await page.keyboard.press('Enter');
   const proof = page.getByRole('dialog', { name: 'Potwierdź, że to Ty' });

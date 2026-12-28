@@ -35,8 +35,12 @@ async function connect(
   baseURL: string,
   scope: 'Tylko odczyt' | 'Odczyt i zapis' = 'Odczyt i zapis',
 ) {
-  await page.goto('/ask?view=mcp');
-  await page.getByRole('button', { name: 'Nowy klucz' }).click();
+  await page.goto('/settings/account');
+  await page.locator('main').getByRole('button', { name: 'Agent AI (MCP)' }).click();
+  await page
+    .getByRole('dialog', { name: 'Agent AI (MCP)' })
+    .getByRole('button', { name: 'Nowy klucz' })
+    .click();
   await page.getByLabel('Nazwa klucza').fill('Test');
   await page.getByRole('group', { name: 'Co może klucz' }).getByRole('button', { name: scope }).click();
   await page.getByRole('button', { name: 'Utwórz klucz' }).click();

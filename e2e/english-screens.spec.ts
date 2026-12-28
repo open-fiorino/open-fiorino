@@ -9,11 +9,8 @@ import { test } from './seeded';
 
 test.use({ homeLanguage: 'en' });
 
-/**
- * What the seeded household typed or got at its start, and what the stand-in for the chat model answers: every
- * string of the files that make them.
- */
-const DATA = ['e2e/seed.ts', 'e2e/helpers.ts', 'apps/api/src/chat/fake-model.ts'].flatMap((file) =>
+/** What the seeded household typed or got at its start: every string of the files that make them. */
+const DATA = ['e2e/seed.ts', 'e2e/helpers.ts'].flatMap((file) =>
   [...readFileSync(file, 'utf8').matchAll(/'([^'\n]*)'|`([^`]*)`/g)].map((m) => m[1] ?? m[2]!),
 );
 const HOME = [...DATA, 'Nasz dom'];

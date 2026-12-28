@@ -206,7 +206,6 @@ test('three things to do show and the rest on demand; reminders and steps of sav
   await page.request.put('/api/savings', {
     data: { week52: true, week52Start: '2026-12-21', week52Down: false },
   });
-  await page.request.patch('/api/layout/features', { data: { chat: false } });
   for (const title of ['Oddać książki', 'Kupić opał'])
     await page.request.post('/api/reminders', { data: { title, day: DAY } });
   await page.clock.setFixedTime(`${DAY}T12:00:00Z`);

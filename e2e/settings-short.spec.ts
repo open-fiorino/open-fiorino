@@ -14,7 +14,7 @@ test('help is found from the settings and from the search @phone', async ({ page
   await page.locator('app-shell main').waitFor({ state: 'attached' });
   if (await more.isVisible()) {
     await more.click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Szukaj albo zapytaj' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Szukaj', exact: true }).click();
   } else await page.keyboard.press('Control+k');
   await page.getByRole('combobox', { name: /Ekran, transakcja/ }).fill('pomoc');
   await page
@@ -24,22 +24,31 @@ test('help is found from the settings and from the search @phone', async ({ page
   await expect(page).toHaveURL(/\/help$/);
 });
 
-test('an agent gets its key also with the chat off, and old addresses lead there @phone', async ({
+test('old addresses of the chat and of the agent open the window of the agent, also after signing in @phone', async ({
   page,
+  context,
 }) => {
   await signUp(page);
-  await page.request.patch('/api/layout/features', { data: { chat: false } });
-  await page.goto('/settings#agent');
-  await expect(page).toHaveURL(/\/ask\?view=mcp$/);
-  await page.getByRole('button', { name: 'Nowy klucz' }).click();
-  await page.getByLabel('Nazwa klucza').fill('Program');
-  await page.getByRole('button', { name: 'Utwórz klucz' }).click();
-  await expect(page.locator('app-agent-access pre')).toContainText('Bearer openfiorino_');
-  const row = page.locator('app-agent-access tbody tr').filter({ hasText: 'Program' });
-  await row.getByRole('button', { name: 'Unieważnij' }).click();
-  await expect(row).toHaveCount(0);
+  const agent = page.getByRole('dialog', { name: 'Agent AI (MCP)' });
+  for (const old of ['/ask', '/ask?view=mcp', '/settings#agent']) {
+    await page.goto(old);
+    await expect(page, old).toHaveURL(/\/settings\/account\?open=agent$/);
+    await expect(agent, old).toBeVisible();
+  }
   await page.goto('/settings#pomoc');
   await expect(page).toHaveURL(/\/help$/);
+
+  const { email } = await (await page.request.get('/api/auth/me')).json();
+  for (const old of ['/ask', '/ask?view=mcp', '/settings#agent']) {
+    await context.clearCookies();
+    await page.goto(old);
+    await expect(page, old).toHaveURL(/\/sign-in/);
+    await page.getByLabel('E-mail').fill(email);
+    await page.getByLabel('Hasło').fill('correct-horse');
+    await page.getByRole('button', { name: 'Zaloguj się' }).click();
+    await expect(page, old).toHaveURL(/\/settings\/account\?open=agent$/);
+    await expect(agent, old).toBeVisible();
+  }
 });
 
 const window = (page: Page, name: RegExp) => page.locator('main').getByRole('button', { name }).click();

@@ -300,20 +300,3 @@ onSeeded('dates of the tax year are split by thin lines on a phone', async ({ pa
   await page.setViewportSize({ width: 1280, height: 900 });
   expect(new Set(await lines())).toEqual(new Set(['3px']));
 });
-
-onSeeded('suggested questions have room above and below their text', async ({ page, open }) => {
-  await open('/ask');
-  for (const width of [320, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    const rooms = await page.locator('.prompts button').evaluateAll((all) =>
-      all.map((b) => {
-        const range = document.createRange();
-        range.selectNodeContents(b);
-        const [t, r] = [range.getBoundingClientRect(), b.getBoundingClientRect()];
-        return Math.min(t.top - r.top, r.bottom - t.bottom);
-      }),
-    );
-    expect(rooms.length).toBeGreaterThan(2);
-    expect(Math.min(...rooms), `@${width}`).toBeGreaterThanOrEqual(6);
-  }
-});

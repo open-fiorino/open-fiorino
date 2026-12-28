@@ -30,7 +30,7 @@ const everything = async (server: Server) => {
 
 test('a copy brings everything back, and sessions from before it do not', async ({ page, playwright }) => {
   test.setTimeout(120_000);
-  const server = await ownServer('backup', { CHAT_PROVIDER: 'fake' });
+  const server = await ownServer('backup');
   const context = await page.context().browser()!.newContext({ baseURL: server.baseURL });
   const home = await context.newPage();
   try {
@@ -200,7 +200,7 @@ test('a copy goes into an empty database of another name and owner, as when movi
   page,
 }) => {
   test.setTimeout(120_000);
-  const server = await ownServer('moved_from', { CHAT_PROVIDER: 'fake' });
+  const server = await ownServer('moved_from');
   const context = await page.context().browser()!.newContext({ baseURL: server.baseURL });
   const base = new URL(
     process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',

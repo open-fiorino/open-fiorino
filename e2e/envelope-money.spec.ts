@@ -679,7 +679,7 @@ test('the shares of Budget add up to the spending of the month', async ({ page }
   expect(b.jars).toBe(300);
 });
 
-test('one number for the same thing on every screen, in the chat tools and in the file with own data', async ({
+test('one number for the same thing on every screen, in the agent tools and in the file with own data', async ({
   page,
   baseURL,
 }) => {

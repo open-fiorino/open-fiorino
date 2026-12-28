@@ -23,7 +23,6 @@ const EVERYTHING = {
   reports: true,
   tax: true,
   business: true,
-  chat: true,
 };
 
 async function guest(browser: Browser, baseURL: string, home: Home, role: Role): Promise<State> {

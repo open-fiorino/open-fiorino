@@ -4,7 +4,7 @@ import { apiToken, confirmIt, proofRunsOut, mbankFile, mcp, type Role, signUp, u
 import { SCREENS } from './seed';
 import { test as onSeeded } from './seeded';
 
-/** Labels of actions that change household data; personal settings and the chat are allowed. */
+/** Labels of actions that change household data; personal settings and agent keys are allowed. */
 const WRITE =
   /^(\+\s*)?(dodaj|zapisz|usuń|wgraj|importuj|zaimportuj|utwórz|załóż|nowa|nowy|przenieś|skopiuj|edytuj|zmień|popraw|zaproś|odbierz|przywróć|ukryj|odkryj|nadpłata|dołóż|ustal|ustaw|przypisz|przyjmij|zatwierdź|odrzuć|cofnij|podziel|wpłać|zaznacz|oznacz|wskaż|sprawdź teraz|porównaj|rozpocznij|zacznij)(?=[\s…:]|$)/i;
 const PERSONAL =

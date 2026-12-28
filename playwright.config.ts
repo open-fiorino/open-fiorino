@@ -36,7 +36,6 @@ export default defineConfig({
       NEW_ACCOUNTS_PER_HOUR: '100000',
       // Tests that guess passwords say another address, so they do not block the rest.
       TRUST_PROXY: '1',
-      CHAT_PROVIDER: 'fake',
       OPENFIORINO_SECRET_KEY: 'e2e-only-key-not-a-secret-0123456789',
       MAIL_ALLOW_INTERNAL: '127.0.0.1',
       MAIL_CHECK_MINUTES: '0',

@@ -9,7 +9,7 @@ async function openSearch(page: Page) {
   const more = page.getByRole('navigation', { name: 'Nawigacja' }).getByRole('button', { name: 'Więcej' });
   if (await more.isVisible()) {
     await more.click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Szukaj albo zapytaj' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Szukaj', exact: true }).click();
   } else {
     await page.keyboard.press('Control+k');
   }
@@ -21,7 +21,7 @@ async function openSearch(page: Page) {
 async function seed(page: Page) {
   await signUp(page);
   await page.request.patch('/api/layout/features', {
-    data: { saving: true, investing: true, loans: true, chat: true },
+    data: { saving: true, investing: true, loans: true },
   });
   await uploadBank(
     page.request,
@@ -47,7 +47,6 @@ async function seed(page: Page) {
       kind: 'equal',
     },
   });
-  await page.request.post('/api/chat/consent');
   return (await loan.json()).id as number;
 }
 
@@ -67,8 +66,7 @@ test('find a transaction, walk the results with the keyboard and open the filter
     /Kino i wyjścia/,
   ]);
   const options = results.getByRole('option');
-  await expect(options.last()).toHaveText(/Zapytaj: „kino”/);
-  await expect(page.getByText('3 wyniki')).toBeAttached();
+  await expect(page.getByText('2 wyniki')).toBeAttached();
   await expect(options.first()).toHaveAttribute('aria-selected', 'true');
   await noSidewaysScroll(page);
 
@@ -114,24 +112,19 @@ test('screens, instruments, envelopes and loans open on their own screens', asyn
   await expect(page).toHaveURL(new RegExp(`/loans/${loan}$`));
 });
 
-test('the last result asks the chat, only while it is on', async ({ page }) => {
+test('a question finds no chat, and "MCP" or "agent" opens the window of the agent', async ({ page }) => {
   await seed(page);
   await page.goto('/dashboard');
   let box = await openSearch(page);
   await box.fill('Ile wydaliśmy na kino?');
-  const ask = page.getByRole('option').last();
-  await expect(ask).toHaveText(/Zapytaj: „Ile wydaliśmy na kino\?”/);
-  await ask.click();
-  await expect(page).toHaveURL(/\/ask(\?thread=\d+)?$/);
-  await expect(page.getByRole('article', { name: 'Odpowiedź OpenFiorino' })).toBeVisible();
-
-  await page.request.patch('/api/layout/features', { data: { chat: false } });
-  await page.goto('/dashboard');
-  box = await openSearch(page);
-  await box.fill('Ile wydaliśmy na kino?');
-  await expect(page.getByRole('group', { name: 'Zapytaj OpenFiorino' })).toHaveCount(0);
-  await box.fill('zzzz');
-  await expect(page.getByText('Nic nie pasuje do „zzzz”.')).toBeVisible();
-  await box.press('Escape');
-  await expect(box).toBeHidden();
+  await expect(page.getByText('Nic nie pasuje do „Ile wydaliśmy na kino?”.')).toBeVisible();
+  await expect(page.getByRole('option', { name: /Zapytaj/ })).toHaveCount(0);
+  await box.fill('MCP');
+  await expect(page.getByRole('group', { name: 'Ekrany' }).getByRole('option')).toHaveText([
+    'Agent AI (MCP)',
+  ]);
+  await box.fill('agent');
+  await page.getByRole('option', { name: 'Agent AI (MCP)' }).click();
+  await expect(page).toHaveURL(/\/settings\/account\?open=agent$/);
+  await expect(page.getByRole('dialog', { name: 'Agent AI (MCP)' })).toBeVisible();
 });

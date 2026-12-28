@@ -14,7 +14,6 @@ const ON = {
   reports: true,
   tax: true,
   business: true,
-  chat: true,
 };
 
 test('a pillar opens the screen left in it, tapped again it lists its screens', async ({ page }) => {

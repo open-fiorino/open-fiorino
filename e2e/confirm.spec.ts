@@ -103,7 +103,7 @@ test('each screen asks in the same window, and Escape leaves everything as it wa
     await expect(page.locator(card)).toHaveCount(0);
     await expect(page).toHaveURL(/\/settings\/account$/);
   }
-  await page.goto('/ask?view=mcp');
+  await page.goto('/settings/account?open=agent');
   await page.getByRole('button', { name: 'Nowy klucz' }).click();
   await proof(page).getByRole('button', { name: 'Anuluj' }).click();
   await expect(page.getByLabel('Nazwa klucza')).toHaveCount(0);

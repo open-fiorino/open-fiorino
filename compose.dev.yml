@@ -2,7 +2,7 @@
 name: openfiorino-dev
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     environment:
       POSTGRES_USER: openfiorino
       POSTGRES_PASSWORD: openfiorino

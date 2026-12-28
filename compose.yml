@@ -40,7 +40,7 @@ services:
     # is ended first when the memory runs out.
     mem_limit: 800m
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     # Small settings: this database serves one household, often on a NAS.
     command: postgres -c shared_buffers=32MB -c max_connections=20 -c work_mem=4MB

@@ -11,7 +11,7 @@ const nb = (s: string) => s.replace(/ /g, ' ');
 
 @Component({
   imports: [TranslocoPipe],
-  template: `{{ 'shell.ask' | transloco }}|{{ 'core.pageTitle' | transloco: { own: 'Loans' } }}`,
+  template: `{{ 'settings.helpAgentQ' | transloco }}|{{ 'core.pageTitle' | transloco: { own: 'Loans' } }}`,
 })
 class Host {}
 
@@ -19,7 +19,7 @@ afterAll(() => useLanguage('pl'));
 
 describe('English texts', () => {
   it('fill the name of the app from its constant, in code', () => {
-    expect(tr('shell.ask')).toBe('Ask OpenFiorino');
+    expect(tr('settings.helpAgentQ')).toBe('How do I connect OpenFiorino to an AI agent?');
     expect(tr('core.pageTitle', { own: 'Loans' })).toBe('Loans · OpenFiorino');
   });
 
@@ -27,7 +27,9 @@ describe('English texts', () => {
     TestBed.configureTestingModule({ providers: [provideTexts()] });
     const f = TestBed.createComponent(Host);
     f.detectChanges();
-    expect(f.nativeElement.textContent).toBe('Ask OpenFiorino|Loans · OpenFiorino');
+    expect(f.nativeElement.textContent).toBe(
+      'How do I connect OpenFiorino to an AI agent?|Loans · OpenFiorino',
+    );
   });
 
   it('count with the English plural', () => {

@@ -35,7 +35,8 @@ describe('the logo with the name', () => {
     for (const thick of [true, false]) {
       const dark = wordmark(thick, 'dark');
       expect(wordmark(thick, 'dark')).toEqual(dark);
-      const shape = (ink: 'dark' | 'white' | 'mono') => wordmark(thick, ink).pieces.map((p) => [p.d, p.width]);
+      const shape = (ink: 'dark' | 'white' | 'mono') =>
+        wordmark(thick, ink).pieces.map((p) => [p.d, p.width]);
       expect(shape('white')).toEqual(shape('dark'));
       expect(shape('mono')).toEqual(shape('dark'));
       expect(dark.sheet).toEqual(WORDMARK_SHEET);
@@ -79,7 +80,8 @@ describe('the logo with the name', () => {
       expect(Math.min(...at.map((p) => p[1]!))).toBeGreaterThan(y + 8);
       expect(Math.max(...at.map((p) => p[1]!))).toBeLessThan(y + height);
     }
-    const widest = (h: number) => Math.max(...paths(show(h)).map((p) => Number(p.getAttribute('stroke-width'))));
+    const widest = (h: number) =>
+      Math.max(...paths(show(h)).map((p) => Number(p.getAttribute('stroke-width'))));
     expect(widest(100)).toBeGreaterThan(widest(101) * 1.3);
   });
 
@@ -87,9 +89,13 @@ describe('the logo with the name', () => {
     const f = show(48);
     expect(element(f).getAttribute('role')).toBe('img');
     expect(element(f).getAttribute('aria-label')).toBe('OpenFiorino');
-    expect([...element(f).querySelectorAll('svg')].every((s) => s.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect(
+      [...element(f).querySelectorAll('svg')].every((s) => s.getAttribute('aria-hidden') === 'true'),
+    ).toBe(true);
     expect(element(f).style.fontSize).toBe('48px');
-    expect(paths(f, 'mark')).toHaveLength(paths(f).filter((_, i) => wordmark(true, 'dark').pieces[i]!.circle).length);
+    expect(paths(f, 'mark')).toHaveLength(
+      paths(f).filter((_, i) => wordmark(true, 'dark').pieces[i]!.circle).length,
+    );
     // The container query of the component switches to the circle just under this width.
     expect(LOGO_WIDTH).toBeGreaterThan(4.03);
     expect(LOGO_WIDTH).toBeLessThan(4.05);

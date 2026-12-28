@@ -136,7 +136,9 @@ test('on the band the logo and a long name of the home fit, apart, at one place 
   expect(places[2]).toEqual(places[0]);
 });
 
-test('sign-in and the first run show the whole logo on a phone of 320 and 360 px @phone', async ({ page }) => {
+test('sign-in and the first run show the whole logo on a phone of 320 and 360 px @phone', async ({
+  page,
+}) => {
   for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 700 });
     await page.context().clearCookies();

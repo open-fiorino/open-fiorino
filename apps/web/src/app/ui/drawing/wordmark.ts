@@ -37,7 +37,10 @@ const slant = ([x, y]: Point): Point => [x - (y - 100) * 0.13, y];
 
 /** Joined letters: how far the pen moves on, and the points it goes through. */
 const JOINED: Record<string, [number, string]> = {
-  p: [100, '10,22 20,0 21,8 19,70 13,164 14,160 20,90 28,34 46,5 68,8 79,38 72,76 50,98 30,90 32,88 56,97 82,92 100,74'],
+  p: [
+    100,
+    '10,22 20,0 21,8 19,70 13,164 14,160 20,90 28,34 46,5 68,8 79,38 72,76 50,98 30,90 32,88 56,97 82,92 100,74',
+  ],
   e: [78, '26,62 50,38 50,10 32,1 14,20 8,56 20,90 42,99 62,90 78,72'],
   I: [50, '8,3 14,8 14,50 17,86 28,98 40,91 50,72'],
   o: [98, '12,46 26,14 47,2 47,2 23,10 9,46 16,84 40,99 65,86 76,52 68,18 49,3 56,8 76,14 98,6'],
@@ -101,18 +104,18 @@ function lines(thick: boolean): { all: Line[]; sheet: WordmarkSheet } {
     { line: part('14,-64 12,20 10,99'), width },
     { line: part('-6,-58 14,-68 50,-70 96,-77'), width },
     {
-      line: through(
-        [
-          [f + 13, 12] as Point,
-          [f + 46, 8] as Point,
-          ...rest.line,
-        ].map(slant),
-      ),
+      line: through([[f + 13, 12] as Point, [f + 46, 8] as Point, ...rest.line].map(slant)),
       width,
     },
     ...rest.dots.map((p) => {
       const [x, y] = slant(p);
-      return { line: [[x, y], [x + 1, y + 3]] as Stroke, width: width * 1.3 };
+      return {
+        line: [
+          [x, y],
+          [x + 1, y + 3],
+        ] as Stroke,
+        width: width * 1.3,
+      };
     }),
   ];
   return { all, sheet: { x: -6, y: -86, width: rest.end + 28, height: 266 } };

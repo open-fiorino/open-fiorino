@@ -1,6 +1,6 @@
 # Dashboard
 
-The first screen after signing in (`/dashboard`). It opens with one number: how much can still be spent this month. Below stand things to do, payments ahead and what changed this month. Everything comes with one request, `GET /api/dashboard?day=YYYY-MM-DD` (the day from the browser), counted by the same services as the screens the cards lead to.
+The first screen after signing in (`/dashboard`). It opens with one number: how much can still be spent this month. Below stand the investments, things to do, payments ahead and what changed this month. Everything comes with one request, `GET /api/dashboard?day=YYYY-MM-DD` (the day from the browser), counted by the same services as the screens the cards lead to.
 
 ## Pillars, add-ons and layout
 
@@ -12,7 +12,7 @@ The first screen after signing in (`/dashboard`). It opens with one number: how 
 - Without a choice a new account has three pillars, and an add-on turns itself on with its first data.
 - One pillar always stays on.
 - "Customize" (`/dashboard?customize=1`): show or hide a card, move it up or down (keyboard, touch, every move read by a screen reader), restore the default. The layout is saved with the account.
-- A card the saved layout does not know goes to the end with its default visibility.
+- A card the saved layout does not know goes right after the card named in its `after` (Investments after "To spend"), else to the end, with its default visibility.
 - Investments, loans, savings and accounts were four cards once. In an older layout "What has changed" takes the first of their places and is hidden only when all four were.
 - "Latest transactions" is hidden until a person shows it. A hidden card of things to do also hides reminders (their number stays in the menu) and news of the crest, which then show only on "Mój herb".
 - API: `GET /api/layout`, `PATCH /api/layout/features`, `POST /api/layout/features/:id/later`, `PUT` and `DELETE /api/layout/dashboard`.
@@ -28,6 +28,16 @@ Amounts are in whole złoty. What is left is rounded down, the rest to the neare
 - Up to eight envelopes in their colours; with more, the seven closest to their end and "All". Each opens on Envelopes.
 - Without envelopes: what was spent this month beside the same day of the month before.
 - With 50/30/20 the card has its three bars instead (`split-card.ts`), as that method has no envelopes.
+
+## Investments (`portfolio-card.ts`)
+
+- The value today, smaller than the number of "To spend", and a line of its last 12 months.
+- Three changes, each named and signed: the last session with its day and percent, this month in złoty, the whole result in złoty and percent. They are those of Investments ([calculations.md](calculations.md#dashboard)).
+- A change that is not known is absent, never zero: shares priced only by their purchase have no result yet. While prices load the card says so.
+- Someone who sees an account only by its value gets the value alone.
+- The whole card opens Investments. Absent with investing off or without brokerage accounts.
+- Place: on a phone right under "To spend". On a computer across both columns, below "To spend" and below the column of things to do and payments, which stays beside it: side cards that come after "To spend" in the layout move up right behind it (`wide` in `model.ts`).
+- The card `investments` of old layouts still means "What has changed" (see above); this card is `portfolio`.
 
 ## Things to do (`todo-card.ts`)
 
@@ -54,12 +64,12 @@ The next three confirmed payments and installments of the coming 30 days, and wh
 
 ## What has changed (`changes-card.ts`)
 
-- A row each for accounts, investments and loans: the amount today, a line of 12 months and the change of this month with its sign. Less debt is good news, so it is green.
+- A row each for accounts and loans: the amount today, a line of 12 months and the change of this month with its sign. Less debt is good news, so it is green. Investments have their own card, so no amount stands twice. Without accounts and loans there is no card.
 - Accounts: balances in PLN at the last NBP rate, without accounts of a business and those without a balance or a rate; how much of it is in jars. Loans are not subtracted.
-- Investments: the value as on Investments. Loans: the sum of what is left.
+- Loans: the sum of what is left.
 - A change or a line that is not known is absent, never zero. An account or a loan seen only by its balance has neither.
 - A pillar that is off has no row.
-- The rows become three columns only where the card is at least 760 px wide; there the name stands above its line and amount. A name never breaks inside a word.
+- The rows become columns only where the card is at least 760 px wide; there the name stands above its line and amount. A name never breaks inside a word.
 
 ## The crest
 

@@ -178,4 +178,5 @@ Whole amounts are counted in grosze and rounded only on the screen. "This month"
 - **Change on accounts** = the sum of this month's transactions on accounts seen in full that have a balance, at today's rate. It is unknown, not zero, in a month without transactions.
 - **Line of accounts** = the balance of today less what came later, at the end of each of 12 months. It begins where the statements of every account do; an account that began at zero does not hold the others back.
 - **Change in investments** = the total result today − the total result at the end of the month before. A deposit or a withdrawal is no result. The line is the value at the ends of months.
+- **Last session and whole result of investments** = `day` and `total` with `share` of the totals of Investments, so both are the same there. While every held share is priced only by its purchase, the whole result and the month are unknown, not zero.
 - **Change in loans** = − (principal of this month's installments up to today + overpayments of this month), of loans seen in full. The line is what was owed at the ends of months.

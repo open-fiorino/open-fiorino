@@ -52,13 +52,14 @@ test('the value, the last session and the whole result are those of Investments 
   await investor(page);
   await page.goto('/dashboard');
   const card = page.getByTestId('portfolio');
-  const value = amountOf(await card.getByTestId('value').innerText());
+  await expect(card.getByTestId('value')).toHaveText(/\d/);
+  const value = amountOf((await card.getByTestId('value').textContent())!);
   const session = card.getByTestId('session');
-  const sessionAmount = amountOf(await session.locator('strong').innerText());
-  const sessionNote = flat(await session.locator('.meta').innerText());
+  const sessionAmount = amountOf((await session.locator('strong').textContent())!);
+  const sessionNote = flat((await session.locator('.meta').textContent())!);
   const result = card.getByTestId('result');
-  const resultAmount = amountOf(await result.locator('strong').innerText());
-  const resultNote = flat(await result.locator('.meta').innerText());
+  const resultAmount = amountOf((await result.locator('strong').textContent())!);
+  const resultNote = flat((await result.locator('.meta').textContent())!);
   await expect(card.getByTestId('month')).toBeVisible();
   expect(value).toBeGreaterThan(0);
 
@@ -81,7 +82,7 @@ test('the card opens Investments by a tap anywhere and by the keyboard @phone', 
   await investor(page);
   await page.goto('/dashboard');
   const card = page.getByTestId('portfolio');
-  await card.getByTestId('value').click();
+  await card.click();
   await expect(page).toHaveURL(/\/investments$/);
   await page.goBack();
   const link = card.getByRole('link', { name: 'Inwestycje' });

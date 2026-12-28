@@ -382,20 +382,6 @@ test('names of the menu are dark and of one size, and corners in a frame follow 
   expect(new Set(colors)).toEqual(new Set([text]));
   await expect(menu(page).locator('.groups [aria-current=page]')).toHaveCount(1);
   expect(await contrasts(browser, page, '#menu', '.groups a', 7)).toEqual([]);
-  // A pillar keeps its own colour on its icon.
-  const heads = await menu(page)
-    .locator('.pillar')
-    .evaluateAll((all) =>
-      all.map((p) => [
-        getComputedStyle(p.querySelector('.head > ui-icon')!).color,
-        getComputedStyle(p).getPropertyValue('--accent').trim(),
-      ]),
-    );
-  for (const [icon, accent] of heads) {
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(accent!.slice(i, i + 2), 16));
-    expect(icon).toBe(`rgb(${r}, ${g}, ${b})`);
-  }
-
   const sizes = await menu(page)
     .locator('.pillar.open :is(.head, .line > a) > span')
     .evaluateAll((all) => all.map((e) => getComputedStyle(e).fontSize));
@@ -444,4 +430,105 @@ test('names of the menu are dark and of one size, and corners in a frame follow 
   await size(page).click();
   await expect(size(page)).toHaveAccessibleName('Schowaj menu');
   expect(await icons(page)).toEqual(full);
+});
+
+/** Contrast of two `rgb()` colours by WCAG. */
+const ratio = (a: string, b: string) => {
+  const light = (c: string) => {
+    const [r, g, bl] = c.match(/[\d.]+/g)!.map((v) => {
+      const x = Number(v) / 255;
+      return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+  };
+  const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+
+test('each pillar has its icon white on a tile in its accent, and nothing else in the menu has one @phone', async ({
+  page,
+}) => {
+  await signUp(page);
+  await page.request.patch('/api/layout/features', { data: { saving: true, investing: true, loans: true } });
+  await page.goto('/investments/assets');
+  await expect(menu(page).locator('.tree')).toBeVisible();
+  const looks = () =>
+    menu(page)
+      .locator('.groups a > ui-icon:first-child')
+      .evaluateAll((all) =>
+        all.map((i) => {
+          const s = getComputedStyle(i);
+          const rgb = (hex: string) =>
+            `rgb(${[1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).join(', ')})`;
+          const pillar = i.closest('.pillar')!;
+          return {
+            head: i.parentElement!.classList.contains('head'),
+            open: pillar?.classList.contains('open') ?? false,
+            fill: s.backgroundColor,
+            color: s.color,
+            accent: pillar ? rgb(getComputedStyle(pillar).getPropertyValue('--accent').trim()) : '',
+            size: i.getBoundingClientRect().width,
+            radius: parseFloat(s.borderTopLeftRadius),
+            entry: parseFloat(getComputedStyle(i.parentElement!).borderTopLeftRadius),
+          };
+        }),
+      );
+  for (const state of ['full', 'icons']) {
+    const all = await looks();
+    const heads = all.filter((l) => l.head);
+    expect(heads, state).toHaveLength(3);
+    expect(new Set(heads.map((h) => h.open))).toEqual(new Set([true, false]));
+    for (const h of heads) {
+      expect(h.fill, state).toBe(h.accent);
+      expect(h.color, state).toBe('rgb(255, 255, 255)');
+      expect(h.size, state).toBe(24);
+      expect(h.radius, state).toBe(h.entry);
+      expect(ratio(h.color, h.fill), state).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const e of all.filter((l) => !l.head)) expect(e.fill, state).toBe('rgba(0, 0, 0, 0)');
+    if (state === 'full') {
+      // The name of a pillar starts where the names of its entries do.
+      const starts = await menu(page)
+        .locator('.pillar.open .line > a > span')
+        .evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().x)));
+      expect(new Set(starts).size).toBe(1);
+      const centres = await menu(page)
+        .locator('.groups a > ui-icon:first-child')
+        .evaluateAll((all) =>
+          all.map((e) => Math.round(e.getBoundingClientRect().x + e.getBoundingClientRect().width / 2)),
+        );
+      expect(new Set(centres).size).toBe(1);
+      await size(page).click();
+      await expect(size(page)).toHaveAccessibleName('Schowaj menu');
+    }
+  }
+
+  // With forced colours the icon keeps a colour of its own against the tile.
+  await page.emulateMedia({ forcedColors: 'active' });
+  const forced = await menu(page)
+    .locator('.head > ui-icon')
+    .evaluateAll((all) =>
+      all.map((i) => [
+        getComputedStyle(i.querySelector('path')!).stroke,
+        getComputedStyle(i).backgroundColor,
+      ]),
+    );
+  for (const [stroke, fill] of forced) expect(stroke).not.toBe(fill);
+  await page.emulateMedia({ forcedColors: 'none' });
+
+  // The bar of a phone and its lists stay without tiles.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/investments');
+  const bar = page.getByRole('navigation', { name: 'Nawigacja', exact: true });
+  await expect(bar).toBeVisible();
+  const fills = (where: string) =>
+    page
+      .locator(where)
+      .evaluateAll((all) =>
+        all.map((i) => getComputedStyle(i).backgroundColor).filter((c) => c !== 'rgba(0, 0, 0, 0)'),
+      );
+  expect(await fills('app-phone-menu nav ui-icon')).toEqual([]);
+  await page.locator('app-header .path button').click();
+  await expect(page.getByRole('dialog', { name: 'Inwestowanie' })).toBeVisible();
+  expect(await fills('ui-dialog ui-icon')).toEqual([]);
 });

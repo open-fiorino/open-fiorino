@@ -3,6 +3,9 @@ import { bankTx, FakeEnableBanking } from '../apps/api/src/testing/enable-bankin
 import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
 import { ownServer } from './own-server';
 
+// Each test starts a server of its own; one after another they leave the test database connections for the rest.
+test.describe.configure({ mode: 'default' });
+
 const ADDRESS = 'https://openfiorino.example.com';
 const RETURN = `${ADDRESS}/import/bank`;
 const SCREEN = '/import?source=connect';

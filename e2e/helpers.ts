@@ -118,8 +118,11 @@ export function mbankFile(
   return { name, mimeType: 'text/csv', buffer: Buffer.from(lines.join('\n') + '\n') };
 }
 
-export const uploadBank = (request: APIRequestContext, file: ReturnType<typeof mbankFile>) =>
-  request.post('/api/bank/import', { multipart: { file } });
+export const uploadBank = (
+  request: APIRequestContext,
+  file: ReturnType<typeof mbankFile>,
+  fields: Record<string, string> = {},
+) => request.post('/api/bank/import', { multipart: { ...fields, file } });
 
 export type Role = 'owner' | 'importer' | 'viewer' | 'child';
 export type Level = 'full' | 'balance' | 'hidden';

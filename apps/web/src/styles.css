@@ -382,11 +382,63 @@ li.whole:hover .open:not([uiButton]) {
 .whole .open[uiButton]:active {
   transform: none;
 }
+/* Controls beside a card title stand on the middle of its first line, so the title is as high as in a card without them.
+   `--h` is the height of each kind of control. */
+ui-card > header > [uicardactions] {
+  --h: 36px;
+  margin-top: min(0px, calc((1.2 * var(--type-l) - var(--h)) / 2));
+}
+ui-card > header > :is(ui-segmented, ui-how-to, [uibutton]:not(.small, .v-link, .v-icon))[uicardactions] {
+  --h: 42px;
+}
+ui-card > header > :is(ui-share-button, .v-icon)[uicardactions] {
+  --h: 40px;
+}
+ui-card > header > :is(span, p)[uicardactions] {
+  --h: 1lh;
+}
+/* On a phone the share icon stays beside the title and the switch takes the row below. */
+@media (max-width: 760px) {
+  ui-card > header:has(> ui-share-button) > ui-segmented {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+@media (pointer: coarse) {
+  ui-card > header > [uicardactions]:not(span, p) {
+    --h: 44px;
+  }
+  ui-card > header > ui-segmented[uicardactions] {
+    --h: 50px;
+  }
+}
+/* The last thing of a card, at any depth: a target there lays the room under its words over the padding,
+   by `calc(var(--at-end) * …)` in its own styles. */
+@property --at-end {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+ui-card > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])),
+ui-card > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])),
+ui-card > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])),
+ui-card > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])),
+ui-card > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])),
+ui-card > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])),
+ui-card > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])),
+ui-card > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) > :nth-last-child(1 of :not(ui-pagination:not(:has(*)), ui-dialog, dialog, [hidden])) {
+  --at-end: 1;
+}
+/* `--row-out`: the room a row's target leaves around its words, which the first and the last row lay over the card's padding. */
 .rows.rows.rows > :first-child {
+  margin-top: calc(-1 * var(--row-out, 0px));
   padding-top: 0;
+  border-top: 0;
 }
 .rows.rows.rows > :last-child {
+  margin-bottom: calc(-1 * var(--row-out, 0px));
   padding-bottom: 0;
+  border-bottom: 0;
 }
 /* A chart that says there is nothing yet needs no legend. */
 ui-bar-chart.empty + ui-legend {

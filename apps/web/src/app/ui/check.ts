@@ -27,6 +27,7 @@ import { ChangeDetectionStrategy, Component, input, model } from '@angular/core'
       align-items: flex-start;
       gap: 10px;
       min-height: 44px;
+      margin-bottom: calc(var(--at-end) * -10px);
       padding-block: 10px;
       cursor: pointer;
     }

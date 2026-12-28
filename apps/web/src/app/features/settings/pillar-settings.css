@@ -17,10 +17,12 @@
   list-style: none;
 }
 .opt {
+  --out: 6.5px;
   display: flex;
   align-items: center;
   gap: 14px;
   min-height: 60px;
+  margin-bottom: calc(var(--at-end) * -1 * var(--out));
   padding: 6px 0;
   border-top: 1px solid var(--line);
 }
@@ -52,7 +54,11 @@ label.opt {
 }
 /* The box keeps its own room around the label. */
 .opt:has(ui-check) {
+  --out: 10px;
   padding-block: 0;
+}
+.opt:not(:has(small)) {
+  --out: 18px;
 }
 .stack > ui-card,
 .two > ui-card {

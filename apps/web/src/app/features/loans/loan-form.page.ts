@@ -498,6 +498,8 @@ import { Header } from '../../shell/header';
     }
     .choice {
       gap: 8px;
+    }
+    .choice:not(:last-child) {
       margin-bottom: 16px;
     }
     .split {

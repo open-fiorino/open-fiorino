@@ -142,6 +142,7 @@ type Window = 'envelope' | 'edit' | 'new' | 'payment' | 'words';
       align-items: center;
       width: 100%;
       min-height: 56px;
+      margin-bottom: calc(var(--at-end) * -16px);
       padding: 6px 0;
       border: 0;
       border-top: 1px solid var(--line);

@@ -15,12 +15,18 @@ import { tr } from '../core/i18n';
     </details>
   `,
   styles: `
+    /* The target reaches over the space around it, so its words stand at the lines of the card. */
+    :host {
+      --target: 36px;
+      display: block;
+    }
     summary {
-      display: inline-flex;
+      display: flex;
       align-items: center;
       gap: 6px;
-      min-height: 36px;
-      margin-left: -8px;
+      width: fit-content;
+      min-height: var(--target);
+      margin: calc((1lh - var(--target)) / 2) 0 calc((1lh - var(--target)) / 2) -8px;
       padding: 0 12px 0 8px;
       border-radius: var(--round);
       color: var(--text-2);
@@ -30,8 +36,8 @@ import { tr } from '../core/i18n';
       cursor: pointer;
     }
     @media (pointer: coarse) {
-      summary {
-        min-height: 44px;
+      :host {
+        --target: 44px;
       }
     }
     summary::-webkit-details-marker {
@@ -45,7 +51,7 @@ import { tr } from '../core/i18n';
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-top: 8px;
+      margin-top: calc(8px + (var(--target) - 21px) / 2);
       padding: 14px;
       border: 1px solid var(--line);
       border-radius: var(--radius);

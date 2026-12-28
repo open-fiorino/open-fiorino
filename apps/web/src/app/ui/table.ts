@@ -23,13 +23,14 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
   template: '<ng-content />',
   styles: `
     ui-table {
+      --cell-x: 10px;
       container-type: inline-size;
       display: block;
       overflow-x: auto;
     }
-    /* In a card the first and the last row start and end where its content does. */
+    /* In a card the words of the first and the last row and column stand at the lines of its content; cells keep their padding. */
     ui-card ui-table {
-      margin-block: -8px -12px;
+      margin: -8px calc(-1 * var(--cell-x)) -12px;
     }
     ui-table table {
       width: 100%;
@@ -38,7 +39,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     }
     ui-table th,
     ui-table td {
-      padding: 12px 10px;
+      padding: 12px var(--cell-x);
       border-bottom: 1px solid var(--line);
       text-align: left;
       vertical-align: middle;
@@ -119,10 +120,19 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     ui-table table .v-link.v-link {
       padding-inline: 0;
     }
+    @media (min-width: 761px) {
+      ui-table :is(td, th) .small {
+        --target: 36px;
+        margin-block: calc((1lh - var(--target)) / 2);
+      }
+    }
+    /* Targets reach over the padding of their cell, so a row is as high as its words. */
     ui-table .open {
+      --target: 28px;
       display: inline-flex;
       align-items: center;
-      min-height: 28px;
+      min-height: var(--target);
+      margin-block: calc((1lh - var(--target)) / 2);
       padding: 0;
       border: 0;
       background: none;
@@ -196,9 +206,8 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
       accent-color: var(--action);
     }
     @media (min-width: 761px) and (max-width: 1200px) {
-      ui-table th,
-      ui-table td {
-        padding-inline: 6px;
+      ui-table {
+        --cell-x: 6px;
       }
       ui-table .sort {
         margin-right: -12px;
@@ -214,7 +223,7 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
         display: block;
       }
       ui-card ui-table {
-        margin-block: -16px;
+        margin: -16px 0;
       }
       ui-card ui-table.compact {
         margin-block: -14px;
@@ -374,9 +383,11 @@ import { ChangeDetectionStrategy, Component, ViewEncapsulation } from '@angular/
     @media (pointer: coarse) {
       ui-table .sort.sort,
       ui-table thead :is(.sort, .right .sort),
-      ui-table .open,
       ui-table.compact .actions .small {
         min-height: 44px;
+      }
+      ui-table :is(.open, :is(td, th) .small) {
+        --target: 44px;
       }
     }
   `,

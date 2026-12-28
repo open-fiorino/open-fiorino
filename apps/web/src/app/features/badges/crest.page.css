@@ -30,7 +30,11 @@ ul {
   list-style: none;
 }
 .rules {
+  --row-out: 10px;
   margin-top: 16px;
+}
+.moments {
+  --row-out: 8px;
 }
 .rules li,
 .moments li + li {

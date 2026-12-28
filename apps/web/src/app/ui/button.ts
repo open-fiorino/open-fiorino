@@ -8,6 +8,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   host: { '[class]': '"v-" + uiButton() + (small() ? " small" : "")', '[attr.aria-busy]': 'busy() || null' },
   styles: `
     :host {
+      --h: 42px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -31,6 +32,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       transform: scale(0.98);
     }
     :host(.small) {
+      --h: 36px;
       min-height: 36px;
       padding: 0 12px;
     }
@@ -49,7 +51,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       border-color: var(--control);
       background: var(--bg);
     }
+    /* At the end of a card the words of a link stand at its padding; the target keeps its height. */
     :host(.v-link) {
+      margin-bottom: calc(var(--at-end) * (1lh - var(--h)) / 2);
       padding: 0;
       border: 0;
       background: none;
@@ -88,6 +92,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       :host,
       :host(.small),
       :host(.v-link) {
+        --h: 44px;
         min-height: 44px;
       }
       :host(.v-icon) {

@@ -36,12 +36,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       --line: color-mix(in srgb, var(--accent-2) 45%, #fff);
       background: var(--tint);
     }
+    /* A control on a line of its own reaches up by as much as one beside the title (styles.css), so the row gap allows for it. */
     header {
       display: flex;
       flex-wrap: wrap;
-      align-items: baseline;
+      align-items: flex-start;
       justify-content: space-between;
-      gap: 10px 16px;
+      gap: 24px 16px;
     }
     header p {
       margin-top: var(--lead-gap, 0);

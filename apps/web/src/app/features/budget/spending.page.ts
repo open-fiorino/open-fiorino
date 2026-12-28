@@ -37,7 +37,7 @@ import { tr } from '../../core/i18n';
               <strong class="num">{{ whole(chosen()?.amount ?? b.expenses) }}</strong>
               <span class="meta">{{ chosen()?.name ?? ('budget.total' | transloco) }}</span>
             </ui-ring>
-            <ul class="groups">
+            <ul class="groups rows">
               @for (g of b.groups; track g.id) {
                 <li>
                   <button
@@ -225,8 +225,11 @@ import { tr } from '../../core/i18n';
     .to {
       margin: 0 0 14px 32px;
     }
+    /* A pointed row keeps the room of its padding around the words, outside the lines of the card. */
     .groups {
+      --row-out: 12px;
       container-type: inline-size;
+      margin-inline: -8px;
     }
     /* Text twice as large: the share goes under the name. */
     @container (max-width: 14rem) {

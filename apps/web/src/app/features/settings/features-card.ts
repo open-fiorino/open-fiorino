@@ -69,7 +69,7 @@ const ACCENT: Partial<Record<FeatureId, string>> = {
       display: flex;
       align-items: center;
       gap: 14px;
-      padding: 6px 0;
+      padding: 6px 0 calc(6px - var(--at-end) * 6px);
       border-bottom: 1px solid var(--line);
     }
     .feature:last-child {

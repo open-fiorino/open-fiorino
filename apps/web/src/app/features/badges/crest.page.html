@@ -40,7 +40,7 @@
             <p>{{ sentence(rules) }}</p>
           </div>
         </div>
-        <ul class="rules">
+        <ul class="rules rows">
           @for (r of rules; track r.id) {
             <li>
               <button
@@ -79,7 +79,7 @@
 
     <ui-card [heading]="'badges.moments' | transloco" data-testid="moments">
       @if (v.moments.length) {
-        <ul class="moments">
+        <ul class="moments rows">
           @for (m of v.moments; track momentKey(m)) {
             @let key = momentKey(m);
             <li>

@@ -26,7 +26,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
         />
       </ui-field>
       @if (found().length) {
-        <div class="faq" data-testid="help">
+        <div class="faq rows" data-testid="help">
           @for (x of found(); track x.q) {
             <details>
               <summary>
@@ -45,6 +45,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   `,
   styles: `
     .faq {
+      --row-out: 12px;
       display: flex;
       flex-direction: column;
     }

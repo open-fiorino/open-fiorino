@@ -37,7 +37,15 @@ import { Icon } from '../../ui';
     :host(:first-child) {
       border-top: 0;
     }
+    /* The first and the last row lay the room around their words over the card's padding. */
+    :host(:first-child) .row {
+      margin-top: calc(-1 * var(--out));
+    }
     .row {
+      margin-bottom: calc(var(--at-end) * -1 * var(--out));
+    }
+    .row {
+      --out: 8px;
       display: flex;
       align-items: center;
       gap: 14px;
@@ -49,6 +57,9 @@ import { Icon } from '../../ui';
       color: inherit;
       font: inherit;
       text-align: left;
+    }
+    .row:not(:has(small)) {
+      --out: 18px;
     }
     button.row {
       cursor: pointer;

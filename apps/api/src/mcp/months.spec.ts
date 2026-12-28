@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { monthChart, type MonthRow, monthSums } from './months.js';
+import { type MonthRow, monthSums } from './months.js';
 
 const rows: MonthRow[] = [
   { month: '2025-01', expenses: 100, income: 1000, count: 2 },
@@ -35,26 +35,5 @@ describe('monthSums', () => {
     const s = monthSums(rows, 2025, 'expense', false, '2026-03-19');
     expect(s.months.every((m) => m.value !== null && m.previous === null)).toBe(true);
     expect(s).toMatchObject({ total: 150.1, previousTotal: null, through: null });
-  });
-});
-
-describe('monthChart', () => {
-  it('draws nothing for a year that has not started yet', () => {
-    expect(monthChart(monthSums(rows, 2027, 'expense', true, '2026-12-31'))).toBeUndefined();
-  });
-
-  it('draws this year first and the year before second, named by the year', () => {
-    const c = monthChart(monthSums(rows, 2026, 'expense', true, '2026-03-19'), 'restauracje')!;
-    expect(c.title).toBe('Wydatki miesięcznie: „restauracje”');
-    expect(c.series.map((x) => x.name)).toEqual(['2026', '2025']);
-    expect(c.series[0].values.slice(0, 4)).toEqual([120.5, 0, 0.3, null]);
-    expect(c.through).toBe('2026-03-19');
-  });
-
-  it('has one series when the year before is unknown', () => {
-    const c = monthChart(monthSums(rows, 2025, 'income', false, '2026-03-19'))!;
-    expect(c.title).toBe('Wpływy miesięcznie');
-    expect(c.series).toHaveLength(1);
-    expect(c.through).toBeUndefined();
   });
 });

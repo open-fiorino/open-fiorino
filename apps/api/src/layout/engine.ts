@@ -1,5 +1,5 @@
 export const PILLARS = ['saving', 'investing', 'loans'] as const;
-export const ADDONS = ['reports', 'tax', 'business', 'chat'] as const;
+export const ADDONS = ['reports', 'tax', 'business'] as const;
 export const FEATURES = [...PILLARS, ...ADDONS] as const;
 export type FeatureId = (typeof FEATURES)[number];
 
@@ -36,6 +36,10 @@ export function resolve(choices: Choices, counts: Counts, fromData = false): Rec
   return out;
 }
 
+/** The stored choices without ids of features the app no longer has, so they are not saved again. */
+const current = (choices: Choices): Choices =>
+  Object.fromEntries(FEATURES.flatMap((id) => (choices[id] ? [[id, choices[id]]] : [])));
+
 /** Applies switches to the stored choices; `null` when no pillar would stay on. */
 export function choose(
   choices: Choices,
@@ -43,7 +47,7 @@ export function choose(
   patch: Partial<Record<FeatureId, boolean>>,
   fromData = false,
 ): Choices | null {
-  const next: Choices = { ...choices };
+  const next = current(choices);
   for (const id of FEATURES) {
     const on = patch[id];
     if (on !== undefined) next[id] = { on, seen: counts[id] };
@@ -55,5 +59,5 @@ export function choose(
 /** "Not now" on a proposal: the data so far no longer asks. */
 export function later(choices: Choices, counts: Counts, id: FeatureId): Choices {
   const c = choices[id];
-  return c && !c.on ? { ...choices, [id]: { on: false, seen: counts[id] } } : choices;
+  return c && !c.on ? { ...current(choices), [id]: { on: false, seen: counts[id] } } : choices;
 }

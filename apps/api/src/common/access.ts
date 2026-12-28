@@ -73,7 +73,7 @@ export function requireAdult(m: Member): void {
 }
 
 /**
- * A service method that changes data, whoever calls it: a route, an MCP tool or the chat.
+ * A service method that changes data, whoever calls it: a route or an MCP tool.
  * Its first argument is the member; one whose role is not in `roles` gets 403.
  */
 const Only =
@@ -371,7 +371,7 @@ export const seesCategory = (id: string, viewer: string) => `category_seen(${id}
 /** SQL: a regular payment without an account belongs to the whole home; a child sees only those of accounts. */
 export const seesHomeBills = (m: Member) => (m.role === 'child' ? 'false' : 'true');
 
-/** SQL: row with person column `column` belongs to person `user` alone, e.g. a chat; nobody else sees it. */
+/** SQL: row with person column `column` belongs to person `user` alone, e.g. a reminder; nobody else sees it. */
 export const personal = (column: string, user: string) => `${column} = ${user}`;
 
 /**

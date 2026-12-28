@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choose, type Counts, later, resolve } from './engine.js';
+import { type Choices, choose, type Counts, later, resolve } from './engine.js';
 
 const none: Counts = {
   saving: 0,
@@ -8,7 +8,6 @@ const none: Counts = {
   reports: 0,
   tax: 0,
   business: 0,
-  chat: 0,
 };
 const on = (s: ReturnType<typeof resolve>) =>
   Object.entries(s)
@@ -30,11 +29,7 @@ describe('resolve', () => {
   });
 
   it('keeps on what an account from before pillars has data for', () => {
-    expect(on(resolve({}, { ...none, investing: 12, business: 1, chat: 2 }, true))).toEqual([
-      'investing',
-      'business',
-      'chat',
-    ]);
+    expect(on(resolve({}, { ...none, investing: 12, business: 1 }, true))).toEqual(['investing', 'business']);
   });
 
   it('follows the choice from the start', () => {
@@ -51,6 +46,13 @@ describe('resolve', () => {
     expect(resolve(choices, { ...none, saving: 4 }).saving).toEqual({ on: false, propose: true });
   });
 
+  it('ignores a stored choice of a feature the app no longer has', () => {
+    const stored = { chat: { on: true, seen: 2 }, tax: { on: true, seen: 0 } } as Choices;
+    const s = resolve(stored, none);
+    expect(Object.keys(s)).not.toContain('chat');
+    expect(on(s)).toEqual(['saving', 'investing', 'loans', 'tax']);
+  });
+
   it('never leaves a person without a pillar', () => {
     expect(on(resolve({ saving: { on: false, seen: 0 } }, none, true))).toEqual(['investing', 'loans']);
     expect(on(resolve({}, none, true))).toEqual(['saving', 'investing', 'loans']);
@@ -61,6 +63,15 @@ describe('choose', () => {
   it('remembers how much data there was when switching off', () => {
     const next = choose({}, { ...none, loans: 2 }, { loans: false, saving: true });
     expect(next).toEqual({ loans: { on: false, seen: 2 }, saving: { on: true, seen: 0 } });
+  });
+
+  it('drops a stored choice of a feature the app no longer has', () => {
+    const stored = { chat: { on: true, seen: 2 }, saving: { on: false, seen: 0 } } as Choices;
+    expect(choose(stored, none, { tax: true })).toEqual({
+      saving: { on: false, seen: 0 },
+      tax: { on: true, seen: 0 },
+    });
+    expect(later(stored, none, 'saving')).toEqual({ saving: { on: false, seen: 0 } });
   });
 
   it('refuses to switch off the last pillar', () => {

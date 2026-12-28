@@ -32,7 +32,6 @@ export type Table =
   | 'businesses'
   | 'categories'
   | 'category_rules'
-  | 'chat_threads'
   | 'envelope_moves'
   | 'envelopes'
   | 'imports'
@@ -333,14 +332,6 @@ export const ROUTES: Record<string, RouteAccess> = {
     ids: { id: 'broker_accounts' },
     body: { amount: 1 },
   }),
-
-  'GET /api/chat': personal(),
-  'POST /api/chat/consent': personal(),
-  'DELETE /api/chat/consent': personal(),
-  'GET /api/chat/threads': personal(),
-  'GET /api/chat/threads/:id': personal({ ids: { id: 'chat_threads' } }),
-  'DELETE /api/chat/threads/:id': personal({ ids: { id: 'chat_threads' } }),
-  'POST /api/chat/ask': personal({ data: 'accounts' }),
 
   'GET /api/bills': at('household'),
   'GET /api/budget': at('accounts'),
@@ -669,10 +660,6 @@ export const SENT_IDS: Record<string, SentIds> = {
     body: (own) => ({ name: fresh(), target: 10, monthly: 1, due: '2030-12', userId: own('users') }),
   },
   'PATCH /api/savings/jars/:id': { fields: { userId: 'users' }, body: (own) => ({ userId: own('users') }) },
-  'POST /api/chat/ask': {
-    fields: { threadId: 'chat_threads' },
-    body: (own) => ({ question: 'Ile wydałem?', threadId: own('chat_threads') }),
-  },
   'POST /api/bills': {
     fields: { accountId: 'bank_accounts', categoryId: 'categories', 'txIds[]': 'bank_tx' },
     body: (own) => ({

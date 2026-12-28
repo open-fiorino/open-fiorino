@@ -57,11 +57,11 @@ export class McpTools {
     const server = new McpServer({ name: 'openfiorino', version: '0.1.0' }, { instructions: INSTRUCTIONS });
     const read = { readOnlyHint: true, openWorldHint: false };
 
-    for (const t of [...this.reads.all, ...this.reads.more]) {
+    for (const t of this.reads.all) {
       server.registerTool(
         t.name,
         { description: t.description, inputSchema: t.input.shape, annotations: read },
-        (args) => run(async () => (await t.run(user, args as never)).data),
+        (args) => run(() => t.run(user, args as never)),
       );
     }
 

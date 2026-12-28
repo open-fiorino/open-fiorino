@@ -19,7 +19,6 @@ import { LoansModule } from './loans/loans.module.js';
 import { McpModule } from './mcp/mcp.module.js';
 import { TaxModule } from './tax/tax.module.js';
 import { ReportsModule } from './reports/reports.module.js';
-import { ChatModule } from './chat/chat.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { SavingsModule } from './savings/savings.module.js';
 import { BusinessModule } from './business/business.module.js';
@@ -45,7 +44,6 @@ import { ThingsModule } from './things/things.module.js';
     DashboardModule,
     TaxModule,
     ReportsModule,
-    ChatModule,
     BillsModule,
     BudgetModule,
     MailModule,

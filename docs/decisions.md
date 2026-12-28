@@ -61,6 +61,8 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A home follows the Eurostat index of prices of existing dwellings, a flat line was rejected; other things move in a straight line between values; typed values are the truth | `things/engine.ts` |
 | A home, a car and other things count in net wealth only, never in savings, FIRE, the cushion or "to spend" | `reports/engine.ts` (`netWorth`) |
 | The value of a home typed on a loan became a home joined to it, valued the same on the day of the migration; the loan has no such field any more | `migrations/202612272100_things.sql` |
+| Prices of flats nearby are a hint with a range from the public register of prices, never saved by themselves; flats only, second-hand, sold whole, 25% smaller to 25% larger, from two years | `things/sales.ts` |
+| The register gets a square of 1 km (2 km below ten sales) around the point rounded to a full kilometre, after a consent in the form; the place is pasted as coordinates or taken from the browser, as a map would need a library and another outside service | `things/sales.ts` (`squareAround`), `features/things/nearby-sales.ts` |
 
 ## Taxes and businesses
 

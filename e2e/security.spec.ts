@@ -1271,3 +1271,29 @@ test('the crest of one person shows nothing of another, in another home or in th
   expect(await hiddenOf(ola)).toEqual(['patience']);
   await Promise.all([ola.close(), jan.close(), obcy.close()]);
 });
+
+test('prices of flats nearby answer only people who save, with no single sale and nothing kept', async ({
+  browser,
+}) => {
+  const [owner, viewer, stranger] = await Promise.all([1, 2, 3].map(() => browser.newPage()));
+  await Promise.all([owner, viewer, stranger].map((p) => signUp(p)));
+  const { householdId } = await (await owner.request.get('/api/auth/me')).json();
+  await joinHousehold(viewer, householdId, 'viewer');
+  const question = { lat: 52.2297, lon: 21.0122, area: 55, consent: true };
+
+  expect((await viewer.request.post('/api/things/nearby-sales', { data: question })).status()).toBe(403);
+  const mine = await (await owner.request.post('/api/things/nearby-sales', { data: question })).json();
+  expect(Object.keys(mine).toSorted()).toEqual(['answeredOn', 'count', 'hint', 'km']);
+  expect(Object.keys(mine.hint).toSorted()).toEqual([
+    'count',
+    'high',
+    'indexQuarter',
+    'low',
+    'median',
+    'newest',
+  ]);
+  const theirs = await (await stranger.request.post('/api/things/nearby-sales', { data: question })).json();
+  expect(theirs).toEqual(mine);
+  expect((await (await owner.request.get('/api/things')).json()).things).toEqual([]);
+  await Promise.all([owner, viewer, stranger].map((p) => p.close()));
+});

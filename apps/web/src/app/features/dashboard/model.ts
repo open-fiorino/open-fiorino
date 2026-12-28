@@ -443,7 +443,7 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
       note: tr('dashboard.setBalanceText'),
       icon: 'bank',
       action: tr('common.accounts'),
-      link: '/transactions/accounts',
+      link: '/accounts',
     });
   if (t.noPrices.length)
     list.push({
@@ -507,7 +507,7 @@ export function changes(d: Dashboard, on: (f: FeatureId) => boolean): Change[] {
               ? tr('dashboard.skipped', { count: a.skipped })
               : tr('dashboard.balanceToday'),
           amount: a.balance,
-          link: '/transactions/accounts',
+          link: '/accounts',
         },
         a,
       ),

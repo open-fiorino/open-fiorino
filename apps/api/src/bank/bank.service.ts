@@ -164,7 +164,8 @@ const TOTALS = `coalesce(sum(-${PLN}) FILTER (WHERE ${COUNTED} AND t.amount < 0)
   count(*) AS count, count(*) FILTER (WHERE t.transfer) AS transfers,
   count(*) FILTER (WHERE a.currency <> 'PLN') AS "foreign",
   count(*) FILTER (WHERE ${COUNTED} AND ${PLN} IS NULL) AS "noRate",
-  count(*) FILTER (WHERE NOT t.transfer AND ${maybeDuplicate('t.id', 'viewer.id')}) AS duplicates`;
+  count(*) FILTER (WHERE NOT t.transfer AND ${maybeDuplicate('t.id', 'viewer.id')}) AS duplicates,
+  coalesce(sum(t.amount) FILTER (WHERE NOT ${maybeDuplicate('t.id', 'viewer.id')}), 0) AS net`;
 
 const PREVIEW_ROWS = 100;
 const PROPOSALS = 20;
@@ -217,7 +218,7 @@ export interface BankAccountView {
   expenses: number | null;
   /** Own transfers of this month, in the currency of the account. */
   transfers: number | null;
-  level: Level;
+  level: Exclude<Level, 'hidden'>;
   canChange: boolean;
   /** Files may go to it: own, shared, or the administrator's to change. */
   canUpload: boolean;
@@ -291,6 +292,7 @@ export class BankService {
       foreign: number;
       noRate: number;
       duplicates: number;
+      net: number;
     }>(TRANSACTIONS, m, query, TOTALS);
   }
 
@@ -339,8 +341,9 @@ export class BankService {
        WHERE a.id = ANY($1::bigint[]) ORDER BY a.cash, a.name, a.id`,
       [ids, scope.member.id, ids.filter((id) => scope.allows('bank', id, 'full')), month.from, month.to],
     );
-    return rows.map((a) => {
+    return rows.flatMap((a) => {
       const level = scope.level('bank', a.id);
+      if (level === 'hidden') return [];
       const whole = level === 'full';
       return {
         ...a,

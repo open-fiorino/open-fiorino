@@ -24,6 +24,7 @@ const FOUND: Found = {
   instruments: [{ id: 2, symbol: 'AAA.PL', name: 'Akcje A' }],
   envelopes: [{ id: 3, name: 'Kino i wyjścia' }],
   loans: [{ id: 4, name: 'Kredyt na kino' }],
+  accounts: [{ id: 5, name: 'Konto na kino' }],
 };
 
 const ALL = { on: () => true };
@@ -50,7 +51,7 @@ describe('screens', () => {
 describe('groups', () => {
   it('keeps the order', () => {
     const g = groups('kino', ITEMS, FOUND, ALL);
-    expect(g.map((x) => x.id)).toEqual(['transactions', 'instruments', 'envelopes', 'loans']);
+    expect(g.map((x) => x.id)).toEqual(['transactions', 'instruments', 'envelopes', 'loans', 'accounts']);
   });
 
   it('opens a window of a screen by its address', () => {
@@ -74,6 +75,7 @@ describe('groups', () => {
     expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/investments/assets/2', undefined]);
     expect(hits.map((h) => [h.path, h.query])).toContainEqual(['/envelopes', { envelope: '3' }]);
     expect(hits.map((h) => h.path)).toContain('/loans/4');
+    expect(hits.map((h) => h.path)).toContain('/accounts/5');
   });
 
   it('leaves out the groups of a pillar that is off', () => {

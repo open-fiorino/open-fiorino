@@ -31,10 +31,6 @@ export const BUDGET_VIEWS = [
   { path: '/budget', label: tr('common.month') },
   { path: '/budget/spending', label: tr('common.spending') },
 ];
-export const TRANSACTION_VIEWS = [
-  { path: '/transactions', label: tr('common.list') },
-  { path: '/transactions/accounts', label: tr('common.accounts') },
-];
 export const LOAN_VIEWS = [
   { path: '/loans', label: tr('common.loans') },
   { path: '/loans/plan', label: tr('shell.payoffPlan') },
@@ -90,6 +86,7 @@ export const NAV: NavGroup[] = [
     pillar: 'saving',
     feature: 'saving',
     items: [
+      { path: '/accounts', label: tr('common.accounts'), icon: 'bank', feature: 'saving' },
       {
         path: '/budget',
         label: tr('common.budget'),
@@ -111,7 +108,6 @@ export const NAV: NavGroup[] = [
         label: tr('common.transactions'),
         icon: 'transactions',
         feature: 'saving',
-        views: TRANSACTION_VIEWS,
       },
       {
         path: '/bills',

@@ -23,7 +23,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../core/i18n';
 
 /**
- * The app-wide search (Ctrl+K or ⌘K): screens, transactions, instruments, envelopes and loans the person
+ * The app-wide search (Ctrl+K or ⌘K): screens, transactions, instruments, envelopes, loans and accounts the person
  * may see. Arrows walk the results, Enter opens one.
  */
 @Component({

@@ -284,7 +284,7 @@ export function newsRow(n: News | null | undefined): NewsRow | null {
 
 /** The screen each rule is about, where its sign stands, and the word of its button. */
 export const RULE_PLACES: Record<RuleId, { link: string; query?: Record<string, string>; action: string }> = {
-  safetyCushion: { link: '/transactions/accounts', action: tr('badges.goAccounts') },
+  safetyCushion: { link: '/accounts', action: tr('badges.goAccounts') },
   regularity: { link: '/investments', action: tr('badges.goInvestments') },
   futureAccount: { link: '/investments/accounts', action: tr('badges.goLimits') },
   spreadRisk: { link: '/investments/assets', query: { view: 'mix' }, action: tr('badges.goMix') },

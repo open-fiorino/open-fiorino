@@ -75,10 +75,16 @@ export const routes: Routes = [
           { path: 'flow', pathMatch: 'full', redirectTo: '' },
         ],
       },
+      { path: 'transactions/accounts', pathMatch: 'full', redirectTo: 'accounts' },
       {
-        path: 'transactions/accounts',
+        path: 'accounts',
         title: tr('app.bankAccounts'),
-        loadComponent: () => import('./features/transactions/accounts.page').then((m) => m.BankAccountsPage),
+        loadComponent: () => import('./features/accounts/accounts.page').then((m) => m.AccountsPage),
+      },
+      {
+        path: 'accounts/:id',
+        title: tr('common.account'),
+        loadComponent: () => import('./features/accounts/account.page').then((m) => m.AccountPage),
       },
       {
         path: 'transactions/rules',

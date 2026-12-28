@@ -9,9 +9,17 @@ export interface BankAccount {
   currency: string;
   cash: boolean;
   balance: number | null;
+  /** The balance in zloty at today's rate. */
+  pln: number | null;
   balanceDate: string | null;
   balanceSource: 'file' | 'manual' | null;
   count: number | null;
+  /** This month in zloty, without own transfers; null when only the balance is seen. */
+  income: number | null;
+  expenses: number | null;
+  /** Own transfers of this month, in the currency of the account. */
+  transfers: number | null;
+  level: 'full' | 'balance';
   business: boolean;
   /** An administrator changes accounts they see in full. */
   canChange: boolean;
@@ -70,6 +78,8 @@ export interface Transaction {
   canChange: boolean;
   /** The member may hide it from others: an expense on their own or a shared account. */
   canHide: boolean;
+  /** The balance of its account right after it, in a list of one account in the order of days; else null. */
+  after: number | null;
 }
 
 export interface Privacy {
@@ -125,6 +135,8 @@ export interface Totals {
   noRate: number;
   /** Possible duplicates not decided yet, left out of the sums. */
   duplicates: number;
+  /** All amounts with own transfers, in the currency of the one account listed. */
+  net: number;
 }
 
 export const KINDS = [

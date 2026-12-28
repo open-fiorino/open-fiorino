@@ -59,7 +59,7 @@ import { tr } from '../../core/i18n';
         @if (b.skipped) {
           <p class="meta">
             {{ 'bills.accountsWithoutBalance' | transloco: { skipped: accounts(b.skipped) } }}
-            <a routerLink="/transactions/accounts">{{ 'bills.accounts' | transloco }}</a>.
+            <a routerLink="/accounts">{{ 'bills.accounts' | transloco }}</a>.
           </p>
         }
         <ui-details [label]="'common.howWeCount' | transloco">
@@ -71,7 +71,7 @@ import { tr } from '../../core/i18n';
     } @else {
       <p class="unknown">
         {{ 'bills.balanceUnknown' | transloco }}
-        <a routerLink="/transactions/accounts">{{ 'bills.setBalance' | transloco }}</a>
+        <a routerLink="/accounts">{{ 'bills.setBalance' | transloco }}</a>
       </p>
     }
   `,

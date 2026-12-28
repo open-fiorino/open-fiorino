@@ -23,7 +23,9 @@ type Saved = NonNullable<FileOutcome['saved']>;
 const linkOf = (s: Saved): { path: string; query: Params } =>
   s.kind === 'loan'
     ? { path: `/loans/${s.accountId}`, query: { view: 'schedule' } }
-    : { path: s.kind === 'bank' ? '/transactions' : '/investments', query: { account: s.accountId } };
+    : s.kind === 'bank'
+      ? { path: `/accounts/${s.accountId}`, query: {} }
+      : { path: '/investments', query: { account: s.accountId } };
 
 /** The whole screen after an import: what was added, then another file or the account it went to. */
 @Component({

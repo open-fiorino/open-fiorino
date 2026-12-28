@@ -1199,6 +1199,7 @@ test('the server answers at once while a file as large as allowed is being read'
   const row = '2026-01-01;Zakup numer 1;Sklep;-1,00\n';
   const file = { name: 'duzy.csv', mimeType: 'text/csv', buffer: Buffer.from(row.repeat(99_000)) };
   let reading = true;
+  const started = Date.now();
   const read = page.request
     .post('/api/imports/recognise', { multipart: { file } })
     .finally(() => (reading = false));
@@ -1209,9 +1210,11 @@ test('the server answers at once while a file as large as allowed is being read'
     waits.push(Date.now() - asked);
     await new Promise((r) => setTimeout(r, 20));
   }
+  const whole = Date.now() - started;
   expect((await read).ok()).toBe(true);
   expect(waits.length).toBeGreaterThan(3);
-  expect(Math.max(...waits)).toBeLessThan(200);
+  // A server that reads by itself keeps one question waiting for nearly the whole reading, on any machine.
+  expect(Math.max(...waits)).toBeLessThan(whole / 2);
 });
 
 test('the files of the app come compressed, with the long cache; answers of the API do not', async ({

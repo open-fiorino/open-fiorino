@@ -1,4 +1,5 @@
-# Updates once a week, small ones together. A new major version of a library comes alone.
+# Updates once a week, small ones together. A new major version of a library comes alone. Raised only by hand: Node,
+# PostgreSQL (a new one does not open the old data) and TypeScript (Angular says which).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -8,14 +9,21 @@ updates:
     groups:
       libraries:
         update-types: [minor, patch]
+    ignore:
+      - { dependency-name: typescript, update-types: ['version-update:semver-major'] }
+      - { dependency-name: '@types/node', update-types: ['version-update:semver-major'] }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
     commit-message: { prefix: chore }
+    ignore:
+      - { dependency-name: node, update-types: ['version-update:semver-major'] }
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly }
     commit-message: { prefix: chore }
+    ignore:
+      - { dependency-name: postgres, update-types: ['version-update:semver-major'] }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

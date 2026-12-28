@@ -46,7 +46,8 @@ test('every step of the first run can be skipped', async ({ page }) => {
   await page.getByRole('button', { name: /Kredyty/ }).click();
   await page.getByRole('button', { name: 'Dalej' }).click();
   await expect(page).toHaveURL(/\/loans\/new$/);
-  await expect(page.getByText('Dom nad rzeką').first()).toBeVisible();
+  await page.goto('/household');
+  await expect(page.getByRole('main').getByText('Dom nad rzeką').first()).toBeVisible();
 });
 
 test('settings change the name and the household', async ({ page }) => {

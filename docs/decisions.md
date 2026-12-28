@@ -101,6 +101,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | An empty list of senders refuses everything; a domain covers its subdomains | `mail/engine.ts` |
 | The app copies its database every day (14 kept) and before migrations change a database with data (3 kept), in a volume of its own and unencrypted, like the database beside it. A failed copy before migrations stops the start; a failed daily one is tried again an hour later | `backups/copies.ts`, `backups/update.ts` |
 | A daily copy is due when the newest daily one is a day old, so a server switched off at night makes it at the start; copies before updates do not count | `backups/copies.ts` (`due`) |
+| The running app holds a shared advisory lock in the database on a connection of its own and takes it again after the connection drops; a restore takes it alone or refuses, beside the look at open connections, which also stops an app from before the lock. A lock in the database works between containers and goes away after a crash, unlike a file | `db/running.ts`, `cli/backup.ts` (`lockOut`) |
 | A mailbox is checked only when its owner's role may import and they have access | `mail/mail.service.ts` |
 | Trades from a PDF give way to the same trades from a broker file | `imports.service.ts` |
 | A reminder is always put off to tomorrow, without a choice of the day | `reminders/reminders.service.ts` |

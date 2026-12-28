@@ -88,7 +88,9 @@ The copy gets its name only when it is complete, and old ones go only after that
 - Restoring is all or nothing. A wrong, cut or empty file, or a copy from a newer app, changes nothing. An older copy is brought up to date when the app starts. Restore only copies you made: a copy is a program for the database.
 - Afterwards everyone signs in again, and one-time links end, as old ones would come back to life. MCP tokens of the copy work again, also those revoked since; look at them in Ask OpenFiorino.
 - An app older than its database does not start and says so. Update it, or restore a copy made before the update.
-- Without `--yes` the command only says how many accounts and homes would be replaced. It refuses while anything is connected to the database.
+- Without `--yes` the command only says how many accounts and homes would be replaced.
+- A restore refuses, changes nothing and ends with code 1 while the app runs, however long it has been idle, while another restore runs, or while anything else is connected to the database. The running app holds a lock in the database for that, and takes it again after the database restarts; a stopped or crashed app holds nothing, so a restore works at once.
+- An app started during a restore waits 10 seconds, then does not start and says so. Start it again when the restore has ended.
 - An older copy made as text by `pg_dump` (`backup.sql`) goes into an empty database: `docker compose exec -T db psql -U openfiorino openfiorino < backup.sql`.
 
 ## Moving from Bilans

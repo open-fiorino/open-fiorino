@@ -164,9 +164,9 @@ export class ThingsService {
     await this.db.query('DELETE FROM things WHERE id = $1', [id]);
   }
 
-  /** Today's value of the homes joined to each loan that the person sees. */
+  /** Today's value of the homes joined to each loan, only of homes seen in full: less would tell which loan a home is on. */
   async homesOf(scope: Scope, day = today()): Promise<Map<number, number>> {
-    const ids = scope.ids('thing', 'balance');
+    const ids = scope.ids('thing', 'full');
     const [things, index] = await Promise.all([this.counted(ids), this.index()]);
     const out = new Map<number, number>();
     for (const t of things) {

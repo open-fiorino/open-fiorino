@@ -75,11 +75,19 @@ test('an account comes with its history and categories, hidden until its owner s
   await share('bank', common);
   const before = await txs(ola);
   expect(before.length).toBe(3);
+  const car = await call<{ id: number }>(ola.r, 'POST', '/api/things', {
+    kind: 'car',
+    name: 'Auto Przykład',
+    boughtOn: '2024-03-01',
+    price: 43_210,
+    owner: ola.id,
+    values: [],
+  });
 
   const token = await invite(jan, ola.email);
   expect(await call(ola.r, 'GET', `/api/household/moving/${token}`)).toEqual({
     role: 'owner',
-    goes: { accounts: 2, loans: 0, businesses: 0 },
+    goes: { accounts: 2, loans: 0, things: 1, businesses: 0 },
     alone: true,
     stays: { envelopes: 0, jars: 0, bills: 0, rules: 1 },
   });
@@ -99,6 +107,8 @@ test('an account comes with its history and categories, hidden until its owner s
   expect(await categories(ola)).toContain('Terapia');
   expect(await txs(jan)).toEqual([]);
   expect(await categories(jan)).not.toContain('Terapia');
+  expect((await call<{ things: unknown[] }>(jan.r, 'GET', '/api/things')).things).toEqual([]);
+  expect(JSON.stringify(await call(jan.r, 'GET', '/api/reports/2026'))).not.toMatch(/43210|Auto Przykład/);
   expect((await jan.r.patch(`/api/bank/transactions/${visit.id}`, { data: { note: 'x' } })).status()).toBe(
     404,
   );
@@ -113,6 +123,15 @@ test('an account comes with its history and categories, hidden until its owner s
   expect(shown.status()).toBe(204);
   expect((await txs(jan)).map(([, c]) => c)).toContain('Terapia');
   expect(await categories(jan)).toContain('Terapia');
+  await call(ola.r, 'PUT', '/api/household/visibility', {
+    kind: 'thing',
+    id: car.id,
+    userId: jan.id,
+    level: 'full',
+  });
+  expect((await call<{ things: { name: string }[] }>(jan.r, 'GET', '/api/things')).things).toEqual([
+    expect.objectContaining({ name: 'Auto Przykład' }),
+  ]);
   // What she adds later is hidden too, until she changes the default.
   expect((await call<{ defaultLevel: string }>(ola.r, 'GET', '/api/household')).defaultLevel).toBe('hidden');
 });

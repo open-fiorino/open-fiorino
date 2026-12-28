@@ -49,6 +49,7 @@
   "auth.moving.jars": "skarbonki: {{n}}",
   "auth.moving.loans": "kredyty: {{n}}",
   "auth.moving.rules": "własne reguły kategorii: {{n}}",
+  "auth.moving.things": "dom i rzeczy: {{n}}",
   "auth.newAccount": "Nowe konto",
   "auth.newPassword": "Nowe hasło",
   "auth.otherAccount": "Użyj innego konta",

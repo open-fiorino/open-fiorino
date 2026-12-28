@@ -49,6 +49,7 @@
   "auth.moving.jars": "jars: {{n}}",
   "auth.moving.loans": "loans: {{n}}",
   "auth.moving.rules": "your category rules: {{n}}",
+  "auth.moving.things": "home and things: {{n}}",
   "auth.newAccount": "New account",
   "auth.newPassword": "New password",
   "auth.otherAccount": "Use another account",

@@ -13,7 +13,7 @@ import { type MemberRow, onLeave } from './engine.js';
 export interface Moving {
   role: Role;
   /** How many of each go with the person, hidden from the people of the new home. */
-  goes: { accounts: number; loans: number; businesses: number };
+  goes: { accounts: number; loans: number; things: number; businesses: number };
   /** The person lives alone, so the old home goes away with what is only of the home. */
   alone: boolean;
   /** How many of what belongs to the old home, and not to the person, there is. */
@@ -41,6 +41,7 @@ export class MovingService {
       `SELECT (SELECT count(*) FROM bank_accounts WHERE household_id = $2 AND ${mine})
             + (SELECT count(*) FROM broker_accounts WHERE household_id = $2 AND ${mine}) AS accounts,
               (SELECT count(*) FROM loans WHERE household_id = $2 AND ${mine}) AS loans,
+              (SELECT count(*) FROM things WHERE household_id = $2 AND ${mine}) AS things,
               (SELECT count(*) FROM businesses WHERE household_id = $2 AND user_id = $1) AS businesses,
               (SELECT count(*) FROM envelopes WHERE household_id = $2) AS envelopes,
               (SELECT count(*) FROM jars WHERE household_id = $2) AS jars,
@@ -48,8 +49,8 @@ export class MovingService {
               (SELECT count(*) FROM category_rules WHERE household_id = $2 AND cardinality(tx_ids) > 0) AS rules`,
       [user.id, user.householdId, alone],
     );
-    const { accounts, loans, businesses, ...stays } = n;
-    return { role: invite.role, goes: { accounts, loans, businesses }, alone, stays };
+    const { accounts, loans, things, businesses, ...stays } = n;
+    return { role: invite.role, goes: { accounts, loans, things, businesses }, alone, stays };
   }
 
   async refuse(user: User, token: string): Promise<void> {
@@ -237,18 +238,19 @@ export class MovingService {
     ]);
     await q.query(
       `DELETE FROM account_access WHERE bank_account_id = ANY($1::bigint[]) OR broker_account_id = ANY($2::bigint[])
-         OR loan_id = ANY($3::bigint[])`,
-      [bank, broker, loans],
+         OR loan_id = ANY($3::bigint[]) OR thing_id = ANY($4::bigint[])`,
+      [bank, broker, loans, things],
     );
     await q.query('SELECT give_default_levels(id) FROM users WHERE household_id = $1 AND id = $2', [to, me]);
     await q.query(
-      `INSERT INTO account_access (user_id, bank_account_id, broker_account_id, loan_id, level)
-       SELECT u.id, x.bank, x.broker, x.loan, 'hidden' FROM users u CROSS JOIN (
-         SELECT id AS bank, NULL::bigint AS broker, NULL::bigint AS loan FROM unnest($3::bigint[]) AS id
-         UNION ALL SELECT NULL, id, NULL FROM unnest($4::bigint[]) AS id
-         UNION ALL SELECT NULL, NULL, id FROM unnest($5::bigint[]) AS id) x
+      `INSERT INTO account_access (user_id, bank_account_id, broker_account_id, loan_id, thing_id, level)
+       SELECT u.id, x.bank, x.broker, x.loan, x.thing, 'hidden' FROM users u CROSS JOIN (
+         SELECT id AS bank, NULL::bigint AS broker, NULL::bigint AS loan, NULL::bigint AS thing FROM unnest($3::bigint[]) AS id
+         UNION ALL SELECT NULL, id, NULL, NULL FROM unnest($4::bigint[]) AS id
+         UNION ALL SELECT NULL, NULL, id, NULL FROM unnest($5::bigint[]) AS id
+         UNION ALL SELECT NULL, NULL, NULL, id FROM unnest($6::bigint[]) AS id) x
        WHERE u.household_id = $1 AND u.id <> $2 AND u.role <> 'child'`,
-      [to, me, bank, broker, loans],
+      [to, me, bank, broker, loans, things],
     );
     await q.query('UPDATE households SET badges_at = NULL WHERE id = ANY($1::bigint[])', [[from, to]]);
   }

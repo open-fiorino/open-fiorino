@@ -5,7 +5,7 @@ A home, a car or another thing of value counts in net wealth in Reports from the
 ## What a thing has
 
 - A kind (home, car, other), a name, the day and price of purchase, whose it is (a person of the household or shared), an optional loan it was bought with, further values with their days, and the day of sale.
-- Who sees it works as with an account: levels `full`, `balance` (name and today's value only) and `hidden`, set on the Household screen; a new own thing gets the owner's default level. Sums in Reports take only things seen in full, as they take loans.
+- Who sees it works as with an account: levels `full`, `balance` (name and today's value only) and `hidden`, set on the Household screen; a new own thing gets the owner's default level. Sums in Reports take only things seen in full, as they take loans, and so does the value of a home shown on its loan. A person who moves to another household takes their things along, hidden there until they show them.
 
 ## What it is worth on a day
 

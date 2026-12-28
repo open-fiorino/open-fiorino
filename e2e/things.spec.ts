@@ -70,9 +70,7 @@ test('who may not see the home learns nothing about it from sums', async ({ brow
       );
     }
     expect(seen.report.estimate).toBeNull();
-    expect(seen.loan.homeValue).toBe(
-      level === 'hidden' ? null : (await json(ola, `loans/${loan.id}`)).loan.homeValue,
-    );
+    expect(seen.loan.homeValue).toBeNull();
     expect(seen.export).toEqual([]);
     const said = JSON.stringify({ ...seen, loan: null });
     expect(said).not.toMatch(/456789|523456/);

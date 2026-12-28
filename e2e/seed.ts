@@ -28,6 +28,7 @@ export const VIEWS = [
   '/loans/new',
   '/things',
   '/things/new',
+  '/accounts/deposits/new',
   '/import',
   '/import?source=connect',
   '/settings',
@@ -65,10 +66,15 @@ const DETAILS = [
   '/investments/assets/{asset}?operation={bought}',
   '/things/{thing}/edit',
   '/accounts/{account}',
+  '/accounts/deposits/{deposit}',
+  '/accounts/deposits/{deposit}/edit',
 ];
 export const SCREENS = [...VIEWS, ...DETAILS];
 
-export type Ids = Record<'loan' | 'person' | 'typed' | 'asset' | 'bought' | 'thing' | 'account', number>;
+export type Ids = Record<
+  'loan' | 'person' | 'typed' | 'asset' | 'bought' | 'thing' | 'account' | 'deposit',
+  number
+>;
 export const viewAt = (view: string, ids: Ids) =>
   view.replace(/\{(\w+)\}/g, (_, name: keyof Ids) => String(ids[name]));
 
@@ -193,6 +199,19 @@ export async function seedIds(page: Page): Promise<Ids> {
       values: [{ date: '2025-04-12', value: 98_765.43 }],
     },
   });
+  const deposit = await (
+    await page.request.post('/api/deposits', {
+      data: {
+        bank: LONG.slice(0, 60),
+        owner: me.id,
+        amount: 1_234_567.89,
+        rate: 5.35,
+        startOn: `${Number(month.slice(0, 4)) - 1}${month.slice(4)}-15`,
+        months: 24,
+        capitalization: 'quarterly',
+      },
+    })
+  ).json();
   const { installment } = await (await page.request.get(`/api/loans/${(await loan.json()).id}`)).json();
   await page.request.post('/api/bank/transactions', {
     data: {
@@ -275,5 +294,6 @@ export async function seedIds(page: Page): Promise<Ids> {
     bought: bought.id,
     thing: home.id,
     account: firm.id,
+    deposit: deposit.id,
   };
 }

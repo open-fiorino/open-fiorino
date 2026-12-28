@@ -46,6 +46,7 @@ const OWN: Record<Table, string> = {
   reminders: 'user_id = $1',
   sessions: 'user_id = $1',
   things: 'household_id = $2',
+  deposits: 'household_id = $2',
   users: 'id = $1',
 };
 
@@ -153,6 +154,15 @@ export async function fillHome(page: Page, mark = 'Przykład', amount = 1000) {
     owner: me.id,
     loanId: loan.id,
     values: [{ date: '2024-06-01', value: amount }],
+  });
+  await call(r, 'POST', '/api/deposits', {
+    bank: `${mark} bank lokaty`,
+    amount,
+    rate: 5,
+    startOn: '2024-01-15',
+    months: 12,
+    capitalization: 'end',
+    owner: me.id,
   });
   // The category of that name becomes the envelope.
   const envelope = await call<{ id: number }>(r, 'POST', '/api/envelopes', {

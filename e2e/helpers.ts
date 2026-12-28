@@ -126,7 +126,7 @@ export const uploadBank = (
 
 export type Role = 'owner' | 'importer' | 'viewer' | 'child';
 export type Level = 'full' | 'balance' | 'hidden';
-export type Kind = 'bank' | 'broker' | 'loan' | 'thing';
+export type Kind = 'bank' | 'broker' | 'loan' | 'thing' | 'deposit';
 
 /** Until invitations exist: moves a signed-up person into another household with a role. */
 export async function joinHousehold(page: Page, householdId: number, role: Role): Promise<number> {
@@ -140,12 +140,14 @@ const ACCESS_COLUMN: Record<Kind, string> = {
   broker: 'broker_account_id',
   loan: 'loan_id',
   thing: 'thing_id',
+  deposit: 'deposit_id',
 };
 const ACCESS_TABLE: Record<Kind, string> = {
   bank: 'bank_accounts',
   broker: 'broker_accounts',
   loan: 'loans',
   thing: 'things',
+  deposit: 'deposits',
 };
 
 /** What one person sees of an account, until the household screen sets it. */

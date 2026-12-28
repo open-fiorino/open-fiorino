@@ -33,6 +33,7 @@ export interface SearchResult {
   instruments: { id: number; symbol: string; name: string }[];
   envelopes: { id: number; name: string }[];
   loans: { id: number; name: string }[];
+  accounts: { id: number; name: string }[];
 }
 
 /** `%word%` for ILIKE, with the wildcards inside the word taken literally. */
@@ -60,7 +61,7 @@ export class SearchService {
     const scope = await this.access.scope(m);
     const words = q.split(/\s+/).filter(Boolean).map(like);
     const n = words.length;
-    const [transactions, instruments, envelopes, loans] = await Promise.all([
+    const [transactions, instruments, envelopes, loans, accounts] = await Promise.all([
       this.lists.page<SearchResult['transactions'][number]>(FOUND_TRANSACTIONS, scope, {
         page: 1,
         pageSize: LIMIT,
@@ -88,7 +89,13 @@ export class SearchService {
          ORDER BY l.name, l.id LIMIT ${LIMIT}`,
         [scope.ids('loan', 'balance'), ...words],
       ),
+      this.db.query<SearchResult['accounts'][number]>(
+        `SELECT a.id, a.name FROM bank_accounts a
+         WHERE a.id = ANY($1::bigint[]) AND ${everyWord(['a.name', 'a.bank'], n, 2)}
+         ORDER BY a.name, a.id LIMIT ${LIMIT}`,
+        [scope.ids('bank', 'balance'), ...words],
+      ),
     ]);
-    return { transactions: transactions.items, instruments, envelopes, loans };
+    return { transactions: transactions.items, instruments, envelopes, loans, accounts };
   }
 }

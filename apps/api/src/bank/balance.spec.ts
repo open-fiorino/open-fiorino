@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Queryable } from '../db/db.service.js';
-import { type BalanceEvent, replayBalance, restoreBalance } from './balance.js';
+import {
+  balanceOn,
+  balancesAfter,
+  type BalanceEvent,
+  dailyBalances,
+  replayBalance,
+  restoreBalance,
+} from './balance.js';
 
 const file = (amount: number, date: string): BalanceEvent => ({ amount, date, source: 'file' });
 const typed = (amount: number, date: string): BalanceEvent => ({ amount, date, source: 'manual' });
@@ -71,5 +78,51 @@ describe('restoreBalance', () => {
     const { q, calls } = fake(true, []);
     await restoreBalance(q, 7, 3);
     expect(calls[2].params).toEqual([7, null, null, null]);
+  });
+});
+
+describe('balanceOn', () => {
+  const moves = [
+    { id: 1, date: '2026-12-01', amount: 1000 },
+    { id: 2, date: '2026-12-05', amount: -200.1 },
+    { id: 3, date: '2026-12-05', amount: -0.2 },
+    { id: 4, date: '2026-12-10', amount: 50 },
+  ];
+  const known = { amount: 2000, date: '2026-12-05' };
+
+  it('is unknown without a known balance', () => {
+    expect(balanceOn(null, moves, '2026-12-05')).toBeNull();
+    expect(balancesAfter(null, moves).size).toBe(0);
+    expect(dailyBalances(null, moves, '2026-12-01', '2026-12-10')).toEqual([]);
+  });
+
+  it('is the known one on its own day', () => {
+    expect(balanceOn(known, moves, '2026-12-05')).toBe(2000);
+  });
+
+  it('adds what came after the known day', () => {
+    expect(balanceOn(known, moves, '2026-12-09')).toBe(2000);
+    expect(balanceOn(known, moves, '2026-12-10')).toBe(2050);
+  });
+
+  it('takes away what came after the day before the known one', () => {
+    expect(balanceOn(known, moves, '2026-12-04')).toBe(2200.3);
+    expect(balanceOn(known, moves, '2026-11-30')).toBe(1200.3);
+  });
+
+  it('gives the balance after each of several moves of one day, in the order of ids', () => {
+    const after = balancesAfter(known, [...moves].reverse());
+    expect([...after.entries()]).toEqual([
+      [1, 2200.3],
+      [2, 2000.2],
+      [3, 2000],
+      [4, 2050],
+    ]);
+  });
+
+  it('gives the end of every day of a range', () => {
+    expect(dailyBalances(known, moves, '2026-11-30', '2026-12-02')).toEqual([1200.3, 2200.3, 2200.3]);
+    expect(dailyBalances(known, moves, '2026-12-09', '2026-12-10')).toEqual([2000, 2050]);
+    expect(dailyBalances(known, moves, '2026-12-10', '2026-12-09')).toEqual([]);
   });
 });

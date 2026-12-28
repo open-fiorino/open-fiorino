@@ -8,7 +8,9 @@ import {
 } from '@nestjs/common';
 import {
   Access,
+  countedTx,
   hiddenFrom,
+  inPln,
   Imports,
   ruleHidden,
   seesCategory,
@@ -23,6 +25,9 @@ import {
   Writes,
 } from '../common/access.js';
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
+import { addDays, monthRange, thisMonth, today } from '../common/dates.js';
+import { round2 } from '../common/money.js';
+import { balancesAfter, dailyBalances, type Known, type Move } from './balance.js';
 import { accountRemoval, removeKept, restoreKept } from '../common/removal.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
@@ -203,8 +208,15 @@ export interface BankAccountView {
   balance: number | null;
   /** Today's PLN per one unit of the account currency; null while the NBP rate is not stored. */
   rate: number | null;
+  /** The balance in zloty at today's rate; null without a balance or a rate. */
+  pln: number | null;
   /** Null when only the balance may be seen. */
   count: number | null;
+  /** This month in zloty, without own transfers; null when only the balance may be seen. */
+  income: number | null;
+  expenses: number | null;
+  /** Own transfers of this month, in the currency of the account. */
+  transfers: number | null;
   level: Level;
   canChange: boolean;
   /** Files may go to it: own, shared, or the administrator's to change. */
@@ -257,10 +269,12 @@ export class BankService {
   async transactions(m: Member | Scope, query: ListQuery) {
     const scope = await this.scopeOf(m);
     const page = await this.lists.page<TransactionRow>(TRANSACTIONS, scope, query);
+    const after = await this.balancesAfter(scope, query);
     return {
       ...page,
       items: page.items.map((t) => ({
         ...t,
+        after: after?.get(t.id) ?? null,
         pattern: suggestPattern(t.description, t.counterparty),
         canChange: !t.personal && scope.allows('bank', t.accountId, 'write'),
         canHide: !t.personal && t.amount < 0 && scope.allows('bank', t.accountId, 'upload'),
@@ -294,31 +308,108 @@ export class BankService {
     );
   }
 
-  /** Accounts seen at least by their balance; the number of transactions only with the whole account. */
-  async accounts(m: Member | Scope): Promise<BankAccountView[]> {
+  /**
+   * Accounts seen at least by their balance, with the balance in zloty at today's rate. The number of transactions,
+   * and income and spending of this month in zloty, only with the whole account.
+   */
+  async accounts(m: Member | Scope, only?: number): Promise<BankAccountView[]> {
     const scope = await this.scopeOf(m);
-    const rows = await this.db.query<Omit<BankAccountView, 'level' | 'canChange' | 'canUpload' | 'business'>>(
+    const ids = only === undefined ? scope.ids('bank', 'balance') : [only];
+    const month = monthRange(thisMonth());
+    const rows = await this.db.query<
+      Omit<BankAccountView, 'level' | 'canChange' | 'canUpload' | 'business' | 'pln'>
+    >(
       `SELECT a.id, a.name, a.bank, a.number, a.currency, a.cash,
               a.balance_date AS "balanceDate", a.balance_source AS "balanceSource",
               CASE WHEN a.balance IS NULL THEN NULL ELSE a.balance + coalesce(
                 (SELECT sum(t.amount) FROM bank_tx t WHERE t.account_id = a.id AND t.date > a.balance_date), 0)
               END AS balance,
               (SELECT count(*) FROM ${seenTx('$2')} t WHERE t.account_id = a.id) AS count,
-              fx_rate(a.currency, current_date) AS rate
-       FROM bank_accounts a WHERE a.id = ANY($1::bigint[]) ORDER BY a.cash, a.name, a.id`,
-      [scope.ids('bank', 'balance'), scope.member.id],
+              fx_rate(a.currency, current_date) AS rate,
+              m.income, m.expenses, m.transfers
+       FROM bank_accounts a LEFT JOIN (
+         SELECT t.account_id,
+                coalesce(sum(${inPln('t', '$2')}) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
+                coalesce(sum(-${inPln('t', '$2')}) FILTER (WHERE NOT t.transfer AND t.amount < 0), 0) AS expenses,
+                coalesce(sum(t.amount) FILTER (WHERE t.transfer), 0) AS transfers
+         FROM ${countedTx('$2')} t
+         WHERE t.account_id = ANY($3::bigint[]) AND t.date BETWEEN $4::date AND $5::date
+         GROUP BY t.account_id
+       ) m ON m.account_id = a.id
+       WHERE a.id = ANY($1::bigint[]) ORDER BY a.cash, a.name, a.id`,
+      [ids, scope.member.id, ids.filter((id) => scope.allows('bank', id, 'full')), month.from, month.to],
     );
     return rows.map((a) => {
       const level = scope.level('bank', a.id);
+      const whole = level === 'full';
       return {
         ...a,
-        count: level === 'full' ? a.count : null,
+        pln:
+          a.balance === null
+            ? null
+            : a.currency === 'PLN'
+              ? a.balance
+              : a.rate === null
+                ? null
+                : round2(a.balance * a.rate),
+        count: whole ? a.count : null,
+        income: whole ? (a.income ?? 0) : null,
+        expenses: whole ? (a.expenses ?? 0) : null,
+        transfers: whole ? (a.transfers ?? 0) : null,
         level,
         canChange: scope.allows('bank', a.id, 'write'),
         canUpload: scope.allows('bank', a.id, 'upload'),
         business: scope.isBusiness(a.id),
       };
     });
+  }
+
+  /**
+   * One account with its balance at the end of every day since its first transaction. The balance after each
+   * transaction comes from today's one, over the rows the person sees: purchases hidden from them stand as the one
+   * sum of their month on its first day, so no day gives away one of them. Only the balance without the whole account.
+   */
+  async account(
+    m: Member,
+    id: number,
+  ): Promise<BankAccountView & { chart: { dates: string[]; values: number[] } | null }> {
+    const scope = await this.access.scope(m);
+    scope.seen('bank', id);
+    const [a] = await this.accounts(scope, id);
+    if (!a) throw new NotFoundException(problem('common.noAccount'));
+    if (a.level !== 'full' || a.balance === null) return { ...a, chart: null };
+    const moves = await this.moves(scope, id);
+    const known = this.endOf(a.balance, moves);
+    const from = moves.length ? addDays(moves[0]!.date, -1) : known.date;
+    const to = known.date;
+    const values = dailyBalances(known, moves, from, to);
+    const dates = values.map((_, i) => addDays(from, i));
+    return { ...a, chart: { dates, values } };
+  }
+
+  /** The rows of one account as the person sees them, oldest first. */
+  private moves(scope: Scope, id: number): Promise<Move[]> {
+    return this.db.query<Move>(
+      `SELECT t.id, t.date, t.amount FROM ${seenTx('$2')} t WHERE t.account_id = $1 ORDER BY t.date, t.id`,
+      [id, scope.member.id],
+    );
+  }
+
+  /** "Saldo po" of a list of one account with a known balance, in the order of days; null otherwise. */
+  private async balancesAfter(scope: Scope, query: ListQuery): Promise<Map<number, number> | null> {
+    const id = query.filters['account'];
+    if (typeof id !== 'number' || !/^-?date$/.test(query.sort) || !scope.allows('bank', id, 'full'))
+      return null;
+    const [a] = await this.accounts(scope, id);
+    if (a?.balance == null) return null;
+    const moves = await this.moves(scope, id);
+    return balancesAfter(this.endOf(a.balance, moves), moves);
+  }
+
+  /** Today's balance stands after the last transaction, also one dated later. */
+  private endOf(balance: number, moves: Move[]): Known {
+    const last = moves.at(-1)?.date ?? '';
+    return { amount: balance, date: last > today() ? last : today() };
   }
 
   @Writes()

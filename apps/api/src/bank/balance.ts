@@ -1,3 +1,4 @@
+import { addDays } from '../common/dates.js';
 import type { Queryable } from '../db/db.service.js';
 
 export interface BalanceEvent {
@@ -44,4 +45,64 @@ export async function restoreBalance(q: Queryable, accountId: number, importId: 
     'UPDATE bank_accounts SET balance = $2, balance_date = $3, balance_source = $4 WHERE id = $1',
     [accountId, next?.amount ?? null, next?.date ?? null, next?.source ?? null],
   );
+}
+
+/** A transaction as far as the balance goes. */
+export interface Move {
+  id: number;
+  date: string;
+  amount: number;
+}
+
+/** A balance at the end of day `date`. */
+export interface Known {
+  amount: number;
+  date: string;
+}
+
+const cents = (x: number) => Math.round(x * 100);
+
+/**
+ * The balance at the end of `day`: the known balance with the moves after it up to `day` added, or the moves after
+ * `day` up to it taken away. Null without a known balance.
+ */
+export function balanceOn(known: Known | null, moves: Move[], day: string): number | null {
+  if (!known) return null;
+  let total = cents(known.amount);
+  for (const m of moves) {
+    if (m.date > known.date && m.date <= day) total += cents(m.amount);
+    else if (m.date > day && m.date <= known.date) total -= cents(m.amount);
+  }
+  return total / 100;
+}
+
+const order = (a: Move, b: Move) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id);
+
+/** The balance right after each move, by its id; moves of one day follow their ids. */
+export function balancesAfter(known: Known | null, moves: Move[]): Map<number, number> {
+  const after = new Map<number, number>();
+  // Before every move: an empty day is earlier than all of them.
+  const start = balanceOn(known, moves, '');
+  if (start === null) return after;
+  let total = cents(start);
+  for (const m of [...moves].sort(order)) {
+    total += cents(m.amount);
+    after.set(m.id, total / 100);
+  }
+  return after;
+}
+
+/** The balance at the end of every day from `from` to `to`. */
+export function dailyBalances(known: Known | null, moves: Move[], from: string, to: string): number[] {
+  const start = balanceOn(known, moves, addDays(from, -1));
+  if (start === null || from > to) return [];
+  const byDay = new Map<string, number>();
+  for (const m of moves) byDay.set(m.date, (byDay.get(m.date) ?? 0) + cents(m.amount));
+  const values: number[] = [];
+  let total = cents(start);
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    total += byDay.get(d) ?? 0;
+    values.push(total / 100);
+  }
+  return values;
 }

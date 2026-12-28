@@ -166,6 +166,11 @@ export class BankController {
     return this.bank.accounts(user);
   }
 
+  @Get('accounts/:id')
+  account(@CurrentUser() user: User, @Param('id', ParseIntPipe) id: number) {
+    return this.bank.account(user, id);
+  }
+
   @Post('accounts')
   @Once()
   createAccount(@CurrentUser() user: User, @ValidBody(NewAccount) b: z.infer<typeof NewAccount>) {

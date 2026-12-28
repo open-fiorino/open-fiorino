@@ -6,6 +6,8 @@ export interface NavItem {
   path: string;
   label: string;
   icon: IconName;
+  /** Query parameters of its address, such as a window of the screen. */
+  query?: Record<string, string | null>;
   /** Other words the search finds it by, such as its name from before. */
   also?: string;
   /** Its name in the search, when the label alone says too little outside its group. */
@@ -50,10 +52,6 @@ export const RESULT_VIEWS = [
   { path: '/investments/results', label: tr('investments.gainAndLoss'), query: { view: null } },
   { path: '/investments/results', label: tr('investments.sold'), query: { view: 'sold' } },
 ];
-export const ASK_VIEWS = [
-  { path: '/ask', label: tr('chat.chatTab'), query: { view: null } },
-  { path: '/ask', label: tr('chat.connectAgent'), query: { view: 'mcp' } },
-];
 /** Accounts picked in Investments show on every screen of theirs. */
 const PICKS = ['account', 'wrapper'];
 export const INVESTMENTS: Pick<NavItem, 'path' | 'label' | 'icon' | 'views'>[] = [
@@ -84,7 +82,6 @@ export const NAV: NavGroup[] = [
     items: [
       { path: '/dashboard', label: tr('shell.dashboard'), icon: 'dashboard' },
       { path: '/reports', label: tr('shell.reports'), icon: 'reports', feature: 'reports', keep: ['year'] },
-      { path: '/ask', label: tr('shell.ask'), icon: 'chat', feature: 'chat', views: ASK_VIEWS },
     ],
   },
   {
@@ -211,6 +208,13 @@ export const PERSON: NavItem[] = [ACCOUNT, HOUSEHOLD, { ...CREST, label: tr('bad
 export const ASIDE: NavItem[] = [
   { path: '/help', label: tr('settings.help'), icon: 'help' },
   { path: '/badges/invitation', label: tr('badges.inInvitations'), icon: 'share', adults: true },
+  {
+    path: '/settings/account',
+    query: { open: 'agent' },
+    label: tr('settings.agent'),
+    also: tr('shell.alsoAgent'),
+    icon: 'key',
+  },
 ];
 
 export const at = (url: string, path: string) => {

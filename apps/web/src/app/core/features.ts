@@ -4,7 +4,7 @@ import { Api } from './api';
 import { tr } from './i18n';
 import { remembered } from './remembered';
 
-export type FeatureId = 'saving' | 'investing' | 'loans' | 'reports' | 'tax' | 'business' | 'chat';
+export type FeatureId = 'saving' | 'investing' | 'loans' | 'reports' | 'tax' | 'business';
 
 /**
  * One description of every pillar and add-on, read by the menu, the start, the settings and the dashboard.
@@ -65,13 +65,6 @@ const FEATURES: Feature[] = [
     label: tr('core.businessName'),
     text: tr('core.businessText'),
     icon: 'briefcase',
-  },
-  {
-    id: 'chat',
-    kind: 'addon',
-    label: tr('core.chatName'),
-    text: tr('core.chatText'),
-    icon: 'chat',
   },
 ];
 

@@ -1,6 +1,6 @@
 import type { Routes } from '@angular/router';
 import { signedIn } from './core/auth';
-import { currentAddress, oldLimitsAddress, oldSettingsAddress } from './core/old-address';
+import { AGENT_WINDOW, currentAddress, oldLimitsAddress, oldSettingsAddress } from './core/old-address';
 import { tr } from './core/i18n';
 
 export const routes: Routes = [
@@ -56,11 +56,7 @@ export const routes: Routes = [
         title: tr('app.reports'),
         loadComponent: () => import('./features/reports/reports.page').then((m) => m.ReportsPage),
       },
-      {
-        path: 'ask',
-        title: tr('app.ask'),
-        loadComponent: () => import('./features/chat/chat.page').then((m) => m.ChatPage),
-      },
+      { path: 'ask', pathMatch: 'full', redirectTo: AGENT_WINDOW },
       {
         path: 'budget',
         loadComponent: () => import('./features/budget/section').then((m) => m.BudgetSection),

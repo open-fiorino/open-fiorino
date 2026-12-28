@@ -1,17 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { Features } from '../../core/features';
+import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
 import { urlState } from '../../core/url-state';
 import { Card, Field, Icon, UiInput } from '../../ui';
 import { Header } from '../../shell/header';
 import { HELP, searchHelp } from './help';
 import { TranslocoPipe } from '@jsverse/transloco';
 
-/** Questions about the app with a search; a question without an answer goes to the chat, when it is on. */
+/** Questions about the app with a search. */
 @Component({
   selector: 'app-help-page',
   host: { class: 'stack' },
-  imports: [TranslocoPipe, Header, Card, Field, Icon, RouterLink, UiInput],
+  imports: [TranslocoPipe, Header, Card, Field, Icon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-header [heading]="'settings.help' | transloco" />
@@ -41,10 +39,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
       } @else {
         <p class="none" role="status">
           <strong>{{ 'settings.noResults' | transloco: { trim: view().question.trim() } }}</strong>
-          @if (features.on('chat')) {
-            {{ 'settings.askAboutItIn' | transloco }}
-            <a routerLink="/ask">{{ 'settings.askOpenFiorino' | transloco }}</a>.
-          }
         </p>
       }
     </ui-card>
@@ -98,7 +92,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
   `,
 })
 export class HelpPage {
-  protected readonly features = inject(Features);
   protected readonly view = urlState({ question: '' });
   protected readonly found = computed(() => searchHelp(HELP, this.view().question));
 }

@@ -16,6 +16,8 @@ import { SignInWays } from '../../core/sign-in-ways';
 import { urlState } from '../../core/url-state';
 import { Header } from '../../shell/header';
 import { Card, Dialog, Icon, type IconName, plural } from '../../ui';
+import { AgentAccess } from './agent-access';
+import { AgentTokens } from './agent-tokens';
 import { EmailCard } from './email-card';
 import { PasswordCard } from './password-card';
 import { ProfileCard } from './profile-card';
@@ -24,7 +26,10 @@ import { SessionsCard } from './sessions-card';
 import { TwoFactorCard } from './two-factor-card';
 import { WaysCard } from './ways-card';
 
-type Window = 'email' | 'ways' | 'password' | 'two-step' | 'devices' | 'remove';
+type Window = 'email' | 'ways' | 'password' | 'two-step' | 'devices' | 'agent' | 'remove';
+
+/** Windows that only list; a key of an agent asks for the proof when it is made. */
+const FREE = new Set<string>(['devices', 'agent']);
 
 interface Entry {
   id: Window;
@@ -37,6 +42,7 @@ interface Entry {
 @Component({
   selector: 'app-account-page',
   imports: [
+    AgentAccess,
     Card,
     Dialog,
     EmailCard,
@@ -133,6 +139,13 @@ interface Entry {
       <app-sessions-card />
     </ui-dialog>
     <ui-dialog
+      [heading]="'settings.agent' | transloco"
+      [open]="at('agent')"
+      (openChange)="turn('agent', $event)"
+    >
+      <app-agent-access />
+    </ui-dialog>
+    <ui-dialog
       [heading]="'settings.confirmRemoveAccount' | transloco"
       [open]="at('remove')"
       (openChange)="turn('remove', $event)"
@@ -179,6 +192,8 @@ export class AccountPage {
   private readonly confirm = inject(Confirm);
   private readonly sessions = get<unknown[]>(() => ({ url: 'auth/sessions' }));
 
+  private readonly agents = inject(AgentTokens).count;
+
   private readonly ways = inject(SignInWays);
   /** A list of ways makes sense only when there is more than the password. */
   private readonly onlyPassword = computed(
@@ -212,17 +227,23 @@ export class AccountPage {
         label: tr('settings.devices'),
         state: plural(this.sessions.value()?.length ?? 1, 'settings.deviceCount'),
       },
+      {
+        id: 'agent',
+        icon: 'code',
+        label: tr('settings.agent'),
+        state: this.agents() ? plural(this.agents(), 'settings.activeTokens') : tr('settings.noAgent'),
+      },
     ];
   });
 
   /** The window whose action the person has proved to be theirs to do. */
   private readonly proved = signal('');
-  protected at = (w: Window) => this.url().open === w && (w === 'devices' || this.proved() === w);
+  protected at = (w: Window) => this.url().open === w && (FREE.has(w) || this.proved() === w);
   constructor() {
     // The proof comes before the form, also when the window is opened by its address.
     effect(() => {
       const w = this.url().open;
-      if (!w || w === 'devices') return;
+      if (!w || FREE.has(w)) return;
       untracked(async () => {
         const yes = await this.confirm.ask().catch(() => false);
         if (this.url().open !== w) return;

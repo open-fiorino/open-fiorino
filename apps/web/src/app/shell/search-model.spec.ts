@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { plain } from '../ui';
 import { type Found, groups, screens } from './search-model';
-import { NAV, type NavItem } from './nav';
+import { ASIDE, NAV, type NavItem } from './nav';
 
 const ITEMS: NavItem[] = [
   { path: '/dashboard', label: 'Pulpit', icon: 'dashboard' },
@@ -26,7 +26,7 @@ const FOUND: Found = {
   loans: [{ id: 4, name: 'Kredyt na kino' }],
 };
 
-const ALL = { on: () => true, chat: true };
+const ALL = { on: () => true };
 
 describe('plain', () => {
   it('drops case and Polish marks', () => {
@@ -48,10 +48,20 @@ describe('screens', () => {
 });
 
 describe('groups', () => {
-  it('keeps the order and puts the question last', () => {
+  it('keeps the order', () => {
     const g = groups('kino', ITEMS, FOUND, ALL);
-    expect(g.map((x) => x.id)).toEqual(['transactions', 'instruments', 'envelopes', 'loans', 'chat']);
-    expect(g.at(-1)!.hits[0]).toMatchObject({ path: '/ask', query: { question: 'kino' } });
+    expect(g.map((x) => x.id)).toEqual(['transactions', 'instruments', 'envelopes', 'loans']);
+  });
+
+  it('opens a window of a screen by its address', () => {
+    const items: NavItem[] = [
+      { path: '/settings/account', query: { open: 'agent' }, label: 'Agent AI (MCP)', icon: 'key' },
+    ];
+    expect(groups('mcp', items, undefined, ALL)[0].hits[0]).toMatchObject({
+      id: 's-settings/account-agent',
+      path: '/settings/account',
+      query: { open: 'agent' },
+    });
   });
 
   it('opens the transaction list filtered by the words and the day', () => {
@@ -66,8 +76,8 @@ describe('groups', () => {
     expect(hits.map((h) => h.path)).toContain('/loans/4');
   });
 
-  it('leaves out the question without the chat and the groups of a pillar that is off', () => {
-    const g = groups('kino', ITEMS, FOUND, { on: (f) => f !== 'saving', chat: false });
+  it('leaves out the groups of a pillar that is off', () => {
+    const g = groups('kino', ITEMS, FOUND, { on: (f) => f !== 'saving' });
     expect(g.map((x) => x.id)).toEqual(['instruments', 'loans']);
   });
 
@@ -89,6 +99,12 @@ describe('groups', () => {
   it('shows only screens below two characters', () => {
     expect(groups('k', ITEMS, FOUND, ALL).map((x) => x.id)).toEqual(['screens']);
     expect(groups('', ITEMS, FOUND, ALL).map((x) => x.id)).toEqual(['screens']);
+  });
+});
+
+describe('the agent in the search', () => {
+  it.each(['MCP', 'agent', 'agenta'])('is found under "%s"', (q) => {
+    expect(screens(q, ASIDE).map((i) => i.query)).toContainEqual({ open: 'agent' });
   });
 });
 

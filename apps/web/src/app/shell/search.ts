@@ -24,14 +24,14 @@ import { tr } from '../core/i18n';
 
 /**
  * The app-wide search (Ctrl+K or ⌘K): screens, transactions, instruments, envelopes and loans the person
- * may see, and a question to the chat when it is on. Arrows walk the results, Enter opens one.
+ * may see. Arrows walk the results, Enter opens one.
  */
 @Component({
   selector: 'app-search',
   imports: [TranslocoPipe, Dialog, Field, FormsModule, Icon, UiInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog [heading]="'shell.searchOrAsk' | transloco" [(open)]="open">
+    <ui-dialog [heading]="'shell.searchHeading' | transloco" [(open)]="open">
       <div class="search">
         <ui-field [label]="'shell.searchHint' | transloco">
           <input
@@ -200,14 +200,10 @@ export class Search {
   });
   /** Kept while the next answer is on its way, so the list does not blink while typing. */
   private readonly last = latest(this.found);
-  private readonly chat = get<{ enabled: boolean }>(() =>
-    this.open() && this.features.on('chat') ? { url: 'chat' } : undefined,
-  );
 
   protected readonly results = computed(() =>
     groups(this.text(), this.screens(), this.query() ? this.last() : undefined, {
       on: (f) => this.features.on(f),
-      chat: !!this.chat.value()?.enabled,
     }),
   );
   protected readonly hits = computed(() => this.results().flatMap((g) => g.hits));

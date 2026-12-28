@@ -81,7 +81,7 @@ interface Place {
         <app-whose />
         <div class="list">
           <button type="button" (click)="close(); search.emit()">
-            <ui-icon name="search" />{{ 'shell.searchOrAsk' | transloco }}
+            <ui-icon name="search" />{{ 'shell.searchHeading' | transloco }}
           </button>
           @for (i of rest(); track i.path) {
             <a

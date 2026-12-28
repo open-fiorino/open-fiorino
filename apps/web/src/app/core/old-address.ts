@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { type CanActivateFn, type Params, Router } from '@angular/router';
 
-/** Addresses were Polish at first. Bookmarks, invitations and links in saved chats still lead there. */
+/** Addresses were Polish at first. Bookmarks and invitations still lead there. */
 const PATHS: Record<string, string> = {
   logowanie: 'sign-in',
   zaproszenie: 'invite',
@@ -115,10 +115,13 @@ export const oldLimitsAddress: CanActivateFn = (route) => {
   return limits ? inject(Router).createUrlTree(['/investments/accounts'], { queryParams: { limits } }) : true;
 };
 
+/** The window of the account that connects an own agent; `/ask` and `/settings#agent` led there before. */
+export const AGENT_WINDOW = '/settings/account?open=agent';
+
 /** Help and the connection of an agent were cards of the settings: `/settings?question=…`, `/settings#agent`. */
 export const oldSettingsAddress: CanActivateFn = (route) => {
   const router = inject(Router);
-  if (route.fragment === 'agent') return router.createUrlTree(['/ask'], { queryParams: { view: 'mcp' } });
+  if (route.fragment === 'agent') return router.parseUrl(AGENT_WINDOW);
   const { question } = route.queryParams;
   return route.fragment === 'pomoc' || question
     ? router.createUrlTree(['/help'], { queryParams: question ? { question } : {} })

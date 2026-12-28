@@ -6,7 +6,7 @@ import { Card, Icon } from '../../ui';
 import { FeaturesCard } from './features-card';
 import { RemindersCard } from './reminders-card';
 
-/** Switches of the app; help, the own account and the connection of an agent have screens of their own. */
+/** Switches of the app; help and the own account have screens of their own. */
 @Component({
   selector: 'app-settings-page',
   imports: [Card, FeaturesCard, Header, Icon, RemindersCard, RouterLink, TranslocoPipe],
@@ -26,13 +26,6 @@ import { RemindersCard } from './reminders-card';
           <li class="whole">
             <ui-icon name="help" />
             <a class="open" routerLink="/help">{{ 'settings.help' | transloco }}</a>
-            <ui-icon name="right" [size]="18" />
-          </li>
-          <li class="whole">
-            <ui-icon name="key" />
-            <a class="open" routerLink="/ask" [queryParams]="{ view: 'mcp' }">{{
-              'settings.agent' | transloco
-            }}</a>
             <ui-icon name="right" [size]="18" />
           </li>
         </ul>

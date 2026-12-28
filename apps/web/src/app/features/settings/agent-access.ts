@@ -2,12 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Confirm } from '../../core/confirm';
+import { Failure } from '../../core/failure';
 import { Submit } from '../../core/submit';
 import {
   Sort,
   Actions,
   Button,
-  Card,
   DayPipe,
   Field,
   Form,
@@ -28,6 +28,7 @@ const SCOPES: Option<TokenScope>[] = [
   { value: 'write', label: tr('settings.readWrite') },
 ];
 
+/** How to connect an own agent over MCP, and the person's own keys for it. */
 @Component({
   selector: 'app-agent-access',
   imports: [
@@ -35,8 +36,8 @@ const SCOPES: Option<TokenScope>[] = [
     TranslocoPipe,
     Actions,
     Button,
-    Card,
     DayPipe,
+    Failure,
     Field,
     Form,
     FormsModule,
@@ -48,11 +49,20 @@ const SCOPES: Option<TokenScope>[] = [
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-card id="agent" [heading]="'settings.agentTokens' | transloco">
+    <div class="stack">
+      <p>{{ 'settings.agentLead' | transloco }}</p>
+      <p>
+        {{ 'settings.otherProgram' | transloco }} <code>{{ url }}</code>
+        {{ 'settings.andHeader' | transloco }} <code>Authorization: Bearer</code>
+        {{ 'settings.withToken' | transloco }}
+      </p>
+      <p class="meta">{{ 'settings.agentScopes' | transloco }}</p>
       @if (!adding()) {
-        <button uiCardActions uiButton="secondary" type="button" (click)="start()">
-          <ui-icon name="plus" />{{ 'settings.newToken' | transloco }}
-        </button>
+        <ui-actions
+          ><button uiButton="secondary" type="button" (click)="start()">
+            <ui-icon name="plus" />{{ 'settings.newToken' | transloco }}
+          </button></ui-actions
+        >
       } @else {
         <form class="inline" [uiForm]="form" (submitted)="create()">
           <ui-field
@@ -72,6 +82,7 @@ const SCOPES: Option<TokenScope>[] = [
         <ui-notice kind="success">
           <p>
             <strong>{{ 'settings.tokenReady' | transloco }}</strong>
+            {{ 'settings.agentStep2' | transloco }}
           </p>
           <pre tabindex="0">{{ command() }}</pre>
           <button uiButton="secondary" [small]="true" type="button" (click)="copy()">
@@ -81,7 +92,10 @@ const SCOPES: Option<TokenScope>[] = [
           </button>
         </ui-notice>
       }
-      @if (tokens.value()?.length) {
+      @if (tokens.error()) {
+        <app-failure small [of]="tokens" />
+      } @else if (tokens.value()?.length) {
+        <h3>{{ 'settings.agentTokens' | transloco }}</h3>
         <ui-table>
           <table>
             <thead>
@@ -125,9 +139,14 @@ const SCOPES: Option<TokenScope>[] = [
           </table>
         </ui-table>
       }
-    </ui-card>
+    </div>
   `,
   styles: `
+    p,
+    h3 {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
     pre {
       margin: 10px 0;
       padding: 12px;
@@ -142,7 +161,7 @@ export class AgentAccess {
   protected readonly sort = new Sort('-createdAt');
   private readonly api = inject(Api);
   protected readonly form = new Submit();
-  private readonly url = `${location.origin}/api/mcp`;
+  protected readonly url = `${location.origin}/api/mcp`;
   protected readonly name = signal('');
   protected readonly scopes = SCOPES;
   protected readonly scope = signal<TokenScope>('read');

@@ -55,25 +55,29 @@ export function screens(q: string, items: NavItem[]): NavItem[] {
 
 /**
  * The groups in the order they are shown and walked with the arrows. Transactions open the list filtered
- * by the same words and by their day; the question to the chat comes last.
+ * by the same words and by their day.
  */
 export function groups(
   q: string,
   items: NavItem[],
   found: Found | undefined,
-  { on, chat }: { on: (f: FeatureId) => boolean; chat: boolean },
+  { on }: { on: (f: FeatureId) => boolean },
 ): HitGroup[] {
   const text = q.trim();
   const out: HitGroup[] = [
     {
       id: 'screens',
       heading: tr('shell.screens'),
-      hits: screens(text, items).map((i) => ({
-        id: `s-${i.path.slice(1)}`,
-        label: i.title ?? i.label,
-        meta: '',
-        path: i.path,
-      })),
+      hits: screens(text, items).map((i) => {
+        const set = Object.entries(i.query ?? {}).filter((e): e is [string, string] => e[1] !== null);
+        return {
+          id: ['s', i.path.slice(1), ...set.map(([, v]) => v)].join('-'),
+          label: i.title ?? i.label,
+          meta: '',
+          path: i.path,
+          ...(set.length ? { query: Object.fromEntries(set) } : {}),
+        };
+      }),
     },
   ];
   if (found && text.length >= MIN_QUERY) {
@@ -125,15 +129,6 @@ export function groups(
         })),
       },
     );
-  }
-  if (chat && text.length >= MIN_QUERY) {
-    out.push({
-      id: 'chat',
-      heading: tr('shell.ask'),
-      hits: [
-        { id: 'ask', label: tr('shell.askFor', { text }), meta: '', path: '/ask', query: { question: text } },
-      ],
-    });
   }
   return out.filter((g) => g.hits.length && (!g.feature || on(g.feature)));
 }

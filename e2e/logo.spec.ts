@@ -105,7 +105,9 @@ test('the name is read once on sign-in, and the link on the band is found by it'
   await page.goto('/dashboard');
   const brand = page.locator('.corner').getByRole('link');
   await expect(brand).toHaveAccessibleName('OpenFiorino');
-  expect((await page.locator('.corner').ariaSnapshot()).match(/OpenFiorino/g)).toHaveLength(1);
+  // The name comes from the logo alone: no text beside it is read after it.
+  expect(await brand.innerText()).toBe('');
+  await expect(page.getByRole('link', { name: /OpenFiorino/ })).toHaveCount(1);
   await expect(brand.locator('ui-logo')).toBeVisible();
   await page.getByRole('link', { name: 'Budżet', exact: true }).first().click();
   await expect(page).toHaveURL(/budget/);

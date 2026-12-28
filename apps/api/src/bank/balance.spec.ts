@@ -5,6 +5,7 @@ import {
   balancesAfter,
   type BalanceEvent,
   dailyBalances,
+  dayTotals,
   replayBalance,
   restoreBalance,
 } from './balance.js';
@@ -124,5 +125,42 @@ describe('balanceOn', () => {
     expect(dailyBalances(known, moves, '2026-11-30', '2026-12-02')).toEqual([1200.3, 2200.3, 2200.3]);
     expect(dailyBalances(known, moves, '2026-12-09', '2026-12-10')).toEqual([2000, 2050]);
     expect(dailyBalances(known, moves, '2026-12-10', '2026-12-09')).toEqual([]);
+  });
+});
+
+describe('dayTotals', () => {
+  it('sums each day to a grosz, oldest first', () => {
+    const moves = [
+      { id: 3, date: '2026-12-02', amount: 0.1 },
+      { id: 1, date: '2026-12-01', amount: -10 },
+      { id: 2, date: '2026-12-02', amount: 0.2 },
+    ];
+    expect(dayTotals(moves)).toEqual([
+      { date: '2026-12-01', amount: -10 },
+      { date: '2026-12-02', amount: 0.3 },
+    ]);
+  });
+
+  it('is empty without moves', () => {
+    expect(dayTotals([])).toEqual([]);
+  });
+});
+
+describe('a balance typed for a day of the history', () => {
+  const moves = [
+    { id: 1, date: '2026-12-01', amount: 5000 },
+    { id: 2, date: '2026-12-10', amount: -900 },
+  ];
+  const typedOn = { amount: 4500, date: '2026-12-05' };
+
+  it('gives the start before the first transaction and today', () => {
+    expect(balanceOn(typedOn, moves, '2026-11-30')).toBe(-500);
+    expect(balanceOn(typedOn, moves, '2026-12-28')).toBe(3600);
+  });
+
+  it('keeps today and moves the start back when an older file adds earlier moves', () => {
+    const older = [{ id: 3, date: '2026-11-15', amount: -250 }, ...moves];
+    expect(balanceOn(typedOn, older, '2026-12-28')).toBe(3600);
+    expect(balanceOn(typedOn, older, '2026-11-14')).toBe(-250);
   });
 });

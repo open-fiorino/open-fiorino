@@ -1,4 +1,28 @@
-@if (active()) {
+@if (asking(); as a) {
+  <ui-card [heading]="'accounts.balanceOf' | transloco: { name: a.accountName }" data-testid="ask-balance">
+    @if (a.rowsNew) {
+      <ui-notice kind="success">{{
+        'import.addedFrom'
+          | transloco
+            : {
+                count: count(a.rowsNew),
+                file: a.file,
+                dateFrom: (a.dateFrom | day),
+                dateTo: (a.dateTo | day),
+              }
+      }}</ui-notice>
+    }
+    <app-balance-form
+      [accountId]="a.accountId"
+      [later]="'import.later' | transloco"
+      (saved)="next()"
+      (dismissed)="next()"
+    >
+      <h3>{{ 'import.howMuchWas' | transloco }}</h3>
+      <p class="why">{{ 'import.howMuchWasText' | transloco }}</p>
+    </app-balance-form>
+  </ui-card>
+} @else if (active()) {
   <ui-card [heading]="(loan() ? 'import.loanHistory' : 'import.bankStatement') | transloco">
     @if (!preview() && busy()) {
       <p class="meta" role="status">{{ 'import.readingFile' | transloco }}</p>

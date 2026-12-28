@@ -15,6 +15,7 @@ import {
   UiInput,
 } from '../../ui';
 import type { BankAccount } from '../transactions/model';
+import { BalanceForm } from '../accounts/account-dialogs';
 import { Destination } from '../transactions/destination';
 import type { CategoryLook } from '../transactions/look';
 import { type ColumnField, ColumnMap } from './column-map';
@@ -68,6 +69,10 @@ interface Result {
   accountName: string;
   rowsNew: number;
   rowsDup: number;
+  dateFrom: string;
+  dateTo: string;
+  /** The account has no balance yet, and the person may give one. */
+  needsBalance: boolean;
   warnings: string[];
 }
 
@@ -77,6 +82,7 @@ const SHOWN = 8;
 @Component({
   selector: 'app-bank-import',
   imports: [
+    BalanceForm,
     Destination,
     TranslocoPipe,
     Button,
@@ -103,6 +109,10 @@ const SHOWN = 8;
       margin-top: 4px;
       color: var(--text);
     }
+    .why {
+      max-width: 62ch;
+      margin: 0;
+    }
   `,
 })
 export class BankImport {
@@ -110,7 +120,7 @@ export class BankImport {
   /** After all files are done: what came of each. */
   readonly finished = output<FileOutcome[]>();
   /** A file is being read or waits for an answer. */
-  readonly active = computed(() => !!this.file());
+  readonly active = computed(() => !!this.file() || !!this.asking());
   private queue: File[] = [];
   private outcomes: FileOutcome[] = [];
 
@@ -155,6 +165,8 @@ export class BankImport {
   private usedMapping: Mapping | undefined;
   /** Which account of the file, from 0: one file may hold several. */
   protected readonly part = signal(0);
+  /** A saved account without a balance, asked for one before the next account or file. */
+  protected readonly asking = signal<(Result & { file: string }) | null>(null);
 
   /** Takes statements one after another. */
   async send(files: File[]) {
@@ -165,6 +177,7 @@ export class BankImport {
 
   /** The next account of the file, the next file of the drop, or the end. */
   protected async next() {
+    this.asking.set(null);
     const p = this.preview();
     const more = !!p && 'count' in p && this.part() + 1 < p.parts;
     this.preview.set(null);
@@ -218,7 +231,8 @@ export class BankImport {
       const result = await this.api.upload<Result>('bank/import', file, fields);
       this.outcomes.push({ file: file.name, saved: { kind: 'bank', ...result } });
       this.accounts.reload();
-      await this.next();
+      if (result.needsBalance) this.asking.set({ ...result, file: file.name });
+      else await this.next();
     } catch (e) {
       this.error.set(errorText(e));
     }

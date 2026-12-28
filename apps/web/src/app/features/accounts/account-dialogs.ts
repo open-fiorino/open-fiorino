@@ -1,83 +1,174 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   input,
   model,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Api } from '../../core/api';
+import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { today } from '../../core/today';
-import { Actions, Button, Dialog, Field, Form, UiInput, UiNumber } from '../../ui';
+import {
+  Actions,
+  addDays,
+  Button,
+  DayPipe,
+  Dialog,
+  Facts,
+  Field,
+  Form,
+  MoneyPipe,
+  Skeleton,
+  UiInput,
+  UiNumber,
+} from '../../ui';
 import type { BankAccount } from '../transactions/model';
+import { type DayTotal, startFrom } from './model';
 
-/** The balance of an account from the bank, at the end of a chosen day; the rest is counted from transactions. */
+/** The balance from the bank at the end of a chosen day; the start before the first transaction is counted at once. */
 @Component({
-  selector: 'app-balance-dialog',
-  imports: [Actions, Button, Dialog, Field, Form, FormsModule, TranslocoPipe, UiInput, UiNumber],
+  selector: 'app-balance-form',
+  imports: [
+    Actions,
+    Button,
+    DayPipe,
+    Facts,
+    Field,
+    Form,
+    FormsModule,
+    MoneyPipe,
+    Skeleton,
+    TranslocoPipe,
+    UiInput,
+    UiNumber,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <ui-dialog [heading]="'accounts.balanceOf' | transloco: { name: account().name }" [(open)]="open">
-      <form [uiForm]="form" (submitted)="save()">
-        <p class="meta">{{ 'transactions.setBalanceText' | transloco: { name: account().name } }}</p>
+    <form [uiForm]="form" (submitted)="save()">
+      <ng-content />
+      @if (account(); as a) {
         <div class="form-grid">
           <ui-field
-            [label]="'transactions.balance' | transloco"
-            [suffix]="account().currency === 'PLN' ? ('common.currency' | transloco) : account().currency"
+            [label]="
+              a.currency === 'PLN'
+                ? ('accounts.balanceInZloty' | transloco)
+                : ('accounts.balanceIn' | transloco: { currency: a.currency })
+            "
           >
+            <input uiInput name="balance" uiNumber step="0.01" required [(ngModel)]="balance" />
+          </ui-field>
+          <ui-field [label]="'accounts.endOfDay' | transloco">
             <input
               uiInput
-              name="balance"
-              uiNumber
-              inputmode="decimal"
-              step="0.01"
+              name="balanceDate"
+              type="date"
               required
-              [(ngModel)]="balance"
+              [attr.min]="from()"
+              [max]="today"
+              [(ngModel)]="date"
             />
           </ui-field>
-          <ui-field [label]="'transactions.asOfDay' | transloco"
-            ><input uiInput name="balanceDate" type="date" required [(ngModel)]="date"
-          /></ui-field>
         </div>
-        <ui-actions>
-          <button uiButton [busy]="form.busy()">{{ 'transactions.saveBalance' | transloco }}</button>
-          <button uiButton="link" type="button" (click)="open.set(false)">
-            {{ 'common.cancel' | transloco }}
-          </button>
-        </ui-actions>
-      </form>
-    </ui-dialog>
+        <div aria-live="polite">
+          @if (counted(); as c) {
+            <dl uiFacts data-testid="counted">
+              @if (c.from) {
+                <dt>{{ 'accounts.beforeFirst' | transloco: { day: (c.from | day) } }}</dt>
+                <dd>{{ c.start | money: '' : a.currency }}</dd>
+              }
+              <dt>{{ 'accounts.todayOn' | transloco: { day: (today | day) } }}</dt>
+              <dd>{{ c.now | money: '' : a.currency }}</dd>
+            </dl>
+          } @else {
+            <p class="meta">
+              {{
+                from()
+                  ? ('accounts.typeBalanceFrom' | transloco: { day: (from()! | day) })
+                  : ('accounts.typeBalance' | transloco)
+              }}
+            </p>
+          }
+        </div>
+      } @else {
+        <ui-skeleton [block]="120" />
+      }
+      <ui-actions>
+        <button uiButton [busy]="form.busy()" [disabled]="!account()">
+          {{ 'transactions.saveBalance' | transloco }}
+        </button>
+        <button uiButton="link" type="button" (click)="dismissed.emit()">{{ later() }}</button>
+      </ui-actions>
+    </form>
   `,
 })
-export class BalanceDialog {
+export class BalanceForm {
   private readonly api = inject(Api);
-  readonly account = input.required<BankAccount>();
-  readonly open = model(false);
+  readonly accountId = input.required<number>();
+  /** The button that leaves without saving: "Anuluj" or "Zrobię to później". */
+  readonly later = input.required<string>();
   readonly saved = output();
+  readonly dismissed = output();
+  protected readonly data = get<BankAccount & { days: DayTotal[] | null }>(() => ({
+    url: `bank/accounts/${this.accountId()}`,
+  }));
+  protected readonly account = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
   protected readonly form = new Submit();
+  protected readonly today = today();
   protected readonly balance = signal<number | null>(null);
-  protected readonly date = signal(today());
+  protected readonly date = signal(this.today);
+  private readonly days = computed(() => this.account()?.days ?? []);
+  protected readonly from = computed(() => (this.days()[0] ? addDays(this.days()[0]!.date, -1) : null));
+  protected readonly counted = computed(() => {
+    const balance = this.balance();
+    if (balance === null || !this.date()) return null;
+    return startFrom(balance, this.date(), this.days(), this.today);
+  });
 
   constructor() {
     effect(() => {
-      if (!this.open()) return;
-      this.balance.set(this.account().balance);
-      this.date.set(today());
-      this.form.reset();
+      const a = this.account();
+      if (a) untracked(() => this.balance.set(a.balance));
     });
   }
 
   protected async save() {
     const body = { balance: Number(this.balance()), balanceDate: this.date() };
-    if (!(await this.form.run(() => this.api.patch(`bank/accounts/${this.account().id}`, body)))) return;
-    this.open.set(false);
+    if (!(await this.form.run(() => this.api.patch(`bank/accounts/${this.accountId()}`, body)))) return;
     this.saved.emit();
   }
+}
+
+/** The balance form in a window, from "Podaj saldo" and "Zmień saldo". */
+@Component({
+  selector: 'app-balance-dialog',
+  imports: [BalanceForm, Dialog, TranslocoPipe],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <ui-dialog [heading]="'accounts.balanceOf' | transloco: { name: account().name }" [(open)]="open">
+      @if (open()) {
+        <app-balance-form
+          [accountId]="account().id"
+          [later]="'common.cancel' | transloco"
+          (saved)="open.set(false); saved.emit()"
+          (dismissed)="open.set(false)"
+        >
+          <p class="meta">{{ 'transactions.setBalanceText' | transloco }}</p>
+        </app-balance-form>
+      }
+    </ui-dialog>
+  `,
+})
+export class BalanceDialog {
+  readonly account = input.required<BankAccount>();
+  readonly open = model(false);
+  readonly saved = output();
 }
 
 /** A new name of an account. */

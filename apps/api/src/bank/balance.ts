@@ -106,3 +106,16 @@ export function dailyBalances(known: Known | null, moves: Move[], from: string, 
   }
   return values;
 }
+
+/** A day with the sum of its moves. */
+export interface DayTotal {
+  date: string;
+  amount: number;
+}
+
+/** The sum of every day with moves, oldest first: enough to count a balance of any day from another. */
+export function dayTotals(moves: Move[]): DayTotal[] {
+  const byDay = new Map<string, number>();
+  for (const m of [...moves].sort(order)) byDay.set(m.date, (byDay.get(m.date) ?? 0) + cents(m.amount));
+  return [...byDay].map(([date, total]) => ({ date, amount: total / 100 }));
+}

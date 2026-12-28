@@ -27,7 +27,7 @@ import {
 import { filter, Lists, type ListQuery, type ListSpec } from '../common/list.js';
 import { addDays, monthRange, thisMonth, today } from '../common/dates.js';
 import { round2 } from '../common/money.js';
-import { balancesAfter, dailyBalances, type Known, type Move } from './balance.js';
+import { balancesAfter, dailyBalances, type DayTotal, dayTotals, type Known, type Move } from './balance.js';
 import { accountRemoval, removeKept, restoreKept } from '../common/removal.js';
 import { Db, type Queryable } from '../db/db.service.js';
 import { PriceSync } from '../prices/price-sync.service.js';
@@ -395,19 +395,24 @@ export class BankService {
   async account(
     m: Member,
     id: number,
-  ): Promise<BankAccountView & { chart: { dates: string[]; values: number[] } | null }> {
+  ): Promise<
+    BankAccountView & { chart: { dates: string[]; values: number[] } | null; days: DayTotal[] | null }
+  > {
     const scope = await this.access.scope(m);
     scope.seen('bank', id);
     const [a] = await this.accounts(scope, id);
     if (!a) throw new NotFoundException(problem('common.noAccount'));
-    if (a.level !== 'full' || a.balance === null) return { ...a, chart: null };
+    if (a.level !== 'full') return { ...a, chart: null, days: null };
     const moves = await this.moves(scope, id);
+    // For the form of the balance, which counts the starting one as the person types.
+    const days = a.canChange ? dayTotals(moves) : null;
+    if (a.balance === null) return { ...a, chart: null, days };
     const known = this.endOf(a.balance, moves);
     const from = moves.length ? addDays(moves[0]!.date, -1) : known.date;
     const to = known.date;
     const values = dailyBalances(known, moves, from, to);
     const dates = values.map((_, i) => addDays(from, i));
-    return { ...a, chart: { dates, values } };
+    return { ...a, chart: { dates, values }, days };
   }
 
   /** The rows of one account as the person sees them, oldest first. */
@@ -683,7 +688,7 @@ export class BankService {
         );
       const done = { accountId: account.id, accountName: account.name, dateFrom, dateTo, warnings };
       if (fromBank && !fresh.length)
-        return { ...done, id: null, rowsNew: 0, rowsDup: rows.length, transfers: 0 };
+        return { ...done, id: null, unknown: false, rowsNew: 0, rowsDup: rows.length, transfers: 0 };
       const [imp] = await q.query<{ id: number }>(
         `INSERT INTO imports (household_id, user_id, bank_account_id, kind, filename, date_from, date_to,
                               closing_balance, closing_date)
@@ -737,16 +742,24 @@ export class BankService {
          WHERE t.id = ANY($1::bigint[]) AND t.account_id = ANY($2::bigint[]) AND ${seenTransfer('t', '$3')}`,
         [marked, [...scope.ids('bank', 'full'), account.id], m.id],
       );
+      const [{ unknown }] = await q.query<{ unknown: boolean }>(
+        'SELECT balance IS NULL AS unknown FROM bank_accounts WHERE id = $1',
+        [account.id],
+      );
       return {
         ...done,
         id: imp.id,
+        unknown,
         rowsNew: added.length,
         rowsDup: rows.length - added.length,
         transfers,
       };
     });
     void this.sync.run();
-    return result;
+    const { unknown, ...done } = result;
+    // A new account is not in the scope taken before it was made.
+    const mayGive = unknown && (await this.access.scope(m)).allows('bank', result.accountId, 'write');
+    return { ...done, needsBalance: mayGive };
   }
 
   /** Rows of an account on the days of `rows`, also removed ones: a new file or fetch does not bring them back. */

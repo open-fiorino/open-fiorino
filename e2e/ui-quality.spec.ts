@@ -72,6 +72,34 @@ test('the sign-in screen holds at every width without accessibility violations',
   expect(found.join('\n')).toBe('');
 });
 
+test('the question of the balance after an upload holds at every width without accessibility violations', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await signUp(page);
+  await page.goto('/import?from=bank');
+  const name = `Konto o bardzo długiej nazwie ${'x'.repeat(30)}`;
+  await page
+    .locator('app-source-import input[type=file]')
+    .last()
+    .setInputFiles(mbankFile([['2026-12-01', 'Wynagrodzenie', 'Firma Przykład', 1234567.89]]));
+  await page.getByLabel('Nazwa nowego konta').fill(name);
+  await page.getByRole('button', { name: 'Zapisz 1 nowych' }).click();
+  await page.getByTestId('ask-balance').getByLabel('Saldo w złotych').fill('-9 876 543,21');
+  const found: string[] = [];
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(60);
+    for (const f of await page.evaluate(flaws)) found.push(`@${width}: ${f}`);
+    if (width !== 390 && width !== 1280) continue;
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .analyze();
+    for (const v of violations) found.push(`@${width}: ${v.id} ${v.nodes[0]?.target.join(' ')}`);
+  }
+  expect(found.join('\n')).toBe('');
+});
+
 test('the app-wide search holds with long names and has no accessibility violations', async ({ page }) => {
   await signUp(page);
   const month = new Date().toISOString().slice(0, 7);

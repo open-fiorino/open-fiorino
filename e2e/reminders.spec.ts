@@ -167,7 +167,7 @@ test('reminders are switched on the settings of their pillar, also by a person w
         expect(await off()).toEqual([...seen].sort());
       }
     }
-    expect(seen).toHaveLength(9);
+    expect(seen).toHaveLength(10);
     // The choice stays after a reload.
     await p.reload();
     const card = p.getByTestId('saving-reminders');

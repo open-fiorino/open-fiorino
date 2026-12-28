@@ -89,9 +89,12 @@ test('a tap on the strip opens the crest, the spending of the month or the scree
   await home(page);
   await page.goto('/dashboard');
   const good = strip(page);
+  await expect(good.getByRole('link')).toHaveAttribute('href', /\/crest\?open=tenThousand-1$/);
   await good.getByRole('link').click();
-  await expect(page).toHaveURL(/\/crest\?open=tenThousand-1$/);
   await expect(page.getByRole('heading', { name: 'Mój herb', level: 1 })).toBeVisible();
+  // The crest drops "open" from the address once it has opened the moment.
+  await expect(page).toHaveURL(/\/crest$/);
+  await expect(page.locator('[aria-controls="how-tenThousand-1"]')).toHaveAttribute('aria-expanded', 'true');
 
   await page.goto('/dashboard');
   await expect(good).toHaveAttribute('data-kind', 'spending');

@@ -24,8 +24,10 @@ One family, Geist. Weight 400, and 500 only for titles, buttons and key numbers.
 - `--tint` (lavender) marks one short card of summary numbers: `<ui-card [tint]="true">`. At most one on a screen, never around a table or a chart.
 - The main button is dark (`--action`). There is one on a screen; the others are `secondary` or `link`.
 - A pillar has its accent, taken from the neon: blue for saving, indigo for investing, fuchsia for debts. `data-pillar` sets `--accent`, `--accent-2` and `--accent-soft`.
-- The tile of an envelope is `ui-envelope`, large on Envelopes and `small` in a card; a month against an even pace is `ui-pace-chart`, a line beside an amount is `ui-spark`.
-- Envelopes have eight colours, `--env-0` to `--env-7`; 0 is payments, `--jar` is for jars. One envelope has one colour everywhere: its tile, the ring of Budget, Reports, the dashboard. Neighbours were checked for people who tell colours apart poorly, so lists and rings keep the order of envelopes, not of amounts. Text on a tile is a mix of its colour with `--text`, never the colour alone.
+- The tile of an envelope is `ui-envelope`, large on Envelopes, `small` in a card and `tiny` beside a row of "Do zrobienia" or "Stałe opłaty"; a month against an even pace is `ui-pace-chart`, a line beside an amount is `ui-spark`.
+- An envelope is white with a flap in its colour, its icon on a round white seal at the tip of the flap, and a bar of what is left. Over its amount the border, the amount, the words and the full bar are red; the flap keeps its colour. "Bez koperty" and "Wszystkie" are dashed, without a flap. On pointing the flap opens a little, never with less motion.
+- Envelopes have eight colours, `--env-0` to `--env-7`; 0 is payments, `--jar` is for jars. One envelope has one colour everywhere: its tile, the ring of Budget, Reports, the dashboard, transactions. Neighbours were checked for people who tell colours apart poorly, so lists and rings keep the order of envelopes, not of amounts.
+- Each colour has two tones: `--env-N-light`, where its gradients start, and `--env-N-dark` for icons on white or on a pale tint of it (`envelopeLight`, `envelopeDark` in `ui/envelope.ts`). Grey has `--context-light` and `--text-2`. Never mix a colour with navy for an icon: it turns muddy. Text on a tile is `--text` or `--text-2`; text keeps 4.5:1 and icons 3:1 (`e2e/envelope-look.spec.ts`).
 - Green and red mean a gain, a loss or a state, and on lists of bank transactions money coming in and going out. A sign or a word always stands beside them. A transfer between own accounts and a balance stay neutral; in the list of all accounts a transfer has no sign, as it is one row for both sides.
 - A category wears the colour and icon of its envelope (`ui-mark`), on every list of bank transactions; without an envelope the icon known by its name, in grey (`--context`); without a category an empty dashed square. The icon keeps 3:1 against its tile, amounts 4.5:1 (`e2e/transfers.spec.ts`).
 
@@ -37,6 +39,7 @@ Only in these places:
 - `app-header`, the band at the top of every screen (`--neon-header`). White words stay on its left, dark part (`--neon-text`); no buttons or views stand on it, only the icon of the menu's state and the logo.
 - `ui-avatar`: the person's colour with a neon corner.
 - The fill under the line of `ui-time-chart` and `ui-pace-chart`.
+- The flap and the bar of `ui-envelope`: from the light tone of its colour to the colour. Rings, charts, dots and marks stay flat.
 
 Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 
@@ -183,9 +186,9 @@ Every icon, picture and badge is drawn by hand, by the code in `ui/drawing`: lin
   - The first one after the page loads writes itself in 1.2 s with CSS alone, the circle in the first 0.45 s, then the letters; it moves nothing. Later ones and people who want less motion get it finished.
   - The circle alone stays for the icons in `public/` (tab, phone, manifest; the same drawing, never moving) and beside the site address on a share card.
 - `ui-icon`: lines in the colour of the text. New ones go to `icons.ts`.
-- `ui-envelope`, `ui-jar`: tiles of Envelopes with a level of what is left; `ui-ring`: shares of a sum with the chosen slice; `ui-stepper`: an amount with − and +.
+- `ui-envelope`, `ui-jar`: tiles of Envelopes with a level of what is left (an envelope with a coloured flap); `ui-ring`: shares of a sum with the chosen slice; `ui-stepper`: an amount with − and +.
 - `ui-scene`: a picture of an empty place, an answer or a first step, in one colour with hatching. They are in `scenes.ts` and load in a file of their own.
-- `ui-picture`: the only drawings with a gradient, for badges, the crest, streaks and signing in. On neon they are white. A new badge is drawn line by line in 1.7 s, never for a person who asks for less motion.
+- `ui-picture`: the only drawings with a gradient besides the flap and bar of `ui-envelope`, for badges, the crest, streaks and signing in. On neon they are white. A new badge is drawn line by line in 1.7 s, never for a person who asks for less motion.
 - Hatching stays clear of the lines inside it (`clearOf` in `pen.ts`).
 - Banks and brokers have their letters, not logos.
 

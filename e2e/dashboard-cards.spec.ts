@@ -198,6 +198,24 @@ test('1, 5, 8 and 12 envelopes fit with a long name; of twelve the seven closest
   await expect(page).toHaveURL(/\/envelopes$/);
 });
 
+test('a name of eight letters takes one line in a small envelope on a phone', async ({ page }) => {
+  await home(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const count of [5, 8]) {
+    await page.unrouteAll();
+    await open(page, { left: Array.from({ length: count }, (_, i) => 300 - i * 25), name: 'Prezenty' });
+    const names = page.getByTestId('budget').locator('ui-envelope .name');
+    await expect(names).toHaveCount(count);
+    const broken = await names.evaluateAll((all) =>
+      all
+        .filter((e) => (e.textContent ?? '').trim().length <= 8)
+        .filter((e) => e.getBoundingClientRect().height > 1.5 * parseFloat(getComputedStyle(e).lineHeight))
+        .map((e) => e.textContent),
+    );
+    expect(broken, `${count}`).toEqual([]);
+  }
+});
+
 test('three things to do show and the rest on demand; reminders and steps of saving are one list', async ({
   page,
 }) => {

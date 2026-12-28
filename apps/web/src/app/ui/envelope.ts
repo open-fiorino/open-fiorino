@@ -152,13 +152,11 @@ export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
     :host(.small) .name {
       order: 1;
       margin: 0;
-      overflow: hidden;
       font-size: var(--type-xs);
       font-weight: 400;
       line-height: 1.25;
       letter-spacing: -0.025em;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+      hyphens: auto;
     }
     :host(.small) strong {
       margin-top: 4px;

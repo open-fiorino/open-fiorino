@@ -50,7 +50,6 @@ import { Icon, type IconName } from '../ui';
     }
     @media (max-width: 960px) {
       :host {
-        flex: 1 1 auto;
         min-height: 46px;
         padding: 6px 12px;
         white-space: normal;

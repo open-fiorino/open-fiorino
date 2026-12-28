@@ -17,6 +17,7 @@ const account = (over: Partial<BankAccount>): BankAccount => ({
   income: 50,
   expenses: 20,
   transfers: 0,
+  duplicates: 0,
   level: 'full',
   business: false,
   canChange: true,

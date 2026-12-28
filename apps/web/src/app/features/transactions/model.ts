@@ -19,6 +19,8 @@ export interface BankAccount {
   expenses: number | null;
   /** Own transfers of this month, in the currency of the account. */
   transfers: number | null;
+  /** Possible duplicates of this month not decided yet, left out of its income and spending. */
+  duplicates: number | null;
   level: 'full' | 'balance';
   business: boolean;
   /** An administrator changes accounts they see in full. */
@@ -135,7 +137,7 @@ export interface Totals {
   noRate: number;
   /** Possible duplicates not decided yet, left out of the sums. */
   duplicates: number;
-  /** All amounts with own transfers, in the currency of the one account listed. */
+  /** All amounts with own transfers and possible duplicates, as the balance counts them, in the currency of the one account listed. */
   net: number;
 }
 

@@ -137,6 +137,11 @@ type OneAccount = BankAccount & { chart: { dates: string[]; values: number[] } |
             }}
           </p>
         }
+        @if (a.duplicates) {
+          <p class="meta" data-testid="duplicates">
+            {{ 'accounts.duplicatesLeftOut' | transloco: { month: month, n: a.duplicates } }}
+          </p>
+        }
         @if (a.level !== 'full') {
           <p class="meta">{{ 'accounts.balanceOnly' | transloco }}</p>
         }
@@ -188,11 +193,14 @@ export class AccountPage {
   protected readonly data = get<OneAccount>(() => ({ url: `bank/accounts/${this.id()}` }));
   protected readonly a = latest(this.data);
   protected readonly accounts = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));
-  protected readonly categories = get<Category[]>(() => ({ url: 'bank/categories' }));
-  protected readonly personal = get<Personal>(() => ({
-    url: 'bank/personal',
-    query: { month: thisMonth() },
-  }));
+  /** Only the list of a whole account asks for them. */
+  private readonly whole = computed(() => this.a()?.level === 'full');
+  protected readonly categories = get<Category[]>(() =>
+    this.whole() ? { url: 'bank/categories' } : undefined,
+  );
+  protected readonly personal = get<Personal>(() =>
+    this.whole() ? { url: 'bank/personal', query: { month: thisMonth() } } : undefined,
+  );
 
   protected readonly thing = computed<Thing | null>(() => {
     const a = this.a();

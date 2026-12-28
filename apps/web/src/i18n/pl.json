@@ -3592,5 +3592,7 @@
   "accounts.inZlotyToday": "W złotych po dzisiejszym kursie: {{amount}}",
   "accounts.transfersIn": "Przelewy między Twoimi kontami {{month}}: {{amount}}",
   "accounts.balanceOnly": "Widzisz tylko saldo tego konta.",
-  "accounts.balanceOverTime": "Saldo od pierwszej transakcji do dziś"
+  "accounts.balanceOverTime": "Saldo od pierwszej transakcji do dziś",
+  "accounts.duplicatesLeftOut": "Wpływy i wydatki {{month}} pomijają możliwe duplikaty ({{n}}), dopóki w transakcji nie zapadnie decyzja. Saldo i „Razem” pod listą liczą je.",
+  "accounts.totalWithoutBusiness": "Razem bez kont firmy"
 }

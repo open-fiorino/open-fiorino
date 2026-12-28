@@ -27,17 +27,17 @@ A file may hold several accounts (mBank's list, ING, Millennium, Alior, BNP Pari
 Saving opens with "Konta" (`/accounts`), the first entry of the pillar.
 
 - A summary: the total of balances in zloty, income and spending of this month, and the accounts left out of the total.
-- The list: account, income and spending of the month in zloty, balance, and a column in zloty when some account is in another currency. It sorts by each column and ends with "Razem", the same numbers as the summary.
+- The list: account, income and spending of the month in zloty, balance, and a column in zloty when some account is in another currency. It sorts by each column and ends with "Razem", the same numbers as the summary; with a business account in the list it reads "Razem bez kont firmy".
 - An account without a balance shows "Podaj saldo" and the summary names it. An account in another currency shows its own balance and the one in zloty at today's NBP rate. Accounts of a business carry their mark and stay out of the total, income and spending of the home.
 - Who sees only the balance of an account sees no income or spending of it.
 
 An account (`/accounts/:id`) has its own screen:
 
-- The balance today, income and spending of the month, own transfers of the month, and where the known balance came from.
+- The balance today, income and spending of the month, own transfers of the month, and where the known balance came from. While possible duplicates of the month are undecided, it says how many the sums of the month leave out.
 - The chart of the balance at the end of every day since its first transaction.
-- Its transactions, with the search, filters and "Wybierz" of Transactions. In the order of days the list has "Saldo po", the balance right after each transaction; filtered or on a later page it stays the same.
-- "Zmień nazwę", "Zmień saldo" and "Usuń konto" (with undo) in its header, for those who may change it.
-- Who sees only the balance sees the balance alone: no chart, sums or transactions.
+- Its transactions, with the search, filters and "Wybierz" of Transactions. In the order of days the list has "Saldo po", the balance right after each transaction; filtered or on a later page it stays the same. "Razem" under the list counts possible duplicates, as the balance does, so it equals the change of the balance over the listed rows.
+- "Zmień nazwę", "Zmień saldo" and "Usuń konto" (with undo) in its header, for those who may change it. On a phone the actions stand in columns of one width.
+- Who sees only the balance sees the balance alone: no chart, sums or transactions, and the screen asks for no categories or hidden purchases.
 
 The old address `/transactions/accounts` leads to `/accounts`, and the search finds accounts by name and bank.
 
@@ -64,7 +64,7 @@ Transactions the bank itself gave ([bank-sync.md](bank-sync.md)) are matched wit
 
 The same purchase may be in two statements with different descriptions. A transaction with the account, day and amount of an earlier one from another statement, or typed by hand, is marked as a possible duplicate, to be removed or kept as separate. Two identical operations of one file are not duplicates.
 
-Until decided it enters no sum of income and spending: Transactions, Envelopes, Dashboard, Reports, 50/30/20 and the tools of MCP. Lists still show it, and screens say how many they left out. The rule is in one place: SQL `maybe_duplicate` and the views `counted_tx` and `counted_tx_parts`. The balance counts all transactions.
+Until decided it enters no sum of income and spending: Transactions, Envelopes, Dashboard, Reports, 50/30/20 and the tools of MCP. Lists still show it, and screens say how many they left out. The balance, "Saldo po" and "Razem" of one account count all transactions. The rule is in one place: SQL `maybe_duplicate` and the views `counted_tx` and `counted_tx_parts`. The balance counts all transactions.
 
 ## Categories and rules
 

@@ -168,7 +168,11 @@ import { detail, summary } from './model';
               </tbody>
               <tfoot>
                 <tr>
-                  <th scope="row" class="lead">{{ 'common.total' | transloco }}</th>
+                  <th scope="row" class="lead" data-testid="sum-label">
+                    {{
+                      (sums().business.length ? 'accounts.totalWithoutBusiness' : 'common.total') | transloco
+                    }}
+                  </th>
                   <td class="right nowrap extra" data-testid="sum-income">
                     {{ sums().income | money: 'sign' }}
                   </td>

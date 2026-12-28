@@ -166,7 +166,7 @@ const TOTALS = `coalesce(sum(-${PLN}) FILTER (WHERE ${COUNTED} AND t.amount < 0)
   count(*) FILTER (WHERE a.currency <> 'PLN') AS "foreign",
   count(*) FILTER (WHERE ${COUNTED} AND ${PLN} IS NULL) AS "noRate",
   count(*) FILTER (WHERE NOT t.transfer AND ${maybeDuplicate('t.id', 'viewer.id')}) AS duplicates,
-  coalesce(sum(t.amount) FILTER (WHERE NOT ${maybeDuplicate('t.id', 'viewer.id')}), 0) AS net`;
+  coalesce(sum(t.amount), 0) AS net`;
 
 const PREVIEW_ROWS = 100;
 const PROPOSALS = 20;
@@ -219,6 +219,8 @@ export interface BankAccountView {
   expenses: number | null;
   /** Own transfers of this month, in the currency of the account. */
   transfers: number | null;
+  /** Possible duplicates of this month not decided yet, left out of its income and spending; null as above. */
+  duplicates: number | null;
   level: Exclude<Level, 'hidden'>;
   canChange: boolean;
   /** Files may go to it: own, shared, or the administrator's to change. */
@@ -342,7 +344,10 @@ export class BankService {
               END AS balance,
               (SELECT count(*) FROM ${seenTx('$2')} t WHERE t.account_id = a.id) AS count,
               fx_rate(a.currency, current_date) AS rate,
-              m.income, m.expenses, m.transfers
+              m.income, m.expenses, m.transfers,
+              (SELECT count(*) FROM ${seenTx('$2')} t
+               WHERE t.account_id = a.id AND NOT t.transfer AND t.date BETWEEN $4::date AND $5::date
+                 AND ${maybeDuplicate('t.id', '$2')}) AS duplicates
        FROM bank_accounts a LEFT JOIN (
          SELECT t.account_id,
                 coalesce(sum(${inPln('t', '$2')}) FILTER (WHERE NOT t.transfer AND t.amount > 0), 0) AS income,
@@ -373,6 +378,7 @@ export class BankService {
         income: whole ? (a.income ?? 0) : null,
         expenses: whole ? (a.expenses ?? 0) : null,
         transfers: whole ? (a.transfers ?? 0) : null,
+        duplicates: whole ? a.duplicates : null,
         level,
         canChange: scope.allows('bank', a.id, 'write'),
         canUpload: scope.allows('bank', a.id, 'upload'),

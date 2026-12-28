@@ -192,9 +192,14 @@ h1 {
   .acts {
     width: 100%;
   }
+  /* Columns of one width, so an action alone on the last row is not the widest one. */
   .acts {
     gap: 8px;
     margin: 0;
+  }
+  .acts:has(> *) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   }
   .strip a {
     flex: 1 0 auto;

@@ -255,30 +255,33 @@ onSeeded('cards of the household screen are equally far apart', async ({ page, o
   }
 });
 
-onSeeded('the actions of a loan fill the width of a phone, the main one first', async ({ page, open }) => {
-  for (const width of [360, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    await open('/loans/{loan}');
-    const acts = await page
-      .locator('app-header .acts')
-      .locator('[appMain], [appMore]')
-      .evaluateAll((all) =>
-        all.map((e) => ({
-          main: e.hasAttribute('appMain'),
-          r: e.getBoundingClientRect().toJSON() as DOMRect,
-        })),
-      );
-    expect(acts.length).toBeGreaterThan(1);
-    const first = [...acts].sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)[0]!;
-    expect(first.main, `@${width}`).toBe(true);
-    for (const { r } of acts) {
-      expect(r.left, `@${width}`).toBeGreaterThanOrEqual(16);
-      expect(r.right, `@${width}`).toBeLessThanOrEqual(width - 16);
+onSeeded(
+  'the actions of a loan fill the width of a phone in columns of one width, the main one first',
+  async ({ page, open }) => {
+    for (const width of [360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await open('/loans/{loan}');
+      const acts = await page
+        .locator('app-header .acts')
+        .locator('[appMain], [appMore]')
+        .evaluateAll((all) =>
+          all.map((e) => ({
+            main: e.hasAttribute('appMain'),
+            r: e.getBoundingClientRect().toJSON() as DOMRect,
+          })),
+        );
+      expect(acts.length).toBeGreaterThan(1);
+      const first = [...acts].sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)[0]!;
+      expect(first.main, `@${width}`).toBe(true);
+      for (const { r } of acts) {
+        expect(r.left, `@${width}`).toBeGreaterThanOrEqual(16);
+        expect(r.right, `@${width}`).toBeLessThanOrEqual(width - 16);
+      }
+      expect(Math.max(...acts.map((a) => a.r.right)), `@${width}`).toBe(width - 16);
+      expect(new Set(acts.map((a) => Math.round(a.r.width))).size, `@${width}`).toBe(1);
     }
-    const rows = Object.values(Object.groupBy(acts, (a) => Math.round(a.r.top)));
-    for (const row of rows) expect(Math.max(...row!.map((a) => a.r.right)), `@${width}`).toBe(width - 16);
-  }
-});
+  },
+);
 
 onSeeded('dates of the tax year are split by thin lines on a phone', async ({ page, open }) => {
   const lines = () =>

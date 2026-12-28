@@ -3549,5 +3549,7 @@
   "accounts.inZlotyToday": "In zloty at today's rate: {{amount}}",
   "accounts.transfersIn": "Transfers between your accounts {{month}}: {{amount}}",
   "accounts.balanceOnly": "You see only the balance of this account.",
-  "accounts.balanceOverTime": "Balance from the first transaction to today"
+  "accounts.balanceOverTime": "Balance from the first transaction to today",
+  "accounts.duplicatesLeftOut": "Income and spending {{month}} leave out possible duplicates ({{n}}) until the transaction is decided. The balance and the total under the list count them.",
+  "accounts.totalWithoutBusiness": "Total without business accounts"
 }

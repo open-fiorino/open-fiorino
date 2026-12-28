@@ -111,6 +111,7 @@ test('Saving opens with all accounts, one opens and leads back, and the summary 
   expect(await amountOf(page.getByTestId('sum'))).toBe(6779.5);
   expect(await amountOf(page.getByTestId('sum-income'))).toBe(5000);
   expect(await amountOf(page.getByTestId('sum-expenses'))).toBe(-460.5);
+  await expect(page.getByTestId('sum-label')).toHaveText('Razem');
   await noSidewaysScroll(page);
 
   await page.getByRole('link', { name: 'mBank …0001' }).click();
@@ -174,6 +175,7 @@ test('an account without a balance, in euro, cash and of a business show as they
   await expect(page.getByTestId('total')).toContainText(z('450,00 zł'));
   await expect(page.getByTestId('expenses')).toContainText(z('−90,00 zł'));
   expect(await amountOf(page.getByTestId('sum'))).toBe(450);
+  await expect(page.getByTestId('sum-label')).toHaveText('Razem bez kont firmy');
 
   await row('Rachunki').getByRole('button', { name: 'Podaj saldo' }).click();
   const dialog = page.getByRole('dialog');
@@ -285,9 +287,15 @@ test('only the balance, a child and a hidden purchase give away no transaction, 
     });
     const list = await (await p.page.request.get(`/api/bank/transactions?account=${account}`)).json();
     expect(list.total).toBe(0);
+    const asked: string[] = [];
+    p.page.on('request', (r) => asked.push(new URL(r.url()).pathname));
     await p.page.goto(`/accounts/${account}`);
     await expect(p.page.getByTestId('balance')).toContainText(z('4 000,00 zł'));
     await expect(p.page.getByText('Widzisz tylko saldo tego konta.')).toBeVisible();
+    await p.page.waitForLoadState('networkidle');
+    expect(asked).toContain(`/api/bank/accounts/${account}`);
+    expect(asked.filter((u) => /^\/api\/bank\/(categories|personal)/.test(u))).toEqual([]);
+    p.page.removeAllListeners('request');
     await expect(p.page.getByTestId('income')).toHaveCount(0);
     await expect(p.page.locator('ui-time-chart')).toHaveCount(0);
     await expect(p.page.locator('app-transaction-list')).toHaveCount(0);
@@ -339,4 +347,77 @@ test('name, balance and removal with undo from the screen of an account', async 
   await expect(page.getByRole('link', { name: 'Konto domowe' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Cofnij' }).click();
   await expect(page.getByRole('link', { name: 'Konto domowe' })).toBeVisible();
+});
+
+test('with a possible duplicate "Razem" of an account follows its balance and a notice counts it until decided', async ({
+  page,
+}) => {
+  await signUp(page);
+  await uploadBank(
+    page.request,
+    mbankFile([
+      [before(10), 'Wynagrodzenie', 'Firma Przykład', 5000],
+      [first, 'Restauracja Przykład', '', -80],
+    ]),
+  );
+  await uploadBank(
+    page.request,
+    mbankFile([[first, 'RESTAURACJA PRZYKLAD 12', '', -80]], undefined, 'drugi.csv'),
+  );
+  const [account] = await (await page.request.get('/api/bank/accounts')).json();
+  expect(account.duplicates).toBe(1);
+  expect((await setBalance(page, account.id, 1000)).ok()).toBe(true);
+
+  await page.goto(`/accounts/${account.id}`);
+  const notice = page.getByTestId('duplicates');
+  await expect(notice).toContainText('pomijają możliwe duplikaty (1)');
+  await expect(page.getByTestId('expenses')).toContainText(z('−80,00 zł'));
+  const list = page.locator('app-transaction-list');
+  const after = async (name: string) =>
+    amountOf(
+      list
+        .getByRole('row', { name: new RegExp(name) })
+        .locator('td')
+        .last(),
+    );
+  await expect(list.getByRole('columnheader', { name: 'Saldo po' })).toBeVisible();
+  const total = list.locator('tfoot td.key');
+  await expect(total).toContainText(z('+4 840,00 zł'));
+  // The change of the balance: after the newest one, less the balance before the oldest one.
+  const change = (await after('RESTAURACJA PRZYKLAD 12')) - ((await after('Wynagrodzenie')) - 5000);
+  expect(await amountOf(total)).toBeCloseTo(change, 2);
+
+  await page.getByRole('button', { name: 'Szczegóły: RESTAURACJA PRZYKLAD 12' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'To osobna transakcja' }).click();
+  await expect(page.getByText('Zapisane. To osobna transakcja.')).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await expect(page.getByTestId('expenses')).toContainText(z('−160,00 zł'));
+  await expect(total).toContainText(z('+4 840,00 zł'));
+});
+
+test('on a phone "Usuń konto" is no wider than the other actions and stands last @phone', async ({
+  page,
+}, info) => {
+  await signUp(page);
+  await uploadBank(page.request, mbankFile([[first, 'LIDL 22', 'Lidl', -20, 980]]));
+  const [account] = await (await page.request.get('/api/bank/accounts')).json();
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto(`/accounts/${account.id}`);
+  await headerAction(page, 'Usuń konto');
+  const acts = await page
+    .locator('app-header .acts')
+    .locator('[appMain], [appMore]')
+    .evaluateAll((all) =>
+      all
+        .map((e) => ({ name: e.textContent!.trim(), r: e.getBoundingClientRect() }))
+        .sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)
+        .map((e) => ({ name: e.name, width: e.r.width })),
+    );
+  expect(acts.map((a) => a.name)).toEqual(['Zmień nazwę', 'Zmień saldo', 'Usuń konto']);
+  const widest = Math.max(...acts.slice(0, -1).map((a) => a.width));
+  expect(acts.at(-1)!.width).toBeLessThanOrEqual(widest + 1);
+  await info.attach('account-actions', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
 });

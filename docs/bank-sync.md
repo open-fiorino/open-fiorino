@@ -1,6 +1,6 @@
 # Transactions straight from a bank
 
-A person can connect their own bank accounts through [Enable Banking](https://enablebanking.com) and fetch transactions and balances with a click, instead of uploading files. It only reads: no part of it can order a payment. Files and the mailbox work as before, beside it.
+A person can connect their own bank accounts through [Enable Banking](https://enablebanking.com) and fetch transactions and balances every day or with a click, instead of uploading files. It only reads: no part of it can order a payment. Files and the mailbox work as before, beside it.
 
 > Checked against a pretended provider made from the [documentation of the API](https://enablebanking.com/docs/api/reference/). No real bank was tried yet, so after the first fetch compare a few transactions and the balance with the bank.
 
@@ -36,6 +36,14 @@ Linking accounts at Enable Banking (5) and the consent for the app (7) are two d
 - Transactions go the way of a file: the same categories, rules, own transfers and rules of hiding. A fetch that brought something is on the list of uploads and can be undone there.
 - When the person clicks, the bank gets the address and the kind of their browser, as [it asks for](https://enablebanking.com/docs/faq): such fetches are not counted into its daily limit.
 
+## Every day
+
+- A connection fetches by itself once a day, a day after the last time; "Pobieraj codziennie" on its card turns it off. "Pobierz teraz" always works and moves the next time by a day too.
+- The server looks every 15 minutes for connections whose time has come. Without the person there the bank is not told that somebody is, so its limit counts; it is often four times a day.
+- After a failure it tries again after 1, 3 and 8 hours, then once a day; after a limit of the bank not sooner than in 6 hours. An ended consent is not tried again until it is renewed.
+- It stops while the person's access is withdrawn or their role may not add files, and leaves out an account they may no longer add to.
+- There is a reminder ([reminders.md](reminders.md)) from 7 days before the end of the consent until it is renewed, and after 3 days without a good fetch. Accounts that fetch by themselves are left out of the reminder about old statements.
+
 ## The same payment from a file and from the bank
 
 A file and the bank describe a payment in different words, so the usual fingerprint does not find it ([bank-statements.md](bank-statements.md#duplicates)). Rows are matched one to one (`bank/match.ts`):
@@ -64,6 +72,6 @@ Disconnecting a bank ends its session at Enable Banking. Removing the key does s
 ## In the code
 
 - `bank-sync/source.ts`: the abstract `BankSource`; `enable-banking.ts` is its only real version. Another provider is another class.
-- `bank-sync/engine.ts`: what the provider gives turned into a statement, without a network or a clock.
+- `bank-sync/engine.ts`: what the provider gives turned into a statement, and the time of the next fetch, without a network or a clock.
 - `testing/enable-banking-server.ts`: the pretended provider for tests, used with `FAKE_BANKS`.
 - The return from the bank is a screen, not a route of the API: the session cookie is strict and does not come with a jump from another site. `state` is a random value that works once, for 30 minutes and for the person who left (`auth/steps.ts`).

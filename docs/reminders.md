@@ -24,7 +24,8 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 | End of a fixed rate | 60 days before the end of the period | the end | debts |
 | End of a deposit | 7 days before its last day | the person ends the deposit | saving |
 | Price alert | the day of the first daily close at or past the price | "Więcej" on the dashboard opens it | investing |
-| Old statements | the day the newest statement is over 30 days old | 30 days later, or a new statement; that one shows again once old | saving |
+| Connection with a bank | 7 days before the consent ends, or 3 days after the first failed fetch in a row; at once when the bank ends the consent early | renewing it, or a good fetch | saving |
+| Old statements | the day the newest statement is over 30 days old; not for accounts that fetch from a bank by themselves | 30 days later, or a new statement; that one shows again once old | saving |
 
 - Each kind is turned off on the settings screen of its pillar, card "Przypominaj, gdy": Saving (`/savings`), Investing (`/investments/settings`: price alerts, and with the Taxes add-on on also IKE and IKZE and PIT) and Debts (`/loans/settings`: installments, fixed rate). Your own are on "Ustawienia aplikacji". Everyone sets their own, also those who only look. A pillar that is off gives no reminders.
 - Payments and statements take only accounts the person sees in full.
@@ -53,4 +54,4 @@ On the screen of a share a person sets a price "at least" or "at most", in the c
 - `POST /api/reminders` (`title`, `day`, optionally `source`, such as `term:2026-12-31`, one per person), `DELETE /api/reminders/:id`.
 - Each of `due` has `title`, `note`, `date` (the day it is about, or null) and `amount` for its row on the dashboard; `text` is the whole sentence.
 - `POST /api/reminders/close` (`key`) ends one, `POST /api/reminders/reopen` (`key`) brings it back, `PUT /api/reminders/kinds` (`off`). An own reminder ended is kept as done and leaves every list.
-- The key of a reminder from data says what it is about: `ike:2026`, `pit:2026`, `bill:3:2026-12-24`, `loan:2:2026-12-25`, `statement:5:2026-10-02`, `price:7`; your own are `own:<id>`. A mark of the closest rule of the crest made before, under `rule:<rule>`, still hides its row.
+- The key of a reminder from data says what it is about: `ike:2026`, `pit:2026`, `bill:3:2026-12-24`, `loan:2:2026-12-25`, `statement:5:2026-10-02`, `bank:3:2026-12-28`, `price:7`; your own are `own:<id>`. A mark of the closest rule of the crest made before, under `rule:<rule>`, still hides its row.

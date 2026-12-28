@@ -32,6 +32,7 @@ Choices that could have gone another way, and where to change them. Rules descri
 | A statement with the number of someone else's visible account is refused, instead of making a second account; the number of a hidden one is treated as unknown, so two people may have an account with the same number | `bank.service.ts` |
 | The key of Enable Banking belongs to a person, as the free mode is for one's own accounts; a key for the whole server was rejected | `bank-sync/bank-sync.service.ts` |
 | A payment from a file and from the bank is one when the account, the day and the amount agree, each row used once; the text is not compared, as it always differs | `bank/match.ts` |
+| Banks are asked once a day and not more often, as many allow only four fetches a day without the person; after failures the gaps grow to a day | `bank-sync/engine.ts` (`planNext`) |
 | Disconnecting one bank keeps the key for the others; removing the key disconnects them all | `bank-sync/bank-sync.service.ts` |
 | Only personal accounts are asked for, not those a bank keeps apart for companies | `bank-sync/enable-banking.ts` |
 | The rule that hides new purchases does not work back | `bank/privacy.service.ts`, `hideByRule` |

@@ -17,6 +17,8 @@ interface Info {
   connections: {
     id: number;
     error: string | null;
+    fetchedAt: string | null;
+    automatic: boolean;
     expired: boolean;
     accounts: { id: number; accountId: number | null; accountName: string | null }[];
   }[];
@@ -433,6 +435,134 @@ test('nobody else sees, uses or finishes the connection of a person', async ({ b
     // Without the right to add transactions nothing more is fetched, even by the person's own connection.
     await server.sql(`UPDATE users SET role = 'viewer' WHERE household_id = $1`, [householdId]);
     expect((await ola.request.post(`/api/bank-sync/connections/${id}/fetch`)).status()).toBe(403);
+  } finally {
+    await stop();
+  }
+});
+
+test('a connection fetches by itself every day, fails and recovers, and renewing loses no day', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { bank, server, stop } = await world('bankdaily');
+  const make = (change: string) => server.sql(`UPDATE bank_connections SET ${change}`);
+  const plan = async () =>
+    (
+      await server.sql<{ hours: number | null; failures: number; error: string | null }>(
+        `SELECT round(extract(epoch FROM next_at - now()) / 3600)::int AS hours, failures, last_error AS error
+         FROM bank_connections`,
+      )
+    )[0]!;
+  const reminders = async (page: Page) =>
+    (
+      (await (await page.request.get(`/api/reminders?day=${day(0)}`)).json()) as {
+        due: { kind: string; text: string; action: string }[];
+      }
+    ).due.filter((r) => r.kind === 'bank');
+  try {
+    const page = await person(browser, server);
+    await connected(page, bank);
+    expect(await plan()).toEqual({ hours: 24, failures: 0, error: null });
+    const before = await names(page);
+    const add = (ref: string, back: number, title: string) =>
+      bank.accounts[0]!.transactions.push(bankTx(ref, back, -7, 'Sklep', title));
+
+    // Its time comes: nobody is there, so the bank is not told that somebody is.
+    add('d1', 0, 'Dzień drugi');
+    bank.asked.length = 0;
+    await make(`next_at = now()`);
+    await expect.poll(() => names(page)).toEqual([...before, 'Dzień drugi'].sort());
+    expect(bank.questions('/transactions').every((q) => !q.present.length)).toBe(true);
+    await expect.poll(plan).toEqual({ hours: 24, failures: 0, error: null });
+
+    // A failure waits an hour, the next one longer, and a good fetch ends it.
+    bank.errors.set('transactions', { status: 400, error: 'ASPSP_ERROR' });
+    await make(`next_at = now()`);
+    await expect.poll(plan).toEqual({ hours: 1, failures: 1, error: 'bank' });
+    const asked = bank.asked.length;
+    await page.waitForTimeout(1500);
+    expect(bank.asked.length, 'not in a loop').toBe(asked);
+    await make(`next_at = now()`);
+    await expect.poll(plan).toEqual({ hours: 3, failures: 2, error: 'bank' });
+    expect(await reminders(page)).toEqual([]);
+    await make(`failing_since = now() - interval '3 days'`);
+    expect((await reminders(page))[0]).toMatchObject({
+      text: expect.stringContaining('nie udaje się pobrać'),
+    });
+    bank.errors.clear();
+    await make(`next_at = now()`);
+    await expect.poll(plan).toEqual({ hours: 24, failures: 0, error: null });
+    expect(await reminders(page)).toEqual([]);
+
+    // A week before the end there is a reminder that leads to the connection.
+    await make(`valid_until = now() + interval '5 days'`);
+    expect((await reminders(page))[0]).toMatchObject({ action: 'Odnów' });
+    await page.goto('/dashboard');
+    const row = page.locator('app-todo-card').getByRole('link', { name: /Odnów/ });
+    await row.click();
+    await expect(page).toHaveURL(/\/import\?source=connect$/);
+    const card = page.locator('app-bank-connection');
+    await expect(card).toBeVisible();
+
+    // The bank ends the consent early: no more tries, then a new one brings the missed days once.
+    bank.errors.set('transactions', { status: 401, error: 'EXPIRED_SESSION' });
+    await make(`next_at = now()`);
+    await expect.poll(plan).toEqual({ hours: null, failures: 1, error: 'expired' });
+    bank.errors.clear();
+    add('d2', 2, 'W czasie przerwy');
+    await page.reload();
+    await card.getByRole('button', { name: 'Odnów zgodę' }).click();
+    await expect(card.locator('dl')).toContainText('Dodane: 1 operacja.');
+    expect(await names(page)).toEqual([...before, 'Dzień drugi', 'W czasie przerwy'].sort());
+    expect(await plan()).toEqual({ hours: 24, failures: 0, error: null });
+    expect(await reminders(page)).toEqual([]);
+  } finally {
+    await stop();
+  }
+});
+
+test('turning it off and taking the access away stop the daily fetch', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const { bank, server, stop } = await world('bankstop');
+  const due = () => server.sql(`UPDATE bank_connections SET next_at = now() - interval '1 minute'`);
+  const quiet = async (page: Page) => {
+    bank.asked.length = 0;
+    await due();
+    await page.waitForTimeout(2000);
+    expect(bank.asked).toEqual([]);
+  };
+  try {
+    const page = await person(browser, server);
+    await connected(page, bank);
+    // Old statements of accounts that fetch by themselves are no reminder.
+    await server.sql(`UPDATE bank_tx SET date = date - 20`);
+    const statements = async () =>
+      (
+        (await (await page.request.get(`/api/reminders?day=${day(-15)}`)).json()) as {
+          due: { kind: string }[];
+        }
+      ).due.filter((r) => r.kind === 'statement').length;
+    expect(await statements()).toBe(0);
+    await page.goto(SCREEN);
+    const daily = page.getByRole('checkbox', { name: 'Pobieraj codziennie' });
+    await expect(daily).toBeChecked();
+    await daily.click();
+    await expect(page.getByText('Transakcje pobierzesz tylko przyciskiem.')).toBeVisible();
+    expect(await statements()).toBe(2);
+    await quiet(page);
+    await daily.click();
+    await expect(page.getByText('Transakcje będą się pobierać codziennie.')).toBeVisible();
+    expect((await info(page)).connections[0]!.automatic).toBe(true);
+
+    // A person who may only look, then one whose access was withdrawn.
+    const me = await (await page.request.get('/api/auth/me')).json();
+    await server.sql(`UPDATE users SET role = 'viewer' WHERE id = $1`, [me.id]);
+    await quiet(page);
+    await server.sql(`UPDATE users SET role = 'owner', disabled_at = now() WHERE id = $1`, [me.id]);
+    await quiet(page);
+    await server.sql(`UPDATE users SET disabled_at = NULL WHERE id = $1`, [me.id]);
+    await due();
+    await expect.poll(() => bank.questions('/transactions').length).toBeGreaterThan(0);
   } finally {
     await stop();
   }

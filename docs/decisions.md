@@ -94,13 +94,13 @@ Choices that could have gone another way, and where to change them. Rules descri
 | The JSON export is a copy to look at; reading it back is not planned | `account/` |
 | No invitations to the app and no public profile: everyone installs OpenFiorino for themselves, `SIGNUP=open` lets an independent person in for that time | `auth/auth.service.ts` |
 
-## Chat, mail and the rest
+## AI agent, mail and the rest
 
 | Decision | Where |
 |---|---|
-| Every role may ask the chat, a child included: they see only their own data | `chat/chat.controller.ts` |
-| Consent to the chat is one for a person, not for a conversation | `chat/chat.service.ts` |
-| A question from the search is asked at once when the person has agreed, otherwise only filled in | `features/chat/chat.page.ts` |
+| 2026-12-27: no chat inside the app. It was removed with its code, API, settings and tables, as unused code that sends data outside is a risk; rejected: keeping it as an add-on that is off. `CHAT_*` left in `.env` is ignored | `apps/api/migrations` |
+| 2026-12-27: connecting an own agent is a row "Agent AI (MCP)" of Twoje konto with a window (`/settings/account?open=agent`), for every role and only for own tokens; rejected: a screen of its own | `features/settings/account.page.ts` |
+| 2026-12-27: "own MCP" means an own agent connected to the MCP server of the app; rejected: the app calling MCP servers of others | `mcp/` |
 | A dry run over MCP does the change in a database transaction and rolls it back | `db.service.ts` |
 | An empty list of senders refuses everything; a domain covers its subdomains | `mail/engine.ts` |
 | The app copies its database every day (14 kept) and before migrations change a database with data (3 kept), in a volume of its own and unencrypted, like the database beside it. A failed copy before migrations stops the start; a failed daily one is tried again an hour later | `backups/copies.ts`, `backups/update.ts` |

@@ -41,7 +41,7 @@ There is no invitation to the app. Everyone installs OpenFiorino for themselves;
 - Administrators change roles, and a home may have several. A new role works from the next click on every device.
 - An administrator changes only what they see: a hidden account does not exist for them, a balance-only one refuses, and who sees an account is still set by its owner. Purchases hidden from them stay hidden; the window before removing an account that others use says there may be some.
 - To change a child's role an administrator types their own password. An adult who was a child sees others' accounts the way their owners set in "New accounts by default"; levels set for the child disappear.
-- Someone who only looks (viewer, child) sees no buttons or fields that write and no download links; an importer sees only those of uploads, downloads and their own privacy. They keep personal settings, the layout of the dashboard, "Whose money" and Ask OpenFiorino.
+- Someone who only looks (viewer, child) sees no buttons or fields that write and no download links; an importer sees only those of uploads, downloads and their own privacy. They keep personal settings, the layout of the dashboard, "Whose money" and their own MCP tokens (Twoje konto, "Agent AI (MCP)").
 - Withdrawing access ends all sessions and MCP tokens of that person at once. Their accounts and data stay in the home, and they cannot sign in until an administrator gives the access back.
 - A home always has an administrator with access: the last one cannot lose the role or the access.
 - The only administrator who removes their account names who takes over the home, among people with access.
@@ -82,7 +82,7 @@ There is no invitation to the app. Everyone installs OpenFiorino for themselves;
 
 - A hidden account does not give itself away: an own transfer between it and a visible one is a plain expense or income for that person.
 - A statement or a broker file with the number of a hidden account works as with an unknown number; the data does not go to the hidden account.
-- The person sees the number of a hidden account in no transaction: the field of the other side is empty, and the number disappears from descriptions and payee names, also written with spaces, dashes or "PL". This covers lists, details, search, proposals, export, chat and MCP. A number the person also has on an account they see stays.
+- The person sees the number of a hidden account in no transaction: the field of the other side is empty, and the number disappears from descriptions and payee names, also written with spaces, dashes or "PL". This covers lists, details, search, proposals, export and MCP. A number the person also has on an account they see stays.
 - A category rule or a regular payment made from purchases of a hidden account is hidden too, also after the account is removed.
 - An upload without an account, such as an old empty one, is seen, undone and exported only by its author.
 

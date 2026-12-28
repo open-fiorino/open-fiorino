@@ -28,4 +28,4 @@ The server is right, unless its type is only too loose: then the server's type i
 
 Nothing to register: a new read is checked by itself once it is written as `get<T>(() => ({ url: '…' }))`, `getPage<T>(…)` or `api.get<T>('…')`. A read the check cannot match to a route fails it.
 
-Out of the check: bodies of writes, answers of MCP tools and of the chat model, and answers while the app runs.
+Out of the check: bodies of writes, answers of MCP tools, and answers while the app runs.

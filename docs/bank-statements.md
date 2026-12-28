@@ -34,7 +34,7 @@ When a reader starts describing an operation differently, it tells the descripti
 
 The same purchase may be in two statements with different descriptions. A transaction with the account, day and amount of an earlier one from another statement, or typed by hand, is marked as a possible duplicate, to be removed or kept as separate. Two identical operations of one file are not duplicates.
 
-Until decided it enters no sum of income and spending: Transactions, Envelopes, Dashboard, Reports, 50/30/20 and the tools of chat and MCP. Lists still show it, and screens say how many they left out. The rule is in one place: SQL `maybe_duplicate` and the views `counted_tx` and `counted_tx_parts`. The balance counts all transactions.
+Until decided it enters no sum of income and spending: Transactions, Envelopes, Dashboard, Reports, 50/30/20 and the tools of MCP. Lists still show it, and screens say how many they left out. The rule is in one place: SQL `maybe_duplicate` and the views `counted_tx` and `counted_tx_parts`. The balance counts all transactions.
 
 ## Categories and rules
 

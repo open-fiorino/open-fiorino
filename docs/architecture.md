@@ -7,7 +7,7 @@ mailbox ◄── IMAP, read-only ───────────────�
                                            ▼
                                   NestJS ── Postgres
                                      │
-        Yahoo Finance or EODHD, when on, and GPW (prices), NBP (rates), Eurostat (inflation, dwelling prices), ECB and the Ministry of Finance (saving rates; bond tables, when on), Claude (chat, when on)
+        Yahoo Finance or EODHD, when on, and GPW (prices), NBP (rates), Eurostat (inflation, dwelling prices), ECB and the Ministry of Finance (saving rates; bond tables, when on)
 ```
 
 One Node process serves the API, the MCP server and the files of the app. Migrations run at start. Files from outside are read in short-lived child processes (`reading/`), so a bad one cannot stop the server.
@@ -34,11 +34,10 @@ One Node process serves the API, the MCP server and the files of the app. Migrat
 | `tax` | PIT-38: FIFO at NBP rates, losses, dividends, form fields (`engine.ts`, `rules.ts`); retirement accounts (`relief.ts`, `relief-rules.ts`) |
 | `reports` | yearly reports: wealth, income and spending, categories, loans (`engine.ts`) |
 | `things` | a home, a car and other things: their value on a day, a home by the Eurostat index of dwelling prices (`engine.ts`) |
-| `mcp` | tools for an agent, on the same services as the app; reading tools shared with the chat (`read-tools.ts`) |
+| `mcp` | tools for an agent, on the same services as the app (`read-tools.ts`) |
 | `mail` | the IMAP mailbox, read-only, the password vault for PDF files, the guard of internal addresses |
 | `layout` | pillars, add-ons and a person's dashboard layout; offers to turn a pillar on when data arrives (`engine.ts`) |
 | `household` | invitations, roles, withdrawn access, the table of visibility, preview and "Whose money" (`engine.ts`) |
-| `chat` | Ask OpenFiorino: conversations, consent, limit, the model behind `ChatModel` |
 | `reminders` | a person's reminders: own and from data; ended and brought back, kinds turned off ([reminders.md](reminders.md)) |
 | `search` | transactions, shares, envelopes and loans the person sees ([search.md](search.md)) |
 
@@ -88,7 +87,7 @@ In code:
 - `ListSpec.scope` describes a list with `household`, `accounts` and `member`; `Lists` builds the condition.
 - Accounts, loans, businesses, jars, and transactions, operations, uploads and shares on them carry `canChange` from `Scope.allows(..., 'write')`. A screen shows a button only with `canChange`, not by the role alone, so no visible button ends in 403 (`e2e/roles.spec.ts`).
 - The guard of routes checks the role: GET is for everyone, changes are for `owner`. Uploads and downloads have `@Roles(...IMPORTERS)`, personal routes `@Roles(...EVERYONE)`.
-- Services check it too: every method that changes household data has `@Writes()` or, for uploads and own settings, `@Imports()`, so a route, an MCP tool and the chat get the same 403. Only an administrator gets writing tools in MCP, whatever the token.
+- Services check it too: every method that changes household data has `@Writes()` or, for uploads and own settings, `@Imports()`, so a route and an MCP tool get the same 403. Only an administrator gets writing tools in MCP, whatever the token.
 - Only adults get the table of who sees which account (`ADULTS`, `requireAdult`).
 - An MCP token acts as its owner. A read-only token acts as a `viewer` (a child stays a child, `lookOnly`), so no service lets it write.
 - Someone whose access was withdrawn (`users.disabled_at`) cannot sign in, and their sessions and tokens are gone.
@@ -98,7 +97,7 @@ In code:
 
 ## A user's account
 
-- Changing the password needs the current one and ends all other sessions. MCP tokens stay; revoke them separately in Settings.
+- Changing the password needs the current one and ends all other sessions. MCP tokens stay; revoke them separately in Twoje konto, "Agent AI (MCP)".
 - Removing the account needs the password. Own accounts and loans go with it (`ON DELETE CASCADE` from `users`). Shared accounts, envelopes, categories and rules stay for the rest. When the only owner with access leaves, they name a successor among people with access (`onLeave` in `household/engine.ts`). The last person takes the whole home. Shared prices and rates stay.
 - The export follows foreign keys with `ON DELETE CASCADE` from the person, the household, and the accounts and loans seen in full, so a new table gets into the file by itself. A row goes in when all its parents do. It leaves out sessions, backup codes, invitations, envelopes and jars a child does not see, and the columns `*_hash`, `*_secret`, `user_id` and `household_id`. The id of an account or loan hidden from the person is empty in every table.
 - Five wrong passwords in a row block checking for a minute, as with signing in.

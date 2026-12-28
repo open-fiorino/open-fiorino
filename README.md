@@ -23,9 +23,8 @@ The app speaks Polish and English: it opens in the language of the browser, and 
 - Yearly reports: where the growth of savings and investments came from, income and spending by month, categories against the year before, loan interest by year; CSV and print. The change of net wealth in the year can be shared as a picture, in percentages unless amounts are switched on.
 - Retirement accounts: IKE and IKZE limits since 2020 with sources, a planned deposit with a preview, the IKZE tax relief, PPK deposits by payer, OKI from 2027 and the tax dates of the year.
 - PIT-38 for a chosen year: sales with their purchases (FIFO) and NBP rates, losses of past years, foreign dividends, comparison with PIT-8C, CSV and print.
-- MCP server: an AI agent answers questions about your data, and with a writing token adds transactions (also from screenshots), changes categories and envelopes, and records overpayments and rate changes.
+- MCP server: your own AI agent answers questions about your data, and with a writing token adds transactions (also from screenshots), changes categories and envelopes, and records overpayments and rate changes.
 - Statements from a mailbox: OpenFiorino reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `OPENFIORINO_SECRET_KEY`.
-- Ask OpenFiorino: questions in plain words, answers with the app's own numbers and "how it was counted". Off by default; the administrator turns it on with a Claude API key.
 - Household: invitations by a link valid for 7 days, roles, access withdrawn at once on every device, who sees which account, a preview of what another person sees, hidden purchases.
 - A crest of five rules of a good investor and moments worth remembering, for habits, not for wealth; an invitation to a home shows only what you switch on.
 - Two-step sign-in, a list of devices, download of all your data as JSON, removal of the account.
@@ -143,8 +142,7 @@ The chart above comes from `npm run build && npm run shots`, made of invented da
 | [docs/administration.md](docs/administration.md) | the `openfiorino` command: accounts, access given back, backup and restore |
 | [docs/sign-in.md](docs/sign-in.md) | two-step sign-in and devices |
 | [docs/search.md](docs/search.md) | search across the app |
-| [docs/mcp.md](docs/mcp.md) | connecting an AI agent |
-| [docs/chat.md](docs/chat.md) | Ask OpenFiorino: turning it on, what leaves the server, limits |
+| [docs/mcp.md](docs/mcp.md) | connecting your own AI agent: tokens, scopes, tools |
 | [docs/mail-import.md](docs/mail-import.md) | statements from a mailbox, password vault |
 | [docs/access-tests.md](docs/access-tests.md) | how access is tested, route by route |
 | [docs/answers.md](docs/answers.md) | how the types of the web app are checked against the answers of the server |

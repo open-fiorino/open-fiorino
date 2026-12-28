@@ -99,7 +99,7 @@ Technical things are done once. Only the logic in services differs.
 | Role on a route | reading for everyone, writing for owner and manager by default; otherwise `@Roles(...)` |
 | A way of signing in | an entry in `auth/ways.ts`, `@SignInWay('…')` on each route of its own |
 | "Confirm it is you" | `@Confirmed()` on the route; `@Confirmed('sometimes')` and `auth.requireConfirmed(session)` where only some requests need it. The web app opens its window by itself after the refusal |
-| Role in a service | `@Writes()` on every method that changes household data (`@Writes('owner')`: owner only); it also covers MCP and the chat |
+| Role in a service | `@Writes()` on every method that changes household data (`@Writes('owner')`: owner only); it also covers MCP |
 | Data of a request | `@ValidBody(Schema)`, `@ValidQuery(Schema)` with a zod schema |
 | A list | `ListSpec` + `@ListParams(SPEC)` + `lists.page(SPEC, user, query)`: pages, sorting, `q` and filters come with it |
 | Database | `Db`: `query`, `one`, `first` (the row must exist), `tx`; always with `$1` parameters |

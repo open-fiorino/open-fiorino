@@ -43,7 +43,7 @@ On the screen of a share a person sets a price "at least" or "at most", in the c
 
 - In help (`/help`, linked from "Ustawienia aplikacji"): questions and answers with a search that also works without Polish letters. The searched word is in the address (`?question=`).
 - Questions are listed in `apps/web/src/app/features/settings/help.ts` and their texts are in `pl.json`; a change in how the app works changes them too.
-- Without an answer it leads to Ask OpenFiorino, when it is on.
+- One answer says where to connect an AI agent: Twoje konto, "Agent AI (MCP)".
 
 ## API
 

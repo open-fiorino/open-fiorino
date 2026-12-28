@@ -86,7 +86,7 @@ The copy gets its name only when it is complete, and old ones go only after that
 - The copy holds everything: data of all homes, hashes of passwords, keys of two-step sign-in. It is not encrypted, so keep it like the server itself.
 - `OPENFIORINO_SECRET_KEY` is not in it. Keep the key apart: with a lost key saved passwords of mailboxes and PDF files have to be typed again.
 - Restoring is all or nothing. A wrong, cut or empty file, or a copy from a newer app, changes nothing. An older copy is brought up to date when the app starts. Restore only copies you made: a copy is a program for the database.
-- Afterwards everyone signs in again, and one-time links end, as old ones would come back to life. MCP tokens of the copy work again, also those revoked since; look at them in Ask OpenFiorino.
+- Afterwards everyone signs in again, and one-time links end, as old ones would come back to life. MCP tokens of the copy work again, also those revoked since; look at them in Twoje konto, "Agent AI (MCP)".
 - An app older than its database does not start and says so. Update it, or restore a copy made before the update.
 - Without `--yes` the command only says how many accounts and homes would be replaced.
 - A restore refuses, changes nothing and ends with code 1 while the app runs, however long it has been idle, while another restore runs, or while anything else is connected to the database. The running app holds a lock in the database for that, and takes it again after the database restarts; a stopped or crashed app holds nothing, so a restore works at once.

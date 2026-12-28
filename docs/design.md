@@ -75,7 +75,7 @@ Only controls over something else are glass: the bottom menu of a phone. Never c
 
 ## The menu of a computer
 
-All navigation is on the left, under the band (`shell/shell.ts`): the dashboard, reports and the chat, the three pillars, then Import; the person at the bottom.
+All navigation is on the left, under the band (`shell/shell.ts`): the dashboard and reports, the three pillars, then Import; the person at the bottom.
 
 - Three states, switched by the icon at the left of the logo, which never moves and draws the present state: icons with names (248 px), icons only (70 px), hidden. The state is kept in this browser (`shell/side-menu.ts`) and set on the page before the first paint, so nothing jumps.
 - Every icon keeps its place in every state. With icons only, the names stay for a screen reader and show in a tip on pointing and on focus; counts stand on the icon.
@@ -156,6 +156,7 @@ At the bottom stand the dashboard, every pillar that is on, and a round button w
 | The month a screen shows | `ui-month-picker` |
 | Everything a pillar lets set | a settings screen, the last entry of the pillar ("Ustawienia"): cards of rows, each shows its present value and opens a window to change it; a switch is a box, one of a few a radio. Rows are `app-setting-row`, an add-on of the pillar `app-addon-check`, reminders `app-reminder-options`, all in `features/settings`. Saving (`/savings`), Investing (`/investments/settings`) and Debts (`/loans/settings`) |
 | What concerns the whole app | "Ustawienia aplikacji" (`/settings`): pillars, add-ons of no pillar, own reminders, the account and help |
+| What belongs to one person | a row of Twoje konto (`/settings/account`), the same cards of rows; each window has an address, `?open=<row>`, e.g. `?open=agent` for "Agent AI (MCP)" |
 | A picture of a card for social media | `ui-share-button` in `uiCardActions` opens `ui-share-dialog`; the card is drawn by `drawCard` (`ui/share-card.ts`) with one frame for every card: title and lead in one line, a big number, a note, the chart in a panel, two facts, and the wordmark at the bottom right edge (white on neon). `SITE_ADDRESS` there is empty until the site has an address; then the circle and the address stand in place of the wordmark. A line chart inside the panel is `drawLines` (`ui/share-line.ts`), the months of a year `drawBars` (`ui/share-bars.ts`, with levels at the right when given an `axis`), the way to a goal `drawGoal` (`ui/share-goal.ts`); a card with amounts offers them with `offerAmounts`; content of the window (e.g. a field for the picture only) stands above the options |
 
 ## Tables and marks of trades

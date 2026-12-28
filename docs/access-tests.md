@@ -41,7 +41,7 @@ What the app promises is in [SECURITY.md](../SECURITY.md). This is how it is che
 - XML: default limits of the parser (nesting, entities).
 - Mail: 25 MB for a message, 10 MB for an attachment, MIME depth 8.
 - The guard of mailbox addresses: private, loopback, link-local, CGNAT, multicast, IPv6 with IPv4 inside, NAT64, numeric forms of IPv4, DNS asked again before every connection.
-- Prices, rates, inflation and the chat go only to fixed addresses.
+- Prices, rates and inflation go only to fixed addresses.
 - Logs and errors: no passwords, tokens, keys or amounts; a 500 says only "Internal server error".
 - Production dependencies: `npm audit --omit=dev` finds nothing. Development tools: 2 low, not in the image.
 

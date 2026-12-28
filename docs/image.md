@@ -69,7 +69,7 @@ Then `docker compose up -d` and open the address. The first account closes sign-
 
 ## Settings
 
-All of them are variables of the environment. [.env.example](../.env.example) describes those people change: who may sign up and how they sign in, the provider, the chat, the mailbox, outside rates. A line there may be left out or empty for its default, apart from `SIGN_IN_METHODS`, which may not be empty. `OPENFIORINO_BIND`, `OPENFIORINO_PORT` and `POSTGRES_PASSWORD` there belong to the `compose.yml` of the code, not to the app.
+All of them are variables of the environment. [.env.example](../.env.example) describes those people change: who may sign up and how they sign in, the provider, the mailbox, outside rates. A line there may be left out or empty for its default, apart from `SIGN_IN_METHODS`, which may not be empty. `OPENFIORINO_BIND`, `OPENFIORINO_PORT` and `POSTGRES_PASSWORD` there belong to the `compose.yml` of the code, not to the app.
 
 | Only for the image | Meaning |
 |---|---|

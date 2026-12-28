@@ -4,11 +4,13 @@ OpenFiorino has an MCP server at `/api/mcp` (Streamable HTTP). Through it an age
 
 ## Connecting
 
-Create a token in Settings and pick its scope. The app shows a ready command for Claude Code:
+Open Twoje konto (`/settings/account`), the row "Agent AI (MCP)". Its window has the address of the server, how to connect, the list of your tokens and revoking. Create a token there and pick its scope; the app asks to confirm it is you first and shows a ready command for Claude Code:
 
 ```bash
 claude mcp add --transport http openfiorino http://localhost:4400/api/mcp --header "Authorization: Bearer TOKEN"
 ```
+
+Every role, a viewer and a child too, manages only their own tokens. The row shows how many tokens are active, or that none is connected. `/settings/account?open=agent` opens the window directly.
 
 In another program give the same address and header. It must run on a computer that can reach OpenFiorino. Then show the screenshots and write: "Add these transactions to OpenFiorino".
 
@@ -58,7 +60,7 @@ Writing ("read and write"):
 
 Dry run: every writing tool except `create_account` and `delete_transaction` has `dryRun`, `true` by default. It checks everything as when saving and shows the effect but saves nothing; the answer has `saved: false`. Loan tools show the loan `before` and `after`, `set_transaction_category` the number of similar transactions that would change (`changed`).
 
-The chat in the app has the reading tools except `list_categories` and `find_instrument` ([chat.md](chat.md)). An agent sees and changes the same as the token's owner: the same services, roles and levels.
+An agent sees and changes the same as the token's owner: the same services, roles and levels.
 
 The rate in `add_transactions` is how much of the account currency 1 unit of the price currency cost at the moment of the trade. Left out, it follows from `amount`, and without the amount it is the average NBP rate of the day. When price and account share a currency, leave it empty. The answer gives the rate and its source (`fxRate`, `fxSource`).
 

@@ -85,7 +85,7 @@
           @if (me()) {
             <app-setting-row
               [label]="'tax.rateAndBusiness' | transloco"
-              [hint]="'investments.rateHint' | transloco"
+              [hint]="'investments.taxRateHint' | transloco"
               [value]="taxText()"
               [editable]="canImport()"
               (opened)="show('tax')"
@@ -99,7 +99,7 @@
   </ui-card>
 
   <ui-card [heading]="'settings.remindWhen' | transloco" data-testid="investing-reminders">
-    <app-reminder-options [kinds]="['ike', 'pit', 'price']" [titled]="false" />
+    <app-reminder-options [kinds]="reminderKinds()" [titled]="false" />
   </ui-card>
 </div>
 

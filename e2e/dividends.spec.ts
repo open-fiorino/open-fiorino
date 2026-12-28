@@ -250,3 +250,20 @@ test('all certain missing dividends are added at once, and one undo leaves the o
   await expect(card.getByRole('listitem')).toHaveCount(3);
   expect(await operations()).toEqual(earlier);
 });
+
+test('the rate of a dividend in a foreign currency says an empty field takes the NBP average', async ({
+  page,
+}) => {
+  await signUp(page);
+  const res = await page.request.post('/api/investments/accounts', {
+    data: { name: 'Akcje', broker: 'xtb', wrapper: 'regular' },
+  });
+  expect(res.ok(), await res.text()).toBe(true);
+  await page.goto('/investments/assets');
+  await page.getByRole('button', { name: 'Dodaj transakcję' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Rodzaj').selectOption({ label: 'Dywidenda' });
+  await dialog.getByLabel('Waluta ceny').selectOption('USD');
+  await expect(dialog.getByText('PLN za 1 USD. Puste pole: średni kurs NBP z dnia operacji')).toBeVisible();
+  await expect(dialog.getByText(/IKZE/)).toHaveCount(0);
+});

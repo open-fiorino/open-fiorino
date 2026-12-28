@@ -149,6 +149,10 @@ test('an add-on switched off is switched on again from the settings of its pilla
   await expect(row(page, /^Podatek i firma/)).toContainText('liniowy, 19%');
   await page.getByRole('checkbox', { name: /^Pokazuj podatki/ }).uncheck();
   await expect(row(page, /^Podatek i firma/)).toHaveCount(0);
+  const reminders = page.getByTestId('investing-reminders');
+  await expect(reminders.getByLabel(/wpłaty na IKE/)).toHaveCount(0);
+  await expect(reminders.getByLabel(/zeznania rocznego/)).toHaveCount(0);
+  await expect(reminders.getByLabel(/Twojej ceny/)).toBeVisible();
   await page.getByRole('checkbox', { name: /^Pokazuj podatki/ }).check();
   await expect(row(page, /^Podatek i firma/)).toContainText('liniowy, 19%');
 });

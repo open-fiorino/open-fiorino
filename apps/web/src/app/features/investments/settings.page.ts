@@ -5,6 +5,7 @@ import { Auth } from '../../core/auth';
 import { Failure } from '../../core/failure';
 import { Features } from '../../core/features';
 import { tr } from '../../core/i18n';
+import type { ReminderKind } from '../../core/reminders';
 import { today } from '../../core/today';
 import { Header } from '../../shell/header';
 import { Button, Card, Icon, longMonth, money, Notice, plural, quantity, Skeleton } from '../../ui';
@@ -107,6 +108,9 @@ export class InvestingSettingsPage {
     return s?.saved ? taxRateText(s) : '';
   });
   /** The window of the class needs a share or a fund to pick. */
+  protected readonly reminderKinds = computed<ReminderKind[]>(() =>
+    this.features.on('tax') ? ['ike', 'pit', 'price'] : ['price'],
+  );
   protected readonly canNote = computed(() => this.canWrite() && !!this.mix()?.instruments.length);
 
   protected show(w: Window | null) {

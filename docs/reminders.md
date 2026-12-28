@@ -23,7 +23,7 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 | Price alert | the day of the first daily close at or past the price | closing | investing |
 | Old statements | the day the newest statement is over 30 days old | closing or a new statement | saving |
 
-- Each kind is turned off on the settings screen of its pillar, card "Przypominaj, gdy": Saving (`/savings`), Investing (`/investments/settings`: IKE and IKZE, PIT, price alerts) and Debts (`/loans/settings`: installments, fixed rate). Your own are on "Ustawienia aplikacji". Everyone sets their own, also those who only look. A pillar that is off gives no reminders.
+- Each kind is turned off on the settings screen of its pillar, card "Przypominaj, gdy": Saving (`/savings`), Investing (`/investments/settings`: price alerts, and with the Taxes add-on on also IKE and IKZE and PIT) and Debts (`/loans/settings`: installments, fixed rate). Your own are on "Ustawienia aplikacji". Everyone sets their own, also those who only look. A pillar that is off gives no reminders.
 - Payments and statements take only accounts the person sees in full.
 - On Taxes, "Remind me" saves your own reminder 3 days before a date (today at the earliest); "Undo" removes it.
 

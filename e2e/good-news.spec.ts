@@ -111,9 +111,7 @@ test('a tap on the strip opens the crest, the spending of the month or the scree
   await expect(good).toHaveAttribute('data-kind', 'rule');
 });
 
-test('no row of things to do is an achievement or a rule', async ({
-  page,
-}) => {
+test('no row of things to do is an achievement or a rule', async ({ page }) => {
   await home(page);
   await page.goto('/dashboard');
   const todo = page.getByTestId('todo');

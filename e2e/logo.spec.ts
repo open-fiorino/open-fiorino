@@ -32,21 +32,24 @@ const whole = (page: Page) =>
     };
   });
 
-/** When the first piece of the logo shows and the last one, in ms from the start of the page. */
-const times = (page: Page) => page.evaluate(() => (window as unknown as { logoTimes: number[] }).logoTimes);
+/** How long the logo is planned to write itself, in ms. Its events come late on a busy machine, the plan does not. */
+const planned = (page: Page) => page.evaluate(() => (window as unknown as { logoPlan: number }).logoPlan);
 
 test('the logo writes itself once after the page loads in about 1.2 s, and holds nothing up @phone', async ({
   page,
 }) => {
   await page.addInitScript(() => {
-    const at: number[] = [];
-    (window as unknown as { logoTimes: number[] }).logoTimes = at;
-    for (const type of ['animationstart', 'animationend'])
-      document.addEventListener(
-        type,
-        (e) => (e.target as Element).closest('ui-logo') && at.push(performance.now()),
-        true,
-      );
+    const plan = (e: Event) => {
+      if (!(e.target as Element).closest('ui-logo')) return;
+      document.removeEventListener('animationstart', plan, true);
+      const times = document
+        .getAnimations()
+        .filter((a) => ((a.effect as KeyframeEffect).target as Element | null)?.closest('ui-logo'))
+        .map((a) => a.effect!.getComputedTiming());
+      (window as unknown as { logoPlan: number }).logoPlan =
+        Math.max(...times.map((t) => Number(t.endTime))) - Math.min(...times.map((t) => t.delay!));
+    };
+    document.addEventListener('animationstart', plan, true);
   });
   const errors: string[] = [];
   // A visitor is told 401 by the check for a session.
@@ -61,8 +64,7 @@ test('the logo writes itself once after the page loads in about 1.2 s, and holds
   await expect.poll(() => running(page)).toBeGreaterThan(0);
   expect((await pieces(page)).seen).toBeLessThan((await pieces(page)).all);
   await expect.poll(() => running(page), { intervals: [50] }).toBe(0);
-  const at = await times(page);
-  const took = Math.max(...at) - Math.min(...at);
+  const took = await planned(page);
   expect(took).toBeGreaterThan(1100);
   expect(took).toBeLessThan(1600);
   const done = await pieces(page);

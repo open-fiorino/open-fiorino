@@ -10,9 +10,9 @@ concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  tests:
+  fast:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,6 +23,25 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+      - run: npm run check:fast
+
+  # Two workers a machine: each test may start servers of its own, and four of them make one another late.
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
       # Without these two the tests of copies and of the film are skipped.
       - name: Install the client of PostgreSQL 18 and ffmpeg
         run: |
@@ -30,11 +49,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends postgresql-client-18 ffmpeg
           echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: npm run check
+      - run: npm run build
+      - run: npm run db
+      - run: npm run e2e -- --workers=2 --shard=${{ matrix.part }}/3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: test-results
+          name: test-results-${{ matrix.part }}
           path: test-results
           retention-days: 7
           if-no-files-found: ignore

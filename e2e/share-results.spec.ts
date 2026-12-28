@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
-import { joinHousehold, setLevel, signUp, upload, xtbFile } from './helpers';
+import { joinHousehold, keepAnswers, setLevel, signUp, upload, xtbFile } from './helpers';
 
 /** The fake price source: every symbol swings the same way. */
 const fakeClose = (date: string) =>
@@ -66,10 +66,7 @@ test('the portfolio card shows the return the app puts beside the market @phone'
     (await page.locator('ui-stat', { hasText: 'Rynek' }).locator('strong').textContent())!.trim(),
   );
 
-  const answers: unknown[] = [];
-  page.on('response', async (r) => {
-    if (r.url().includes('/api/investments/series/card')) answers.push(await r.json());
-  });
+  const answers = await keepAnswers(page, /\/api\/investments\/series\/card/);
   await page.getByRole('button', { name: 'Udostępnij wynik portfela' }).click();
   const dialog = page.getByRole('dialog', { name: 'Udostępnij: mój portfel' });
   const picture = dialog.getByRole('img', { name: /^Mój portfel/ });
@@ -79,8 +76,8 @@ test('the portfolio card shows the return the app puts beside the market @phone'
   );
   expect(nb((await picture.getAttribute('aria-label'))!)).toBe(`Mój portfel: ${ownText} od marca 2024.`);
   await expect.poll(() => answers.length).toBe(1);
-  const [answer] = answers as { amounts: unknown }[];
-  expect(answer!.amounts).toBeNull();
+  const answer = JSON.parse(answers[0]!) as { amounts: unknown };
+  expect(answer.amounts).toBeNull();
   expect(JSON.stringify({ ...answer, amounts: undefined })).not.toMatch(AMOUNTS);
 
   await dialog.getByRole('button', { name: 'Porównaj' }).click();
@@ -180,10 +177,7 @@ test('the year card shows the result of the year the results page shows @phone',
   await expect(months).toContainText('Razem');
   const together = /Razem ([+−][\d ]+ zł)/.exec(nb((await months.textContent())!).replace(/\s+/g, ' '))![1]!;
 
-  const answers: { amounts: unknown; months: unknown[]; bought: number }[] = [];
-  page.on('response', async (r) => {
-    if (r.url().includes('/api/investments/series/year-card')) answers.push(await r.json());
-  });
+  const answers = await keepAnswers(page, /\/api\/investments\/series\/year-card/);
   await months.getByRole('button', { name: 'Udostępnij rok 2025' }).click();
   const dialog = page.getByRole('dialog', { name: 'Udostępnij: mój rok 2025' });
   const picture = dialog.getByRole('img', { name: /^Mój rok 2025/ });
@@ -192,10 +186,10 @@ test('the year card shows the result of the year the results page shows @phone',
     /^Mój rok 2025: [+−]\d+,\d%, od stycznia do grudnia\.$/,
   );
   await expect.poll(() => answers.length).toBe(1);
-  const [answer] = answers;
-  expect(answer!.amounts).toBeNull();
-  expect(answer!.months).toHaveLength(12);
-  expect(answer!.bought).toBe(2);
+  const answer = JSON.parse(answers[0]!) as { amounts: unknown; months: unknown[]; bought: number };
+  expect(answer.amounts).toBeNull();
+  expect(answer.months).toHaveLength(12);
+  expect(answer.bought).toBe(2);
   expect(JSON.stringify({ ...answer, amounts: undefined })).not.toMatch(AMOUNTS);
 
   await dialog.getByRole('button', { name: 'Kwoty' }).click();

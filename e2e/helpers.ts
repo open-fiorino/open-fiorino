@@ -255,3 +255,17 @@ export async function startEnvelopes(request: APIRequestContext, month: string) 
   });
   expect(r.ok(), await r.text()).toBe(true);
 }
+
+/**
+ * Bodies of the answers whose address fits, as the page asks for them. They are read before the page gets them:
+ * read afterwards, a body may already be dropped by the browser.
+ */
+export async function keepAnswers(page: Page, address: string | RegExp): Promise<string[]> {
+  const kept: string[] = [];
+  await page.route(address, async (route) => {
+    const response = await route.fetch();
+    kept.push(await response.text());
+    await route.fulfill({ response });
+  });
+  return kept;
+}

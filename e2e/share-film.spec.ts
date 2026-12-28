@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type APIRequestContext, type Download, expect, type Page, test } from '@playwright/test';
-import { signUp, upload, xtbFile } from './helpers';
+import { keepAnswers, signUp, upload, xtbFile } from './helpers';
 
 const HISTORY: Parameters<typeof xtbFile>[0] = [
   ['Deposit', null, '2024-03-04T08:00:00', 20000, 'Blik'],
@@ -94,10 +94,7 @@ test('the portfolio card is a film by default: an H.264 MP4 that starts and ends
   test.skip(!hasFfmpeg, 'needs ffmpeg and ffprobe');
   test.slow();
   await download(page);
-  const scripts: string[] = [];
-  page.on('response', async (r) => {
-    if (r.url().endsWith('.js')) scripts.push(await r.text().catch(() => ''));
-  });
+  const scripts = await keepAnswers(page, /\.js$/);
   await withHistory(page);
   const dialog = await openPortfolio(page);
   const share = dialog.getByRole('button', { name: /^(Udostępnij|Przygotowuję film…)$/ });
@@ -166,10 +163,7 @@ test('the portfolio card is a film by default: an H.264 MP4 that starts and ends
 });
 
 test('the library of the film is loaded only when a film is made', async ({ page }) => {
-  const scripts: string[] = [];
-  page.on('response', async (r) => {
-    if (r.url().endsWith('.js')) scripts.push(await r.text().catch(() => ''));
-  });
+  const scripts = await keepAnswers(page, /\.js$/);
   await withHistory(page);
   await page.goto('/investments/assets?view=mix');
   await page.getByRole('button', { name: 'Udostępnij skład portfela' }).click();

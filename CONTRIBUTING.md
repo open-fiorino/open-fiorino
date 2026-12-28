@@ -25,7 +25,7 @@ Ideas, bug reports and changes are welcome, in English or Polish.
 4. `npm run check` must pass. It takes a few minutes; `npm run check:fast` leaves out the browser tests.
 5. Open a pull request: what changes for a person, why, and pictures of changed screens with invented data.
 
-GitHub then runs `npm run check`, looks for known holes in the libraries and the image, and starts the app from `compose.yml` (`.github/workflows/check.yml`). When a browser test fails there, its trace is in the `test-results` of the run.
+GitHub then runs the steps of `npm run check`, the browser tests in three parts, looks for known holes in the libraries and the image, and starts the app from `compose.yml` (`.github/workflows/check.yml`). When a browser test fails there, its trace is in the `test-results` of that part.
 
 Good first changes:
 

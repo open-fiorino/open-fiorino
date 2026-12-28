@@ -91,9 +91,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       >
         <ui-icon [name]="look().icon" [size]="22" />
       </button>
-      <a class="brand" routerLink="/"
-        ><ui-logo ink="white" /><small [title]="user()?.household ?? ''">{{ user()?.household }}</small></a
-      >
+      <a class="brand" routerLink="/"><ui-logo ink="white" /></a>
     </header>
     <nav
       id="menu"
@@ -316,23 +314,15 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     .brand {
       display: flex;
       flex: 1;
-      flex-direction: column;
+      align-items: center;
       justify-content: center;
-      gap: 2px;
       min-width: 0;
       height: 100%;
-      padding: 0 12px 0 8px;
-      overflow: hidden;
       color: var(--on-neon);
       text-decoration: none;
     }
-    .brand small {
-      overflow: hidden;
-      color: var(--on-neon-2);
-      font-size: var(--type-s);
-      line-height: 1.3;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .brand ui-logo {
+      translate: 0 calc((0.5 - var(--capitals)) * 1em);
     }
     /* Under the band, a little darker than the page. */
     .side {
@@ -662,7 +652,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
 })
 export class Shell {
   protected readonly auth = inject(Auth);
-  protected readonly user = this.auth.user;
   private readonly whoseMenu = viewChild(WhoseMenu);
   protected readonly tone = computed(() => this.whoseMenu()?.myTone() ?? 0);
   protected readonly features = inject(Features);

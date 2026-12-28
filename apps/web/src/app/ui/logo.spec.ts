@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { LOGO_TIME, logoPieces } from './drawing/logo';
-import { WORDMARK_SHEET, WORDMARK_TIME, wordmark } from './drawing/wordmark';
+import { WORDMARK_CIRCLE_TIME, WORDMARK_SHEET, WORDMARK_TIME, wordmark } from './drawing/wordmark';
 import { Logo, LOGO_WIDTH } from './logo';
 
 const show = (height = 40) => {
@@ -43,7 +43,8 @@ describe('the logo with the name', () => {
     }
   });
 
-  it('draws the circle first, within its time, then the letters, within 2.4 s', () => {
+  it('draws the circle by 0.45 s, then the letters by 1.2 s, in the order of the pen', () => {
+    expect([WORDMARK_CIRCLE_TIME, WORDMARK_TIME]).toEqual([450, 1200]);
     for (const thick of [true, false]) {
       const { pieces } = wordmark(thick, 'dark');
       const firstLetter = pieces.findIndex((p) => !p.circle);
@@ -51,9 +52,10 @@ describe('the logo with the name', () => {
       expect(pieces.slice(firstLetter).every((p) => !p.circle)).toBe(true);
       expect(pieces[0]!.delay).toBe(0);
       expect(pieces.every((p, i) => !i || p.delay >= pieces[i - 1]!.delay)).toBe(true);
-      expect(pieces[firstLetter - 1]!.delay).toBeLessThan(LOGO_TIME);
-      expect(pieces[firstLetter]!.delay).toBeGreaterThanOrEqual(LOGO_TIME);
-      expect(pieces.at(-1)!.delay).toBeLessThan(WORDMARK_TIME);
+      expect(pieces[firstLetter - 1]!.delay).toBeLessThan(450);
+      expect(pieces[firstLetter]!.delay).toBeGreaterThanOrEqual(450);
+      expect(pieces.at(-1)!.delay).toBeLessThan(1200);
+      expect(pieces.at(-1)!.delay).toBeGreaterThan(1150);
     }
   });
 
@@ -68,6 +70,23 @@ describe('the logo with the name', () => {
       expect(all.at(-1)).toBe(hex);
       expect(all[0]).toBe('rgb(3 181 241)');
       expect(new Set(all).size).toBeGreaterThan(30);
+    }
+  });
+
+  it('knows the middle of its capital letters, the O and the F, without the tail of the "p"', () => {
+    for (const thick of [true, false]) {
+      const { pieces, capitals } = wordmark(thick, 'dark');
+      const heights = (all: typeof pieces) =>
+        all.flatMap((p) =>
+          p.d
+            .slice(1)
+            .split('L')
+            .map((q) => numbers(q)[1]!),
+        );
+      const caps = heights(pieces.filter((p) => p.capital));
+      expect(capitals).toBeCloseTo((Math.min(...caps) + Math.max(...caps)) / 2, 0);
+      expect(pieces.filter((p) => p.capital && !p.circle).length).toBeGreaterThan(5);
+      expect(Math.max(...heights(pieces))).toBeGreaterThan(Math.max(...caps) + 50);
     }
   });
 

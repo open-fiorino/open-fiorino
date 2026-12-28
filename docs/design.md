@@ -44,7 +44,8 @@ Text on neon is light (`--on-neon`, `--on-neon-2`) and stands on its dark part.
 
 Every signed-in screen starts with one `app-header` (`shell/header.ts`), and nothing else has the title.
 
-- The band holds only the icon of the menu's state, the logo with the name of the home under it, and the title with the levels above it. No amounts there: they belong to the first card, with their label.
+- The band holds only the icon of the menu's state, the logo alone, and the title with the levels above it. The name of the home is on the household screen and in the menu of a phone, not on the band.
+- The logo stands in the middle of the room between the icon and the right edge of the whole menu (248 px), in every state of the menu. Up and down, the middle of its capital letters (the O and the F) is the middle of the band; the tail of the "p" does not count, or the letters would look too high. No amounts there: they belong to the first card, with their label.
 - On a computer the band is 64 px on every screen (`--band`). One gradient runs over the whole window. It stays while the page scrolls, and so does the menu under it. What sticks or gets the focus stops below the band.
 - On a computer the title starts at one place in every state of the menu, after the logo (`--corner`). The pillar is not named above it, the menu shows it; a screen deeper than an entry, such as a loan, has the entry above. The open view of an entry with views is named after a slash: "Budżet / Wydatki".
 - A long title is cut with an ellipsis and shows in full on pointing.
@@ -175,7 +176,7 @@ Every icon, picture and badge is drawn by hand, by the code in `ui/drawing`: lin
   - Size by `height`: 40 px on the band, 48 px on sign-in and the first run, 44 px on a share card. Small letters take 3/8 of the height; the rest is for tall letters and the tail of the "p". Up to 100 px the line is thicker, above it thinner.
   - Inks: `dark` letters (`#061b31`) on light backgrounds, `white` letters on the dark band, the circle in its colours in both; `mono` is all white, for neon (share cards).
   - Where the whole name does not fit, the circle stands alone (a container query), never a cut name.
-  - The first one after the page loads writes itself in 2.4 s with CSS alone, the circle in the first 1.1 s, then the letters; it moves nothing. Later ones and people who want less motion get it finished.
+  - The first one after the page loads writes itself in 1.2 s with CSS alone, the circle in the first 0.45 s, then the letters; it moves nothing. Later ones and people who want less motion get it finished.
   - The circle alone stays for the icons in `public/` (tab, phone, manifest; the same drawing, never moving) and beside the site address on a share card.
 - `ui-icon`: lines in the colour of the text. New ones go to `icons.ts`.
 - `ui-envelope`, `ui-jar`: tiles of Envelopes with a level of what is left; `ui-ring`: shares of a sum with the chosen slice; `ui-stepper`: an amount with − and +.

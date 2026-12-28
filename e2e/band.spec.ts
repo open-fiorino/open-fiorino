@@ -114,15 +114,13 @@ test('names of 60 letters, a long title, a long button and four views fit, and e
   for (const width of [1000, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/dashboard');
-    expect(await contrasts(browser, page, '.corner .brand', 'span, small'), `${width}`).toEqual([]);
     expect(await contrasts(browser, page, 'app-person-menu', 'button'), `${width}`).toEqual([]);
   }
   const long = 'Kredyt hipoteczny na mieszkanie w Krakowie i garaż podziemny';
   expect(long).toHaveLength(60);
   const id = await loan(page, long);
   const name = 'Konstancja Maria Wielkopolska-Konstantynopolitańczykowianecz';
-  for (const data of [{ name }, { household: name }])
-    expect((await page.request.patch('/api/auth/me', { data })).ok()).toBe(true);
+  expect((await page.request.patch('/api/auth/me', { data: { name } })).ok()).toBe(true);
   for (const width of [1000, 1240, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(`/loans/${id}`);
@@ -161,7 +159,6 @@ test('names of 60 letters, a long title, a long button and four views fit, and e
     const word = await main.locator('span').evaluate((e) => e.getBoundingClientRect().width);
     expect(word, `${width}`).toBeGreaterThan(1);
     await expect(person(page)).toHaveAttribute('title', name);
-    await expect(page.locator('.brand small')).toHaveAttribute('title', name);
     const last = page
       .getByRole('navigation', { name: /^Widoki: / })
       .getByRole('link')

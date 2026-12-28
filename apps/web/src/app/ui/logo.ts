@@ -31,7 +31,7 @@ export const LOGO_WIDTH = S.width / S.height;
 /**
  * The logo: the name of the app written by the line of a circle drawn by one hand, the circle being its O. Its size is
  * its height. Where the whole name does not fit, the circle stands alone. The first one after the page loads writes
- * itself in 2.4 s; it holds nothing up, and people who want less motion see it finished.
+ * itself in 1.2 s; it holds nothing up, and people who want less motion see it finished.
  */
 @Component({
   selector: 'ui-logo',
@@ -43,6 +43,7 @@ export const LOGO_WIDTH = S.width / S.height;
     '[style.width.em]': 'WIDTH',
     '[style.min-width.em]': 'MARK / S.height',
     '[class.drawing]': 'drawing()',
+    '[style.--capitals]': 'capitals()',
   },
   template: `@for (s of sheets(); track s.cls) {
     <svg
@@ -113,8 +114,11 @@ export class Logo {
   /** Colour of the letters: dark on light, white on dark; `mono` makes the circle white too. */
   readonly ink = input<WordmarkInk>('dark');
   protected readonly drawing = signal(inject(LogoDrawn).first());
+  private readonly drawn = computed(() => wordmark(this.height() < WORDMARK_THIN, this.ink()));
+  /** Middle of the capital letters as a share of the height from the top, for those who centre them. */
+  protected readonly capitals = computed(() => (this.drawn().capitals - S.y) / S.height);
   protected readonly sheets = computed(() => {
-    const { pieces } = wordmark(this.height() < WORDMARK_THIN, this.ink());
+    const { pieces } = this.drawn();
     const box = (width: number) => `${S.x} ${S.y} ${width} ${S.height}`;
     return [
       { cls: 'word', box: box(S.width), width: LOGO_WIDTH, pieces },

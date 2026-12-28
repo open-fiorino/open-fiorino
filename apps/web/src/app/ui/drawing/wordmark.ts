@@ -1,13 +1,14 @@
 import { blend, NEON } from './ink';
-import { LOGO_TIME, loops } from './logo';
+import { loops } from './logo';
 import { distance, type Point, type Stroke, through } from './pen';
 
 /** Colours of the letters: dark on light backgrounds, white on dark ones; `mono` is all white, circle too. */
 export type WordmarkInk = 'dark' | 'white' | 'mono';
 const INK: Record<WordmarkInk, string> = { dark: '#061b31', white: '#ffffff', mono: '#ffffff' };
 
-/** Time to write the whole name; the circle takes the first `LOGO_TIME` of it. */
-export const WORDMARK_TIME = 2400;
+/** Time to write the whole name; the circle takes the first `WORDMARK_CIRCLE_TIME` of it. */
+export const WORDMARK_TIME = 1200;
+export const WORDMARK_CIRCLE_TIME = 450;
 /** Up to this many pixels high the line is thicker, so the letters stay readable. */
 export const WORDMARK_THIN = 101;
 
@@ -20,8 +21,10 @@ export interface WordmarkSheet {
 }
 export interface Wordmark {
   sheet: WordmarkSheet;
+  /** Middle of the capital letters, the O and the F, from top to bottom; the tail of the "p" does not count. */
+  capitals: number;
   /** In the order the pen draws them: the circle first, then the letters. */
-  pieces: { d: string; color: string; width: number; delay: number; circle: boolean }[];
+  pieces: { d: string; color: string; width: number; delay: number; circle: boolean; capital: boolean }[];
 }
 
 const points = (text: string): Point[] =>
@@ -66,10 +69,11 @@ interface Line {
   width: number;
   /** Length of the line drawn in the colours of the circle; the rest is in the ink of the letters. */
   circle?: number;
+  capital?: boolean;
 }
 
 /** The circle of the logo, standing on the baseline as the O, its line running on into "penFiorino". */
-function lines(thick: boolean): { all: Line[]; sheet: WordmarkSheet } {
+function lines(thick: boolean): { all: Line[]; sheet: WordmarkSheet; capitals: number } {
   const width = thick ? 16.5 : 11.5;
   const ring = (thick ? loops(2.08, 64, 0.17) : loops(3.12, 68, 0.13)).map(([a, b]): Point => [
     -24 + a * 1.02,
@@ -99,10 +103,13 @@ function lines(thick: boolean): { all: Line[]; sheet: WordmarkSheet } {
   const f = pen.end + 15;
   const part = (text: string) => through(points(text).map(([u, v]) => slant([u + f, v])));
   const rest = joined('IorIno', f + 76);
+  const f1 = part('14,-64 12,20 10,99');
+  const f2 = part('-6,-58 14,-68 50,-70 96,-77');
+  const heights = [...circle, ...f1, ...f2].map((p) => p[1]);
   const all: Line[] = [
     { line: [...circle, ...on.slice(nearest + 1)], width, circle: lengths(circle).at(-1)! },
-    { line: part('14,-64 12,20 10,99'), width },
-    { line: part('-6,-58 14,-68 50,-70 96,-77'), width },
+    { line: f1, width, capital: true },
+    { line: f2, width, capital: true },
     {
       line: through([[f + 13, 12] as Point, [f + 46, 8] as Point, ...rest.line].map(slant)),
       width,
@@ -118,7 +125,11 @@ function lines(thick: boolean): { all: Line[]; sheet: WordmarkSheet } {
       };
     }),
   ];
-  return { all, sheet: { x: -6, y: -86, width: rest.end + 28, height: 266 } };
+  return {
+    all,
+    sheet: { x: -6, y: -86, width: rest.end + 28, height: 266 },
+    capitals: (Math.min(...heights) + Math.max(...heights)) / 2,
+  };
 }
 
 /** The colour at `far` along a line: the colours of the circle, then a short pink and violet way into the ink. */
@@ -141,7 +152,7 @@ const PIECE = { flowing: 14, ink: 24 };
  * moment the pen gets there. The same input always gives the same drawing.
  */
 export function wordmark(thick: boolean, ink: WordmarkInk): Wordmark {
-  const { all, sheet } = lines(thick);
+  const { all, sheet, capitals } = lines(thick);
   const measured = all.map((l) => ({ ...l, far: lengths(l.line) }));
   const circleLength = measured[0]!.circle!;
   const total = measured.reduce((sum, l) => sum + l.far.at(-1)!, 0);
@@ -168,16 +179,18 @@ export function wordmark(thick: boolean, ink: WordmarkInk): Wordmark {
         width: +(l.width * end * (0.95 + 0.09 * Math.sin(middle / 29 + l.width))).toFixed(2),
         delay: Math.round(
           circle
-            ? (at / circleLength) * LOGO_TIME
-            : LOGO_TIME + ((at - circleLength) / letters) * (WORDMARK_TIME - LOGO_TIME - 40),
+            ? (at / circleLength) * WORDMARK_CIRCLE_TIME
+            : WORDMARK_CIRCLE_TIME +
+                ((at - circleLength) / letters) * (WORDMARK_TIME - WORDMARK_CIRCLE_TIME - 20),
         ),
         circle,
+        capital: circle || !!l.capital,
       });
       a = b;
     }
     before += long;
   }
-  return { sheet, pieces };
+  return { sheet, capitals, pieces };
 }
 
 /** The sheet of the drawing, the same for both thicknesses. */

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { wordmark, WORDMARK_THIN } from '../apps/web/src/app/ui/drawing/wordmark';
 import { signUp } from './helpers';
 
 /** Animations of the logo, running or still to start. */
@@ -31,9 +32,22 @@ const whole = (page: Page) =>
     };
   });
 
-test('the logo writes itself once after the page loads in about 2.4 s, and holds nothing up @phone', async ({
+/** When the first piece of the logo shows and the last one, in ms from the start of the page. */
+const times = (page: Page) => page.evaluate(() => (window as unknown as { logoTimes: number[] }).logoTimes);
+
+test('the logo writes itself once after the page loads in about 1.2 s, and holds nothing up @phone', async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    const at: number[] = [];
+    (window as unknown as { logoTimes: number[] }).logoTimes = at;
+    for (const type of ['animationstart', 'animationend'])
+      document.addEventListener(
+        type,
+        (e) => (e.target as Element).closest('ui-logo') && at.push(performance.now()),
+        true,
+      );
+  });
   const errors: string[] = [];
   // A visitor is told 401 by the check for a session.
   page.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && errors.push(m.text()));
@@ -45,11 +59,12 @@ test('the logo writes itself once after the page loads in about 2.4 s, and holds
   const logo = page.locator('ui-logo').first();
   const place = await logo.boundingBox();
   await expect.poll(() => running(page)).toBeGreaterThan(0);
-  const start = Date.now();
   expect((await pieces(page)).seen).toBeLessThan((await pieces(page)).all);
   await expect.poll(() => running(page), { intervals: [50] }).toBe(0);
-  expect(Date.now() - start).toBeGreaterThan(1500);
-  expect(Date.now() - start).toBeLessThan(3500);
+  const at = await times(page);
+  const took = Math.max(...at) - Math.min(...at);
+  expect(took).toBeGreaterThan(1100);
+  expect(took).toBeLessThan(1600);
   const done = await pieces(page);
   expect(done.seen).toBe(done.all);
   expect(done.all).toBeGreaterThan(150);
@@ -88,53 +103,61 @@ test('the name is read once on sign-in, and the link on the band is found by it'
   await expect.poll(() => running(page)).toBe(0);
   await signUp(page);
   await page.goto('/dashboard');
-  await expect(page.getByRole('link', { name: /^OpenFiorino/ }).locator('ui-logo')).toBeVisible();
+  const brand = page.locator('.corner').getByRole('link');
+  await expect(brand).toHaveAccessibleName('OpenFiorino');
+  expect((await page.locator('.corner').ariaSnapshot()).match(/OpenFiorino/g)).toHaveLength(1);
+  await expect(brand.locator('ui-logo')).toBeVisible();
   await page.getByRole('link', { name: 'Budżet', exact: true }).first().click();
   await expect(page).toHaveURL(/budget/);
   await expect.poll(() => running(page)).toBe(0);
 });
 
-test('on the band the logo and a long name of the home fit, apart, at one place in every state of the menu', async ({
+test('on the band the logo stands alone in the middle of its room, at one place in every state of the menu', async ({
   page,
 }) => {
   await signUp(page);
-  await page.request.patch('/api/auth/me', {
-    data: { household: 'Dom rodziny Przykładowskich-Wiśniewskich nad jeziorem' },
-  });
+  const home = 'Dom Oli nad jeziorem';
+  expect((await page.request.patch('/api/auth/me', { data: { household: home } })).ok()).toBe(true);
   await page.goto('/dashboard');
-  const brand = page.getByRole('link', { name: /^OpenFiorino/ });
-  await expect(brand.locator('small')).toHaveText(/Przykładowskich/);
-  const places: unknown[] = [];
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const corner = page.locator('.corner');
+  await expect(corner).not.toContainText(home);
+  const capital = wordmark(40 < WORDMARK_THIN, 'white').pieces.map((p) => p.capital);
+  const places: number[][] = [];
   for (let state = 0; state < 3; state++) {
-    const at = await brand.evaluate((a) => {
-      const logo = a.querySelector('ui-logo')!.getBoundingClientRect();
-      const home = a.querySelector('small')!.getBoundingClientRect();
-      const word = a.querySelector('svg.word')!;
-      const scale = word.getBoundingClientRect().height / 266;
-      // The tail of the "p" is the only line under the baseline (y 100 of the drawing).
-      const tail = [...word.querySelectorAll('path')]
-        .filter((p) => p.getBBox().y + p.getBBox().height > 130)
-        .map((p) => {
-          const r = p.getBoundingClientRect();
-          const half = (Number(p.getAttribute('stroke-width')) * scale) / 2;
-          return { left: r.left - half, right: r.right + half, bottom: r.bottom + half };
-        });
+    const at = await corner.evaluate((c, capital) => {
+      const of = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+      const [icon, logo, title] = [of('.corner .size'), of('.corner ui-logo'), of('app-header h1')];
+      const word = c.querySelector('svg.word')!.getBoundingClientRect();
+      const caps = [...c.querySelectorAll('svg.word path')]
+        .filter((_, i) => capital[i])
+        .map((p) => p.getBoundingClientRect());
       return {
         logo: [logo.left, logo.top, logo.width, logo.height],
-        home: [home.left, home.top],
-        fit: logo.top >= 0 && home.bottom <= 64 && home.right <= a.getBoundingClientRect().right,
-        whole: getComputedStyle(a.querySelector('svg.mark')!).display === 'none',
-        tails: tail.length,
-        apart: tail.every((t) => t.bottom <= home.top),
+        room: [icon.right, c.getBoundingClientRect().right],
+        middle: (logo.left + logo.right) / 2,
+        capitals: (Math.min(...caps.map((r) => r.top)) + Math.max(...caps.map((r) => r.bottom))) / 2,
+        band: of('.corner').height / 2,
+        whole:
+          getComputedStyle(c.querySelector('svg.mark')!).display === 'none' &&
+          word.left >= logo.left - 0.5 &&
+          word.right <= logo.right + 0.5,
+        apart: icon.right < logo.left && logo.right < title.left && logo.top >= 0 && logo.bottom <= 64,
       };
-    });
-    expect(at).toMatchObject({ fit: true, whole: true, apart: true });
-    expect(at.tails).toBeGreaterThan(0);
-    places.push([at.logo, at.home]);
+    }, capital);
+    expect(at).toMatchObject({ whole: true, apart: true, band: 32 });
+    expect(at.room[1]).toBe(248);
+    expect(Math.abs(at.middle - (at.room[0]! + at.room[1]!) / 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(at.capitals - at.band)).toBeLessThanOrEqual(1);
+    places.push(at.logo);
     await page.locator('.corner .size').click();
   }
   expect(places[1]).toEqual(places[0]);
   expect(places[2]).toEqual(places[0]);
+
+  await page.goto('/household');
+  await expect(page.getByRole('main')).toContainText(home);
+  await expect(corner).not.toContainText(home);
 });
 
 test('sign-in and the first run show the whole logo on a phone of 320 and 360 px @phone', async ({

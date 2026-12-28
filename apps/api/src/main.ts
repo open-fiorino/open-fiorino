@@ -13,6 +13,7 @@ import { Db } from './db/db.service.js';
 import { CannotStart } from './common/cannot-start.js';
 import { keptOf } from './backups/copies.js';
 import { migrateWithCopy, placeOrNone } from './backups/update.js';
+import { holdWhileRunning } from './db/running.js';
 import { logLine } from './common/log.js';
 import { chosenSource } from './prices/choice.js';
 import { publicUrl } from './common/public-url.js';
@@ -27,6 +28,10 @@ async function prepare(): Promise<string[]> {
   publicUrl();
   chosenWays();
   chosenSource();
+  await holdWhileRunning({
+    log: (line) => Logger.log(logLine`${line}`, 'Db'),
+    warn: (line) => Logger.warn(logLine`${line}`, 'Db'),
+  });
   const kept = keptOf(process.env['BACKUPS_KEPT']);
   const place = await placeOrNone((line) => Logger.warn(logLine`${line}`, 'Backups'));
   await place?.tidy();

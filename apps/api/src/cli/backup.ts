@@ -8,7 +8,8 @@ import { keptOf } from '../backups/copies.js';
 import { Place } from '../backups/place.js';
 import { migrateWithCopy } from '../backups/update.js';
 import { known } from '../db/migrate.js';
-import { CliError, type Command, YES } from './command.js';
+import { RUNNING_LOCK } from '../db/running.js';
+import { CliError, type Command, type Io, YES } from './command.js';
 import { table } from './table.js';
 
 type Stdio = 'ignore' | 'inherit' | 'pipe';
@@ -49,24 +50,33 @@ export const backup: Command = {
 };
 
 /** What there is now, and whether anything else uses the database. */
-async function state(): Promise<{ accounts: number; homes: number; busy: boolean }> {
-  const db = new pg.Client({ connectionString: databaseUrl() });
-  await db.connect();
-  try {
-    const { rows } = await db.query(
-      `SELECT to_regclass('public.users') IS NOT NULL AS made,
-              EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database()
-                        AND backend_type = 'client backend' AND pid <> pg_backend_pid()) AS busy`,
-    );
-    const { made, busy } = rows[0] as { made: boolean; busy: boolean };
-    if (!made) return { accounts: 0, homes: 0, busy };
-    const count = await db.query(
-      'SELECT (SELECT count(*)::int FROM users) AS accounts, (SELECT count(*)::int FROM households) AS homes',
-    );
-    return { ...(count.rows[0] as { accounts: number; homes: number }), busy };
-  } finally {
-    await db.end();
-  }
+async function state(db: pg.Client): Promise<{ accounts: number; homes: number; busy: boolean }> {
+  const { rows } = await db.query(
+    `SELECT to_regclass('public.users') IS NOT NULL AS made,
+            EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname = current_database()
+                      AND backend_type = 'client backend' AND pid <> pg_backend_pid()) AS busy`,
+  );
+  const { made, busy } = rows[0] as { made: boolean; busy: boolean };
+  if (!made) return { accounts: 0, homes: 0, busy };
+  const count = await db.query(
+    'SELECT (SELECT count(*)::int FROM users) AS accounts, (SELECT count(*)::int FROM households) AS homes',
+  );
+  return { ...(count.rows[0] as { accounts: number; homes: number }), busy };
+}
+
+/** Takes the lock of the running app alone, for as long as `db` stays open; says why when it cannot. */
+async function lockOut(db: pg.Client): Promise<void> {
+  const { rows } = await db.query(
+    `SELECT pg_try_advisory_lock($1) AS got,
+            EXISTS (SELECT 1 FROM pg_locks WHERE locktype = 'advisory' AND granted AND mode = 'ExclusiveLock'
+                      AND database = (SELECT oid FROM pg_database WHERE datname = current_database())
+                      AND classid = 0 AND objid = $1 AND objsubid = 1) AS restoring`,
+    [RUNNING_LOCK],
+  );
+  const { got, restoring } = rows[0] as { got: boolean; restoring: boolean };
+  if (got) return;
+  if (restoring) throw new CliError('Another restore is running. Nothing was changed.');
+  throw new CliError('The app is running. Nothing was changed. Stop the app first: docker compose stop app');
 }
 
 const told = (s: { accounts: number; homes: number }) => `accounts: ${s.accounts}, homes: ${s.homes}`;
@@ -153,46 +163,57 @@ export const restore: Command = {
     const named = values['copy'] ? await copyNamed(values['copy']) : null;
     if (!named && process.stdin.isTTY)
       throw new CliError('Give the copy: openfiorino restore --yes < openfiorino.dump', 2);
-    const now = await state();
-    const lost = told(now);
-    if (options['yes'] !== true)
-      throw new CliError(
-        `This would replace everything in the database: ${lost}. Nothing was changed; add --yes to do it.`,
-        2,
-      );
-    if (now.busy)
-      throw new CliError(
-        'Something is connected to the database. Stop the app first: docker compose stop app',
-      );
-
-    // One transaction from the old data to the new. Without the last line everything stays as it was.
-    const read = start(
-      'pg_restore',
-      ['--file=-', '--no-owner', '--no-acl', ...(named ? [named] : [])],
-      [named ? 'ignore' : 'inherit', 'pipe'],
-    );
-    const write = start(
-      'psql',
-      ['--no-psqlrc', '--quiet', '--set=ON_ERROR_STOP=1', '--output=/dev/null'],
-      ['pipe', 'ignore'],
-    );
-    const sql = write.stdin!;
-    // It closes early when the copy is refused; the code at its end says so.
-    sql.on('error', () => undefined);
-    const reading = ended('pg_restore', read);
-    const writing = ended('psql', write);
-    // Both are awaited below; until then a failure of one must not end the process.
-    reading.catch(() => undefined);
-    writing.catch(() => undefined);
+    const db = new pg.Client({ connectionString: databaseUrl() });
+    await db.connect();
     try {
-      // Without the first line the database names every table it drops.
-      sql.write(
-        'SET client_min_messages = warning;\nBEGIN;\nDROP SCHEMA public CASCADE;\nCREATE SCHEMA public;\n',
-      );
-      await Promise.race([pipeline(read.stdout!, sql, { end: false }), writing]);
-      await reading;
-      sql.end(
-        `DO $$ BEGIN
+      await replace(db, named, options['yes'] === true, io);
+    } finally {
+      await db.end();
+    }
+  },
+};
+
+async function replace(db: pg.Client, named: string | null, yes: boolean, io: Io): Promise<void> {
+  // First: during another restore its open transaction would hold up the look at the data.
+  if (yes) await lockOut(db);
+  const now = await state(db);
+  const lost = told(now);
+  if (!yes)
+    throw new CliError(
+      `This would replace everything in the database: ${lost}. Nothing was changed; add --yes to do it.`,
+      2,
+    );
+  if (now.busy)
+    throw new CliError('Something is connected to the database. Stop the app first: docker compose stop app');
+
+  // One transaction from the old data to the new. Without the last line everything stays as it was.
+  const read = start(
+    'pg_restore',
+    ['--file=-', '--no-owner', '--no-acl', ...(named ? [named] : [])],
+    [named ? 'ignore' : 'inherit', 'pipe'],
+  );
+  const write = start(
+    'psql',
+    ['--no-psqlrc', '--quiet', '--set=ON_ERROR_STOP=1', '--output=/dev/null'],
+    ['pipe', 'ignore'],
+  );
+  const sql = write.stdin!;
+  // It closes early when the copy is refused; the code at its end says so.
+  sql.on('error', () => undefined);
+  const reading = ended('pg_restore', read);
+  const writing = ended('psql', write);
+  // Both are awaited below; until then a failure of one must not end the process.
+  reading.catch(() => undefined);
+  writing.catch(() => undefined);
+  try {
+    // Without the first line the database names every table it drops.
+    sql.write(
+      'SET client_min_messages = warning;\nBEGIN;\nDROP SCHEMA public CASCADE;\nCREATE SCHEMA public;\n',
+    );
+    await Promise.race([pipeline(read.stdout!, sql, { end: false }), writing]);
+    await reading;
+    sql.end(
+      `DO $$ BEGIN
            IF EXISTS (SELECT 1 FROM public.migrations WHERE name NOT IN (${quoted(await known())})) THEN
              RAISE EXCEPTION 'The copy is from a newer version of the app. Update the app first.';
            END IF;
@@ -202,17 +223,16 @@ export const restore: Command = {
            IF to_regclass('public.access_links') IS NOT NULL THEN DELETE FROM public.access_links; END IF;
          END $$;
          COMMIT;\n`,
-      );
-      await writing;
-    } catch (e) {
-      read.kill();
-      sql.end();
-      await writing.catch(() => undefined);
-      io.err(e instanceof Error ? e.message : String(e));
-      throw new CliError('The copy was not restored. The database is as it was.');
-    }
-    const after = await state();
-    io.out(`Restored: ${told(after)}. Before: ${lost}.`);
-    io.err('Start the app: docker compose start app. An older copy is brought up to date at the start.');
-  },
-};
+    );
+    await writing;
+  } catch (e) {
+    read.kill();
+    sql.end();
+    await writing.catch(() => undefined);
+    io.err(e instanceof Error ? e.message : String(e));
+    throw new CliError('The copy was not restored. The database is as it was.');
+  }
+  const after = await state(db);
+  io.out(`Restored: ${told(after)}. Before: ${lost}.`);
+  io.err('Start the app: docker compose start app. An older copy is brought up to date at the start.');
+}

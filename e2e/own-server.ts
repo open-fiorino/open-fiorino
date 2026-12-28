@@ -60,12 +60,12 @@ export async function ownServer(
       throw e;
     }
   }
-  const halt = async () => {
+  const halt = async (signal: NodeJS.Signals = 'SIGTERM') => {
     if (!run) return;
     const { app } = run;
     if (app.exitCode !== null || app.signalCode !== null) return;
     const gone = new Promise((done) => app.once('exit', done));
-    app.kill();
+    app.kill(signal);
     // A shutdown held up by open connections on a busy machine must not stall the test.
     const late = setTimeout(() => app.kill('SIGKILL'), 10_000);
     await gone;
@@ -85,6 +85,7 @@ export async function ownServer(
     });
   return {
     baseURL,
+    databaseUrl: url,
     /** Starts the app again on the same data, as an update does. */
     restart: async () => {
       await halt();
@@ -104,8 +105,20 @@ export async function ownServer(
       if (code !== 0) throw new Error(`openfiorino link ended with code ${code}:\n${err}`);
       return new URL(out.toString().trim()).pathname;
     },
-    /** Stops the app and leaves the data. */
+    /** Stops the app and leaves the data; `SIGKILL` as a crash. */
     halt,
+    /** A second app on the same data and another port. Kill it when done. */
+    another: async () => {
+      const other = await freePort();
+      const second = launch({ ...settings, PORT: String(other) });
+      try {
+        await ready(second, other);
+      } catch (e) {
+        second.app.kill();
+        throw e;
+      }
+      return second.app;
+    },
     /** Starts it again, also with some settings changed. */
     resume: async (changed: Record<string, string> = {}) => {
       settings = { ...settings, ...changed };

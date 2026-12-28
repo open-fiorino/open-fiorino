@@ -76,6 +76,8 @@ One English word for one thing, in every file with texts: the web app (`apps/web
 | skala podatkowa | tax scale | |
 | skarbonka | jar | piggy bank |
 | skrzynka (poczty) | mailbox | |
+| zgoda w banku | consent at the bank | |
+| pobrać transakcje | fetch transactions | |
 | spółki i fundusze | shares and funds | instruments, securities |
 | stała płatność | regular payment | bill, standing order |
 | transakcja (w banku) | transaction | operation |

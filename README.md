@@ -25,6 +25,7 @@ The app speaks Polish and English: it opens in the language of the browser, and 
 - Retirement accounts: IKE and IKZE limits since 2020 with sources, a planned deposit with a preview, the IKZE tax relief, PPK deposits by payer, OKI from 2027 and the tax dates of the year.
 - PIT-38 for a chosen year: sales with their purchases (FIFO) and NBP rates, losses of past years, foreign dividends, comparison with PIT-8C, CSV and print.
 - MCP server: your own AI agent answers questions about your data, and with a writing token adds transactions (also from screenshots), changes categories and envelopes, and records overpayments and rate changes.
+- Transactions straight from a bank, read-only, with your own free key of Enable Banking. Off until you add it; needs `OPENFIORINO_SECRET_KEY` and an address with HTTPS ([docs/bank-sync.md](docs/bank-sync.md)). Not tried with a real bank yet.
 - Statements from a mailbox: OpenFiorino reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `OPENFIORINO_SECRET_KEY`.
 - Household: invitations by a link valid for 7 days, roles, access withdrawn at once on every device, who sees which account, a preview of what another person sees, hidden purchases.
 - A crest of five rules of a good investor and moments worth remembering, for habits, not for wealth; an invitation to a home shows only what you switch on.
@@ -144,12 +145,13 @@ The chart above comes from `npm run build && npm run shots`, made of invented da
 | [docs/sign-in.md](docs/sign-in.md) | two-step sign-in and devices |
 | [docs/search.md](docs/search.md) | search across the app |
 | [docs/mcp.md](docs/mcp.md) | connecting your own AI agent: tokens, scopes, tools |
+| [docs/bank-sync.md](docs/bank-sync.md) | transactions straight from a bank with one's own Enable Banking key |
 | [docs/mail-import.md](docs/mail-import.md) | statements from a mailbox, password vault |
 | [docs/access-tests.md](docs/access-tests.md) | how access is tested, route by route |
 | [docs/answers.md](docs/answers.md) | how the types of the web app are checked against the answers of the server |
 | [docs/decisions.md](docs/decisions.md) | decisions and what they rest on |
 
-OpenFiorino shows data and advises nothing. It is not connected with any broker, Yahoo, EODHD, GPW or NBP.
+OpenFiorino shows data and advises nothing. It is not connected with any bank or broker, Enable Banking, Yahoo, EODHD, GPW or NBP.
 
 ## Licence
 

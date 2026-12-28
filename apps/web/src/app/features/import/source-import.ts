@@ -54,7 +54,7 @@ export type Brought = 'broker' | 'bank' | 'loan';
   template: `
     @if (links() && done(); as outcomes) {
       <app-import-done [outcomes]="outcomes" (again)="restart()" />
-    } @else {
+    } @else if (state().source !== connect) {
       <ol class="steps" [attr.aria-label]="'import.steps' | transloco">
         @for (s of steps; track s; let i = $index) {
           <li [class.on]="step() === i + 1" [attr.aria-current]="step() === i + 1 ? 'step' : null">

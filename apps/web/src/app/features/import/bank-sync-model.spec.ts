@@ -6,6 +6,7 @@ import {
   goToBank,
   type LinkedAccount,
   nameOf,
+  newName,
   waiting,
 } from './bank-sync-model';
 
@@ -26,6 +27,11 @@ describe('an account of the bank', () => {
   it('has a name also without one from the bank or a number', () => {
     expect(nameOf(account())).toBe('Konto osobiste …2874');
     expect(nameOf(account({ name: '', ending: '' }))).toBe('Konto');
+  });
+
+  it('gives a new account a name that tells it from others of the bank', () => {
+    expect(newName('mBank', account())).toBe('mBank …2874');
+    expect(newName('mBank', account({ ending: '' }))).toBe('mBank Konto osobiste');
   });
 
   it('goes where it went, else to the one with its number, else to a new one', () => {

@@ -43,6 +43,10 @@ export interface Fetched {
 export const nameOf = (a: LinkedAccount) =>
   [a.name || tr('bankSync.account'), a.ending && `…${a.ending}`].filter(Boolean).join(' ');
 
+/** `mBank …2874`, or with the name when there is no number to tell accounts of one bank apart. */
+export const newName = (bank: string, a: LinkedAccount) =>
+  `${bank} ${a.ending ? `…${a.ending}` : a.name}`.trim().slice(0, 60);
+
 /** What a fetch brought, in one line. */
 export function broughtText(f: { rowsNew: number; rowsDup: number }): string {
   if (!f.rowsNew) return tr('bankSync.nothingNew');

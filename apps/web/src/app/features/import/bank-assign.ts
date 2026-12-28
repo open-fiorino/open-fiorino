@@ -13,7 +13,14 @@ import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Field, Form, UiInput } from '../../ui';
 import type { BankAccount } from '../transactions/model';
-import { type Connection, firstChoice, type Goes, type LinkedAccount, nameOf } from './bank-sync-model';
+import {
+  type Connection,
+  firstChoice,
+  type Goes,
+  type LinkedAccount,
+  nameOf,
+  newName,
+} from './bank-sync-model';
 
 interface Row {
   account: LinkedAccount;
@@ -94,10 +101,7 @@ export class BankAssign {
     this.connection().accounts.map((account) => ({
       account,
       to: firstChoice(account),
-      name: [this.connection().bank, account.ending && `…${account.ending}`]
-        .filter(Boolean)
-        .join(' ')
-        .slice(0, 60),
+      name: newName(this.connection().bank, account),
     })),
   );
 

@@ -45,7 +45,9 @@ import { type BankSyncInfo, goToBank } from './bank-sync-model';
           <app-bank-connection [connection]="c" (changed)="changed($event)" />
         }
         @if (s.enabled && s.https) {
-          <ui-card [heading]="(s.connections.length ? 'bankSync.nextBank' : 'bankSync.pickBank') | transloco">
+          <ui-card
+            [heading]="(s.connections.length ? 'bankSync.anotherBank' : 'bankSync.pickBank') | transloco"
+          >
             @if (banks.value(); as list) {
               <form class="inline" [uiForm]="form" (submitted)="go()">
                 <ui-field [label]="'bankSync.bank' | transloco">

@@ -29,6 +29,7 @@ export const VIEWS = [
   '/things',
   '/things/new',
   '/import',
+  '/import?source=connect',
   '/settings',
   '/settings/account',
   '/help',

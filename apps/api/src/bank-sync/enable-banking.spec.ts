@@ -99,7 +99,7 @@ describe('a consent', () => {
   it('asks for reading alone, for at most what the bank and half a year allow', async () => {
     const bank = { name: 'Bank Testowy', country: 'PL', maxConsent: 90 * 86_400 };
     const url = await source.start(who, bank, { returnTo: RETURN, state: 's', language: 'pl' });
-    expect(url).toContain(fake.url);
+    expect(new URL(url).pathname).toBe('/login');
     expect(fake.auth).toMatchObject({
       access: { balances: true, transactions: true },
       aspsp: { name: 'Bank Testowy', country: 'PL' },

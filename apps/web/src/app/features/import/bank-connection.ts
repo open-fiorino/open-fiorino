@@ -32,7 +32,9 @@ import { broughtText, type Connection, type Fetched, goToBank, nameOf, waiting }
           <dd>
             @if (c.fetchedAt; as at) {
               {{ moment(at) }}
-              <span class="meta">{{ c.error || broughtText(c) }}</span>
+              @if (!note()) {
+                <span class="meta">{{ c.error || broughtText(c) }}</span>
+              }
             } @else {
               {{ 'bankSync.notYet' | transloco }}
             }

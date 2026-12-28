@@ -28,7 +28,7 @@ Then the person opens <http://localhost:4400> and creates the first account.
 - Never run `docker compose down -v`, `docker volume rm` or `openfiorino restore` unless the person asked for it and knows it deletes data.
 - The app copies its database every day and before an update into the volume `backups` (`openfiorino backups` lists them). Keep a copy on another disk too: `docker compose exec -T app openfiorino backup > openfiorino.dump`. Update: `git pull && docker compose up -d --build`.
 - Problems: `docker compose ps`, then `docker compose logs app --tail 50`.
-- Optional features (mailbox, bond tables, WIBOR, the register of property prices) are off. Each is one setting in [.env.example](.env.example); say what leaves the server before you turn one on ([SECURITY.md](SECURITY.md#what-leaves-the-server)).
+- Optional features (mailbox, connections with banks, bond tables, WIBOR, the register of property prices) are off. Each is one setting in [.env.example](.env.example); say what leaves the server before you turn one on ([SECURITY.md](SECURITY.md#what-leaves-the-server)).
 
 ## Working on the code
 

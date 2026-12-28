@@ -84,7 +84,7 @@ Keep `-T`: an older Docker may otherwise make a terminal and spoil the file. The
 The copy gets its name only when it is complete, and old ones go only after that, so a failure never costs a good copy. Docker Compose looks for `compose.yml` in the folders above too.
 
 - The copy holds everything: data of all homes, hashes of passwords, keys of two-step sign-in. It is not encrypted, so keep it like the server itself.
-- `OPENFIORINO_SECRET_KEY` is not in it. Keep the key apart: with a lost key saved passwords of mailboxes and PDF files have to be typed again.
+- `OPENFIORINO_SECRET_KEY` is not in it. Keep the key apart: with a lost key saved passwords of mailboxes and PDF files, and keys of Enable Banking, have to be given again.
 - Restoring is all or nothing. A wrong, cut or empty file, or a copy from a newer app, changes nothing. An older copy is brought up to date when the app starts. Restore only copies you made: a copy is a program for the database.
 - Afterwards everyone signs in again, and one-time links end, as old ones would come back to life. MCP tokens of the copy work again, also those revoked since; look at them in Twoje konto, "Agent AI (MCP)".
 - An app older than its database does not start and says so. Update it, or restore a copy made before the update.

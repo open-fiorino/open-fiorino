@@ -90,10 +90,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
         <ui-icon [name]="look().icon" [size]="22" />
       </button>
       <a class="brand" routerLink="/"
-        ><ui-logo /><span
-          >{{ 'common.brand' | transloco
-          }}<small [title]="user()?.household ?? ''">{{ user()?.household }}</small></span
-        ></a
+        ><ui-logo ink="white" /><small [title]="user()?.household ?? ''">{{ user()?.household }}</small></a
       >
     </header>
     <nav
@@ -318,31 +315,20 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
     .brand {
       display: flex;
       flex: 1;
-      align-items: center;
-      gap: 10px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
       min-width: 0;
       height: 100%;
       padding: 0 12px 0 8px;
       overflow: hidden;
-      white-space: nowrap;
       color: var(--on-neon);
-      font-size: var(--type-xl);
-      font-weight: 500;
       text-decoration: none;
-    }
-    .brand > span {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      overflow: hidden;
-      line-height: 1.15;
-      text-overflow: ellipsis;
     }
     .brand small {
       overflow: hidden;
       color: var(--on-neon-2);
       font-size: var(--type-s);
-      font-weight: 400;
       line-height: 1.3;
       text-overflow: ellipsis;
       white-space: nowrap;

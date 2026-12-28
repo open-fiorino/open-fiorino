@@ -1,14 +1,28 @@
-import { CARD_WIDTH, cardHeight, drawCard, FILM_SECONDS, footOf, phase, SITE_ADDRESS } from './share-card';
+import { wordmark } from './drawing/wordmark';
+import {
+  CARD_WIDTH,
+  cardHeight,
+  CardPen,
+  drawCard,
+  drawFoot,
+  FILM_SECONDS,
+  footOf,
+  phase,
+  SITE_ADDRESS,
+} from './share-card';
 
 describe('share card', () => {
   let texts: string[];
   let strokes: number;
   let shift: number[];
+  let inks: string[];
+  let context: CanvasRenderingContext2D;
   beforeEach(() => {
     texts = [];
     strokes = 0;
     shift = [];
-    const context = new Proxy(
+    inks = [];
+    context = new Proxy(
       { measureText: (s: string) => ({ width: s.length * 20 }) },
       {
         get: (target, name) => {
@@ -20,9 +34,12 @@ describe('share card', () => {
             return () => ({ addColorStop: () => undefined });
           return () => undefined;
         },
-        set: () => true,
+        set: (_, name, value) => {
+          if (name === 'strokeStyle') inks.push(value as string);
+          return true;
+        },
       },
-    );
+    ) as never;
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
     vi.stubGlobal(
       'Path2D',
@@ -45,22 +62,32 @@ describe('share card', () => {
     return body;
   };
 
-  it('has no site address yet, so the whole name of the app stands after the logo', () => {
+  it('has no site address yet, so it ends with the logo with the name, all white on neon', () => {
     expect(SITE_ADDRESS).toBe('');
     draw('post', 'w planie 70%');
-    expect(texts).toEqual([
-      'Skład',
-      'Udział akcji',
-      '71%',
-      'w planie 70%',
-      'Inwestuję',
-      '2 lata',
-      'OpenFiorino',
-    ]);
-    expect(strokes).toBeGreaterThan(20);
+    expect(texts).toEqual(['Skład', 'Udział akcji', '71%', 'w planie 70%', 'Inwestuję', '2 lata']);
+    const logo = wordmark(true, 'mono').pieces;
+    expect(inks.slice(-logo.length)).toEqual(logo.map((p) => p.color));
+    expect(new Set(inks.slice(-logo.length))).toEqual(new Set(['#ffffff']));
   });
 
-  it('puts the logo before the text at the right edge', () => {
+  it('ends a light card with the dark letters and the circle in its colours', () => {
+    draw('story');
+    const logo = wordmark(true, 'dark').pieces;
+    expect(inks.slice(-logo.length)).toEqual(logo.map((p) => p.color));
+  });
+
+  it('with an address shows the circle and the address instead', () => {
+    const pen = new CardPen(context, { text2: '#50617a' } as never, { left: 0, top: 0, width: 0, height: 0 });
+    drawFoot(pen, 'light', 'example.com');
+    expect(texts).toEqual(['example.com']);
+    expect(strokes).toBe(56);
+    drawFoot(pen, 'light', '');
+    expect(texts).toEqual(['example.com']);
+    expect(strokes).toBe(56 + wordmark(true, 'dark').pieces.length);
+  });
+
+  it('puts the circle before the address at the right edge', () => {
     const foot = footOf(200);
     expect(foot.text).toBe(CARD_WIDTH - 72 - 200);
     expect(foot.logo).toBe(foot.text - 12 - 48);
@@ -111,8 +138,7 @@ describe('share card', () => {
     card(2.175);
     expect(texts[2]).toBe('50%');
     card(0);
-    expect(texts.at(-2)).toBe('71%');
-    expect(texts.at(-1)).toBe('OpenFiorino');
+    expect(texts.at(-1)).toBe('71%');
     expect(at).toEqual([expect.closeTo(0.5, 5), 1]);
   });
 });

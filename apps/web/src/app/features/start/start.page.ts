@@ -34,9 +34,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
   template: `
     <main>
       <header>
-        <div class="brand">
-          <ui-logo /><span>{{ 'common.brand' | transloco }}</span>
-        </div>
+        <ui-logo [height]="48" />
         <a uiButton="link" routerLink="/">{{ 'start.finishLater' | transloco }}</a>
       </header>
       @if (canImport()) {
@@ -124,14 +122,6 @@ import { TranslocoPipe } from '@jsverse/transloco';
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: var(--type-xl);
-      font-weight: 500;
-      letter-spacing: var(--tight);
     }
     h1 {
       margin: 0;

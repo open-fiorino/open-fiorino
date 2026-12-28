@@ -7,7 +7,8 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { LOGO_LARGE, logoPieces } from './drawing/logo';
+import { APP_NAME } from '../core/app-name';
+import { WORDMARK_SHEET, WORDMARK_THIN, wordmark, type WordmarkInk } from './drawing/wordmark';
 
 /** Whether the logo has drawn itself since the page was loaded: it does so once, wherever it shows first. */
 @Injectable({ providedIn: 'root' })
@@ -21,40 +22,73 @@ export class LogoDrawn {
   }
 }
 
+/** Width of the circle alone, in units of the drawing. */
+const MARK = 200;
+const S = WORDMARK_SHEET;
+/** Width of the whole name for a height of 1. */
+export const LOGO_WIDTH = S.width / S.height;
+
 /**
- * The logo: a circle drawn by one hand. The first one after the page loads draws itself in a second; it holds nothing
- * up, and people who want less motion see it finished. Decorative, as the name of the app stands beside; a link with the
- * logo alone needs a name of its own.
+ * The logo: the name of the app written by the line of a circle drawn by one hand, the circle being its O. Its size is
+ * its height. Where the whole name does not fit, the circle stands alone. The first one after the page loads writes
+ * itself in 2.4 s; it holds nothing up, and people who want less motion see it finished.
  */
 @Component({
   selector: 'ui-logo',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    'aria-hidden': 'true',
-    '[style.width.px]': 'size()',
-    '[style.height.px]': 'size()',
+    role: 'img',
+    'aria-label': APP_NAME,
+    '[style.font-size.px]': 'height()',
+    '[style.width.em]': 'WIDTH',
+    '[style.min-width.em]': 'MARK / S.height',
     '[class.drawing]': 'drawing()',
   },
-  template: `<svg viewBox="8 8 184 184" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    @for (p of pieces(); track $index) {
-      <path
-        [attr.d]="p.d"
-        [attr.stroke]="p.color"
-        [attr.stroke-width]="p.width"
-        [style.animation-delay.ms]="drawing() ? p.delay : null"
-        (animationend)="$last && drawing.set(false)"
-      />
-    }
-  </svg>`,
+  template: `@for (s of sheets(); track s.cls) {
+    <svg
+      [class]="s.cls"
+      [attr.viewBox]="s.box"
+      [style.width.em]="s.width"
+      aria-hidden="true"
+      fill="none"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      @for (p of s.pieces; track $index) {
+        <path
+          [attr.d]="p.d"
+          [attr.stroke]="p.color"
+          [attr.stroke-width]="p.width"
+          [style.animation-delay.ms]="drawing() ? p.delay : null"
+          (animationend)="$last && drawing.set(false)"
+        />
+      }
+    </svg>
+  }`,
   styles: `
     :host {
-      display: inline-block;
+      display: block;
       flex: none;
+      container-type: inline-size;
+      max-width: 100%;
+      height: 1em;
     }
     svg {
       display: block;
-      width: 100%;
       height: 100%;
+      overflow: visible;
+    }
+    .mark {
+      display: none;
+    }
+    /* Just under the width of the whole name; a unit test keeps them together. */
+    @container (width < 4.03em) {
+      .word {
+        display: none;
+      }
+      .mark {
+        display: block;
+      }
     }
     @media (prefers-reduced-motion: no-preference) {
       /* Not opacity: it would give each piece a layer of its own, and a smooth scroll begun meanwhile may stop. */
@@ -71,7 +105,20 @@ export class LogoDrawn {
   `,
 })
 export class Logo {
-  readonly size = input(32);
+  protected readonly S = S;
+  protected readonly MARK = MARK;
+  protected readonly WIDTH = LOGO_WIDTH;
+  /** Height in pixels; small letters take 3/8 of it, the rest is for the tall ones and the tail of the "p". */
+  readonly height = input(40);
+  /** Colour of the letters: dark on light, white on dark; `mono` makes the circle white too. */
+  readonly ink = input<WordmarkInk>('dark');
   protected readonly drawing = signal(inject(LogoDrawn).first());
-  protected readonly pieces = computed(() => logoPieces(this.size() >= LOGO_LARGE));
+  protected readonly sheets = computed(() => {
+    const { pieces } = wordmark(this.height() < WORDMARK_THIN, this.ink());
+    const box = (width: number) => `${S.x} ${S.y} ${width} ${S.height}`;
+    return [
+      { cls: 'word', box: box(S.width), width: LOGO_WIDTH, pieces },
+      { cls: 'mark', box: box(MARK), width: MARK / S.height, pieces: pieces.filter((p) => p.circle) },
+    ];
+  });
 }

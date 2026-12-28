@@ -42,9 +42,7 @@ import { tr } from '../../core/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main>
-      <div class="brand">
-        <ui-logo /><span>{{ 'common.brand' | transloco }}</span>
-      </div>
+      <ui-logo [height]="48" />
       <div class="enter">
         <h1>{{ register() ? ('auth.createAccount' | transloco) : ('auth.signIn' | transloco) }}</h1>
         @if (!register() && provider.problem(problem()); as said) {
@@ -162,14 +160,6 @@ import { tr } from '../../core/i18n';
       border-radius: var(--radius-l);
       background: var(--neon);
       color: var(--on-neon);
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: var(--type-xl);
-      font-weight: 500;
-      letter-spacing: var(--tight);
     }
     @media (max-width: 860px) {
       :host {

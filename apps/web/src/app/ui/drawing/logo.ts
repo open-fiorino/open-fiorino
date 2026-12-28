@@ -11,11 +11,9 @@ export interface LogoPiece {
 }
 /** Time to draw the logo. */
 export const LOGO_TIME = 1100;
-/** Below this many pixels the circle has fewer turns and a thicker line. */
-export const LOGO_LARGE = 64;
 
 /** A circle drawn round and round by one hand. */
-function loops(turns: number, radius: number, sway: number) {
+export function loops(turns: number, radius: number, sway: number) {
   const steps = turns * 22;
   const points = Array.from({ length: Math.floor(steps) + 1 }, (_, i): Point => {
     const t = i / steps;

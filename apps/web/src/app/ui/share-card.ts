@@ -1,7 +1,7 @@
-import { tr } from '../core/i18n';
 import { logoPieces } from './drawing/logo';
+import { WORDMARK_SHEET, wordmark } from './drawing/wordmark';
 
-/** The address of the app's site on every card; while empty the card shows the name of the app instead. */
+/** The address of the app's site on every card; while empty the card ends with the logo with the name instead. */
 export const SITE_ADDRESS = '';
 
 export type CardLook = 'neon' | 'light';
@@ -169,7 +169,7 @@ export class CardPen {
   }
 }
 
-/** Where the logo and the text after it go: the text at the right edge, the logo before it. */
+/** Where the circle and the address after it go: the address at the right edge, the circle before it. */
 export function footOf(textWidth: number) {
   const right = CARD_WIDTH - 72;
   return { logo: right - textWidth - 48 - 12, text: right - textWidth };
@@ -188,7 +188,7 @@ export interface CardDrawing {
 
 /**
  * Draws a whole card on a canvas of any width with the proportions of `shape`: the background, the title
- * and lead in one line, the big number, the note, the panel with `body`, two facts, the logo and the name.
+ * and lead in one line, the big number, the note, the panel with `body`, two facts, and the logo with the name.
  */
 export function drawCard(
   canvas: HTMLCanvasElement,
@@ -242,21 +242,41 @@ export function drawCard(
     pen.text(pen.fit(value, 440), left, 1146, ink.text);
   });
 
-  pen.font(28);
-  const sign = SITE_ADDRESS || tr('common.brand');
-  const foot = footOf(pen.width(sign));
-  pen.text(sign, foot.text, 1274, look === 'neon' ? '#fff' : ink.text2);
+  drawFoot(pen, look);
+  x.restore();
+}
+
+/** Height of the logo with the name at the bottom right, its baseline on the one of the address. */
+const WORDMARK_HEIGHT = 44;
+const FOOT_LINE = 1274;
+
+/** The bottom right of a card: the logo with the name, or with an address the circle and the address. */
+export function drawFoot(pen: CardPen, look: CardLook, address = SITE_ADDRESS) {
+  const x = pen.x;
   x.save();
-  x.translate(foot.logo, 1236);
-  x.scale(0.24, 0.24);
   x.lineCap = 'round';
   x.lineJoin = 'round';
-  for (const p of logoPieces(false)) {
-    x.strokeStyle = look === 'neon' ? '#fff' : p.color;
-    x.lineWidth = p.width;
-    x.stroke(new Path2D(p.d));
+  if (address) {
+    pen.font(28);
+    const foot = footOf(pen.width(address));
+    pen.text(address, foot.text, FOOT_LINE, look === 'neon' ? '#fff' : pen.ink.text2);
+    x.translate(foot.logo, 1236);
+    x.scale(0.24, 0.24);
+    for (const p of logoPieces(false)) {
+      x.strokeStyle = look === 'neon' ? '#fff' : p.color;
+      x.lineWidth = p.width;
+      x.stroke(new Path2D(p.d));
+    }
+  } else {
+    const k = WORDMARK_HEIGHT / WORDMARK_SHEET.height;
+    x.translate(CARD_WIDTH - 72 - (WORDMARK_SHEET.x + WORDMARK_SHEET.width) * k, FOOT_LINE - 100 * k);
+    x.scale(k, k);
+    for (const p of wordmark(true, look === 'neon' ? 'mono' : 'dark').pieces) {
+      x.strokeStyle = p.color;
+      x.lineWidth = p.width;
+      x.stroke(new Path2D(p.d));
+    }
   }
-  x.restore();
   x.restore();
 }
 

@@ -382,6 +382,19 @@ test('names of the menu are dark and of one size, and corners in a frame follow 
   expect(new Set(colors)).toEqual(new Set([text]));
   await expect(menu(page).locator('.groups [aria-current=page]')).toHaveCount(1);
   expect(await contrasts(browser, page, '#menu', '.groups a', 7)).toEqual([]);
+  // A pillar keeps its own colour on its icon.
+  const heads = await menu(page)
+    .locator('.pillar')
+    .evaluateAll((all) =>
+      all.map((p) => [
+        getComputedStyle(p.querySelector('.head > ui-icon')!).color,
+        getComputedStyle(p).getPropertyValue('--accent').trim(),
+      ]),
+    );
+  for (const [icon, accent] of heads) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(accent!.slice(i, i + 2), 16));
+    expect(icon).toBe(`rgb(${r}, ${g}, ${b})`);
+  }
 
   const sizes = await menu(page)
     .locator('.pillar.open :is(.head, .line > a) > span')

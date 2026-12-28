@@ -383,7 +383,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       text-decoration: none;
       scroll-margin: 12px;
     }
-    .side a > ui-icon {
+    .side a:not(.head) > ui-icon {
       color: var(--text-2);
     }
     /* Inside a frame the corner runs beside the corner of the frame. */

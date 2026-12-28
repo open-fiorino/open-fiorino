@@ -137,6 +137,7 @@ and gives `GET /api/investments/operations?type=buy,sell&from=2024-01-01&q=cdr&s
   - A one-time code asked for twice: after the 30 s window moves, the second is a new code. Keep it in a variable.
   - Polling a folder for a file still being written: count only finished files.
   - Focus moved a moment after a redraw: the next key lands on the page. Move it in `afterNextRender`.
+  - Reading a state right after a log line written halfway through the work: poll the state itself.
 - `ownServer` gives each worker its own database, so a test may run in several workers at once.
 - `e2e/upgrade.spec.ts` checks that a database of every earlier version, and an empty one, goes through all migrations.
 - Household data (envelopes, categories, rules) is limited by `household_id`. Account data takes its ids from `Access`. Never write an ownership condition of your own. A new route gets a test in `e2e/security.spec.ts` and `e2e/household.spec.ts`.

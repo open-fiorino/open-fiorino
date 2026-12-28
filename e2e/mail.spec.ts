@@ -89,6 +89,7 @@ async function connect(page: Page, port: number) {
   const box = page.locator('app-mail-box');
   await box.getByLabel('Serwer IMAP').fill('127.0.0.1');
   await box.getByText('Szyfrowanie TLS').click();
+  await expect(box.getByLabel('Port')).toHaveValue('143');
   await box.getByLabel('Port').fill(String(port));
   await box.getByLabel('Login').fill(LOGIN.username);
   await box.getByLabel('Hasło', { exact: true }).fill(LOGIN.password);

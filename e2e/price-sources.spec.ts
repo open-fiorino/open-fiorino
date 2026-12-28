@@ -189,8 +189,8 @@ test('a source with a key: limits, a short history and another source lose no st
     expect((await by()).filter((x) => x === 'eodhd').length).toBeLessThan(3);
     for (const s of ['AAA.PL', 'BBB.PL', 'CCC.PL']) expect((await days(s))[0]!.first, s).toBe(stored!.first);
     // The rest wait without a word of prices on their way, and nobody is asked again before the day ends.
+    await expect.poll(async () => (await portfolio(r)).syncing).toBe(false);
     const waiting = await portfolio(r);
-    expect(waiting.syncing).toBe(false);
     expect(waiting.holdings.every((h) => h.priceSource === 'market')).toBe(true);
     const asked = eodhd.asked.length;
     await buy(r, ['DDD.PL']);

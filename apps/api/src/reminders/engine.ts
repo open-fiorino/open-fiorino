@@ -52,8 +52,6 @@ export interface Mark {
   key: string;
   snoozedUntil: string | null;
   closed: boolean;
-  /** Opened from the menu. */
-  seen?: boolean;
 }
 
 /** The reminders of `day`: not switched off, of a pillar that is on, not closed and not put off past it. */

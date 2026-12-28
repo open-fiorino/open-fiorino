@@ -40,7 +40,6 @@ export const NewReminder = z.object({
 export type NewReminder = z.infer<typeof NewReminder>;
 const Key = z.string().regex(/^[a-z]+(:[0-9a-z-]+){1,2}$/, says('reminders.noReminder'));
 export const Close = z.object({ key: Key });
-export const Seen = z.object({ keys: z.array(Key).min(1).max(100) });
 export const Kinds = z.object({ off: z.array(z.enum(KINDS)).max(KINDS.length) });
 
 export interface OwnRow {
@@ -70,7 +69,7 @@ export class RemindersService {
     const [own, marks, off, layout, made] = await Promise.all([
       this.own(m),
       this.db.query<Mark>(
-        `SELECT key, snoozed_until AS "snoozedUntil", closed, seen FROM reminder_marks WHERE ${personal('user_id', '$1')}`,
+        `SELECT key, snoozed_until AS "snoozedUntil", closed FROM reminder_marks WHERE ${personal('user_id', '$1')}`,
         [m.id],
       ),
       this.off(m),
@@ -78,7 +77,6 @@ export class RemindersService {
       this.made(m, day),
     ]);
     const list = [...own.map(ownReminder), ...made];
-    const seen = new Set(marks.filter((x) => x.seen).map((x) => x.key));
     return {
       due: due(list, marks, day, off, (f) => layout.features[f].on).map((r) => ({
         key: r.key,
@@ -91,7 +89,6 @@ export class RemindersService {
         day: r.from,
         link: r.link,
         action: r.action,
-        seen: seen.has(r.key),
       })),
       own,
       off,
@@ -113,15 +110,6 @@ export class RemindersService {
       [m.id, id],
     );
     if (!gone.length) throw new NotFoundException(problem('reminders.noReminder'));
-  }
-
-  /** Opened from the menu: still due, but no longer counted there. */
-  async seen(m: Member, keys: string[]) {
-    await this.db.query(
-      `INSERT INTO reminder_marks (user_id, key, seen) SELECT $1, k, true FROM unnest($2::text[]) k
-       ON CONFLICT (user_id, key) DO UPDATE SET seen = true`,
-      [m.id, [...new Set(keys)]],
-    );
   }
 
   /** Ends a reminder: paid, done or handled. A written one is kept as done, so `reopen` can bring it back. */

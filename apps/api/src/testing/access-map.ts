@@ -401,7 +401,6 @@ export const ROUTES: Record<string, RouteAccess> = {
   'DELETE /api/reminders/:id': personal({ ids: { id: 'reminders' } }),
   'POST /api/reminders/reopen': personal(),
   'POST /api/reminders/close': personal(),
-  'POST /api/reminders/seen': personal(),
   'PUT /api/reminders/kinds': personal(),
 
   // Own badges and those of the home; what others earned for themselves never comes out.

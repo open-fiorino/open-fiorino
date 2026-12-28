@@ -61,7 +61,15 @@ import { tr } from '../../core/i18n';
       align-items: center;
       gap: 4px 12px;
       padding: 12px 0;
-      border-bottom: 1px solid var(--line);
+    }
+    :host(:first-child) form {
+      padding-top: 0;
+    }
+    :host(:last-child) form {
+      padding-bottom: 0;
+    }
+    :host + :host form {
+      border-top: 1px solid var(--line);
     }
     .open {
       overflow: hidden;

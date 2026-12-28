@@ -87,9 +87,6 @@
 .found {
   margin: 0;
 }
-.proposals {
-  border-top: 1px solid var(--line);
-}
 .pills {
   display: inline-flex;
   flex-wrap: wrap;

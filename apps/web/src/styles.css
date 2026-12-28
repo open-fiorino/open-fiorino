@@ -388,8 +388,11 @@ ui-card > header > [uicardactions] {
   --h: 36px;
   margin-top: min(0px, calc((1.2 * var(--type-l) - var(--h)) / 2));
 }
-ui-card > header > :is(ui-segmented, ui-how-to, [uibutton]:not(.small, .v-link, .v-icon))[uicardactions] {
+ui-card > header > :is(ui-segmented, ui-year-pick, ui-how-to, [uibutton]:not(.small, .v-link, .v-icon))[uicardactions] {
   --h: 42px;
+}
+ui-card > header > ui-year-pick[uicardactions]:has(ui-field) {
+  --h: 54px;
 }
 ui-card > header > :is(ui-share-button, .v-icon)[uicardactions] {
   --h: 40px;
@@ -397,9 +400,9 @@ ui-card > header > :is(ui-share-button, .v-icon)[uicardactions] {
 ui-card > header > :is(span, p)[uicardactions] {
   --h: 1lh;
 }
-/* On a phone the share icon stays beside the title and the switch takes the row below. */
+/* On a phone the share icon stays beside the title and the other controls take the row below. */
 @media (max-width: 760px) {
-  ui-card > header:has(> ui-share-button) > ui-segmented {
+  ui-card > header:has(> ui-share-button) > [uicardactions]:not(ui-share-button) {
     order: 1;
     flex-basis: 100%;
   }
@@ -408,7 +411,7 @@ ui-card > header > :is(span, p)[uicardactions] {
   ui-card > header > [uicardactions]:not(span, p) {
     --h: 44px;
   }
-  ui-card > header > ui-segmented[uicardactions] {
+  ui-card > header > :is(ui-segmented, ui-year-pick:not(:has(ui-field)))[uicardactions] {
     --h: 50px;
   }
 }

@@ -45,7 +45,10 @@ export class BankReturnPage {
 
   constructor() {
     const query = inject(ActivatedRoute).snapshot.queryParamMap;
-    void this.finish(query.get('state') ?? '', query.get('error') ? null : query.get('code'));
+    const state = query.get('state');
+    if (state) void this.finish(state, query.get('error') ? null : query.get('code'));
+    // Opened by a reminder, not by a bank.
+    else void this.router.navigate(['/import'], { queryParams: this.back, replaceUrl: true });
   }
 
   private async finish(state: string, code: string | null) {

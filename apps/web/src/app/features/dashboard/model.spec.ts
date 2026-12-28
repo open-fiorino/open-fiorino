@@ -210,6 +210,7 @@ describe('todos', () => {
         r('own', { title: 'Oddać książki', date: '2026-12-24', link: null }),
         r('ike', { title: 'Ostatnie dni na IKE', date: '2026-12-31', link: '/investments/accounts' }),
         r('statement', { title: 'Wyciąg: Wspólne', note: 'Ostatni z 2 listopada', link: '/import' }),
+        r('bank', { title: 'Bank: mBank', action: 'Odnów', link: '/import/bank' }),
         r('price', { title: 'Spółka', note: 'Kurs 101 zł', link: '/investments/assets/3' }),
       ],
       true,
@@ -221,13 +222,22 @@ describe('todos', () => {
       ['Oddać książki', undefined, '2026-12-24', 'Zrobione', null],
       ['Ostatnie dni na IKE', 'Za 6 dni', '2026-12-31', 'Więcej', 'investing'],
       ['Wyciąg: Wspólne', 'Ostatni z 2 listopada', 'file', 'Wgraj', 'saving'],
+      ['Bank: mBank', undefined, 'bank', 'Odnów', 'saving'],
       ['Spółka', 'Kurs 101 zł', 'shares', 'Więcej', 'investing'],
     ]);
-    expect(rows.map((t) => t.done ?? null)).toEqual(['reminder', 'reminder', 'reminder', null, null, null]);
+    expect(rows.map((t) => t.done ?? null)).toEqual([
+      'reminder',
+      'reminder',
+      'reminder',
+      null,
+      null,
+      null,
+      null,
+    ]);
     expect(rows[0]!.said).toBe('Zapłacone: Prąd');
     expect(rows[0]!.link).toBeUndefined();
     expect(rows[2]!.said).toBe('Zrobione: Oddać książki');
-    expect(rows.map((t) => !!t.ends)).toEqual([false, false, false, false, false, true]);
+    expect(rows.map((t) => !!t.ends)).toEqual([false, false, false, false, false, false, true]);
   });
 
   it('ticks steps of saving here', () => {

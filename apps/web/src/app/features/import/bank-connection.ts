@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Api } from '../../core/api';
+import { tr } from '../../core/i18n';
 import { attempt, type Note } from '../../core/submit';
-import { Actions, Button, Card, DayPipe, Facts, moment, Notice } from '../../ui';
+import { Actions, Button, Card, Check, DayPipe, Facts, moment, Notice } from '../../ui';
 import { BankAssign } from './bank-assign';
 import { broughtText, type Connection, type Fetched, goToBank, nameOf, waiting } from './bank-sync-model';
 
 /** One bank the person connected: its accounts, the last fetch and the end of the consent. */
 @Component({
   selector: 'app-bank-connection',
-  imports: [Actions, BankAssign, Button, Card, DayPipe, Facts, Notice, TranslocoPipe],
+  imports: [Actions, BankAssign, Button, Card, Check, DayPipe, Facts, Notice, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let c = connection();
@@ -42,6 +43,13 @@ import { broughtText, type Connection, type Fetched, goToBank, nameOf, waiting }
           <dt>{{ 'bankSync.consentUntil' | transloco }}</dt>
           <dd>{{ c.expired ? ('bankSync.ended' | transloco) : (c.validUntil | day) }}</dd>
         </dl>
+        @if (!c.expired) {
+          <ui-check
+            [label]="'bankSync.daily' | transloco"
+            [checked]="c.automatic"
+            (checkedChange)="setAutomatic($event)"
+          />
+        }
       }
       @if (note(); as n) {
         <ui-notice [kind]="n.kind">{{ n.text }}</ui-notice>
@@ -118,6 +126,14 @@ export class BankConnection {
     this.leaving.set(true);
     if (!(await attempt(this.note, () => goToBank(this.api, this.connection().bank))))
       this.leaving.set(false);
+  }
+
+  protected async setAutomatic(automatic: boolean) {
+    const url = `bank-sync/connections/${this.connection().id}`;
+    const done = tr(automatic ? 'bankSync.dailyOn' : 'bankSync.dailyOff');
+    await attempt(this.note, () => this.api.patch(url, { automatic }), done);
+    // Also after a failure, so the box shows what is saved.
+    this.changed.emit(false);
   }
 
   protected async disconnect() {

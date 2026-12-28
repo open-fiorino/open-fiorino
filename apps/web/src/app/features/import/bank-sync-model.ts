@@ -20,6 +20,8 @@ export interface Connection {
   bank: string;
   validUntil: string;
   expired: boolean;
+  /** Fetches by itself every day. */
+  automatic: boolean;
   fetchedAt: string | null;
   error: string | null;
   rowsNew: number;

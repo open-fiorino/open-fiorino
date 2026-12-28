@@ -269,6 +269,7 @@ const PILLARS: Record<DueReminder['kind'], Pillar | null> = {
   price: 'investing',
   payment: 'saving',
   statement: 'saving',
+  bank: 'saving',
   envelope: 'saving',
   deposit: 'saving',
   loan: 'debts',
@@ -276,6 +277,7 @@ const PILLARS: Record<DueReminder['kind'], Pillar | null> = {
 };
 const ICONS: Partial<Record<DueReminder['kind'], IconName>> = {
   statement: 'file',
+  bank: 'bank',
   price: 'shares',
   envelope: 'envelope',
 };
@@ -301,6 +303,7 @@ export function reminderRow(r: DueReminder, today: string): Todo {
     };
   }
   if (r.kind === 'statement') return { ...row, action: tr('dashboard.upload'), link: r.link ?? undefined };
+  if (r.kind === 'bank') return { ...row, action: r.action ?? undefined, link: r.link ?? undefined };
   return { ...row, action: tr('dashboard.moreAction'), link: r.link ?? undefined, ends: r.kind === 'price' };
 }
 

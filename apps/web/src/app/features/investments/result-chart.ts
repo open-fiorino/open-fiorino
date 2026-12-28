@@ -3,10 +3,10 @@ import { RouterLink } from '@angular/router';
 import { errorText, get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { urlState } from '../../core/url-state';
-import { tr } from '../../core/i18n';
+import { type TextKey, tr } from '../../core/i18n';
 import {
+  BigNumber,
   Button,
-  capital,
   Card,
   day,
   DayPipe,
@@ -29,11 +29,31 @@ import {
   TimeChart,
 } from '../../ui';
 import { BenchmarkDialog } from './mix-dialogs';
-import { flowOf, markerOf, type Mode, openShareAt, profitAt, RANGES, rangeStart, type Series } from './model';
+import {
+  flowOf,
+  markerOf,
+  type Mode,
+  openShareAt,
+  profitAt,
+  type Range,
+  RANGES,
+  rangeStart,
+  type Series,
+} from './model';
 import { marketResult, rangeResult, shareOf, timeWeighted } from './returns';
 import { SharePortfolio } from './share-results';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
+
+const OVER: Record<Range, TextKey> = {
+  '7d': 'investments.over7d',
+  '1m': 'investments.over1m',
+  '6m': 'investments.over6m',
+  ytd: 'investments.overYtd',
+  '1y': 'investments.over1y',
+  '5y': 'investments.over5y',
+  all: 'investments.overAll',
+};
 
 const MARKS = {
   buy: tr('investments.buy'),
@@ -48,6 +68,7 @@ const MARKS = {
   imports: [
     TranslocoPipe,
     BenchmarkDialog,
+    BigNumber,
     Button,
     Card,
     DayPipe,
@@ -412,27 +433,47 @@ export class ResultChart {
     realized: s.realized[i]!,
     income: s.income[i]!,
   });
-  protected readonly title = computed(() => {
+  protected readonly head = computed(() => {
     const n = this.now();
-    if (!n) return '';
-    const amount = money(Math.abs(n.gain), { digits: 0, currency: this.currency() });
-    const sign =
-      Math.abs(n.gain) < 0.5
-        ? tr('investments.atZero')
-        : tr(n.gain > 0 ? 'investments.gainTitle' : 'investments.lossTitle', { amount });
-    return capital(this.s()?.real ? tr('investments.signAfterInflation', { sign }) : sign);
-  });
-  protected readonly lead = computed(() => {
-    const n = this.now();
-    if (!n) return '';
+    if (!n) return null;
+    const currency = this.currency();
+    const zero = Math.abs(n.gain) < 0.5;
+    const over = tr(
+      this.mode() !== 'total'
+        ? 'investments.overHeld'
+        : this.zoom()
+          ? 'investments.overPicked'
+          : OVER[this.range()],
+    );
+    const label = tr(
+      zero ? 'investments.headZero' : n.gain > 0 ? 'investments.headGain' : 'investments.headLoss',
+      {
+        over,
+      },
+    );
     const base = this.mode() === 'total' ? tr('investments.ownMoney') : tr('investments.costOfHeld');
-    return tr('investments.gainOf', {
-      share: percent(n.share, { sign: true }),
-      capital: this.plain()(n.capital),
-      base,
-      since: day(n.since),
-      more: n.until ? tr('investments.untilDay', { until: day(n.until) }) : '',
-    });
+    return {
+      label: this.s()?.real ? tr('investments.signAfterInflation', { sign: label }) : label,
+      amount: money(zero ? 0 : n.gain, { digits: 0, sign: true, currency }),
+      pill:
+        n.capital > 0.005
+          ? {
+              kind:
+                zero || Math.abs(n.share) < 0.0005
+                  ? ('neutral' as const)
+                  : n.gain > 0
+                    ? ('ok' as const)
+                    : ('err' as const),
+              label: percent(zero ? 0 : n.share, { sign: true }),
+            }
+          : null,
+      note: tr('investments.gainBase', {
+        capital: this.plain()(n.capital),
+        base,
+        since: day(n.since),
+        more: n.until ? tr('investments.untilDay', { until: day(n.until) }) : '',
+      }),
+    };
   });
   protected go(change: Partial<ReturnType<typeof this.url>>) {
     this.url.update((u) => ({ ...u, ...change }));

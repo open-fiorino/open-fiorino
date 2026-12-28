@@ -1,20 +1,24 @@
 @if (series.error(); as e) {
   <ui-notice kind="error">{{ errorText(e) }}</ui-notice>
 }
-<ui-card [heading]="title()" [lead]="lead()">
-  <ui-segmented
-    uiCardActions
-    [label]="'investments.range' | transloco"
-    [options]="ranges()"
-    [value]="range()"
-    (valueChange)="go({ range: $event, from: '', to: '' })"
-  />
-  @if (instrument() === null) {
-    <ui-share-button
-      uiCardActions
-      [label]="'investments.sharePortfolio' | transloco"
-      (pressed)="sharing.set(true)"
-    />
+<ui-card>
+  @if (head(); as h) {
+    <ui-big-number [label]="h.label" [amount]="h.amount" [pill]="h.pill" [note]="h.note">
+      <ui-segmented
+        uiCardActions
+        [label]="'investments.range' | transloco"
+        [options]="ranges()"
+        [value]="range()"
+        (valueChange)="go({ range: $event, from: '', to: '' })"
+      />
+      @if (instrument() === null) {
+        <ui-share-button
+          uiCardActions
+          [label]="'investments.sharePortfolio' | transloco"
+          (pressed)="sharing.set(true)"
+        />
+      }
+    </ui-big-number>
   }
   @if (zoom()) {
     <div class="row">

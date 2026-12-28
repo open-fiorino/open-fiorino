@@ -4,6 +4,8 @@ import { get } from '../../core/api';
 import { Features } from '../../core/features';
 import { thisMonth } from '../../core/today';
 import {
+  BigNumber,
+  type BigNumberPill,
   Button,
   Card,
   Details,
@@ -31,6 +33,7 @@ import { locale, tr } from '../../core/i18n';
   selector: 'app-budget-overview',
   imports: [
     TranslocoPipe,
+    BigNumber,
     Button,
     Card,
     Details,
@@ -47,7 +50,14 @@ import { locale, tr } from '../../core/i18n';
   host: { class: 'stack' },
   template: `
     @if (store.b(); as b) {
-      <ui-card [heading]="title()" [lead]="lead()">
+      <ui-card>
+        <ui-big-number
+          [label]="'budget.spentInMonth' | transloco: { month: inMonth(b.month) }"
+          [amount]="whole(b.expenses)"
+          [pill]="pill()"
+          [note]="b.usual === null ? '' : ('budget.usualAmount' | transloco: { usual: whole(b.usual) })"
+          [corner]="true"
+        />
         <ui-time-chart
           [label]="'budget.spendingByDay' | transloco: { month: longMonth(b.month) }"
           [name]="'budget.spentInline' | transloco"
@@ -63,11 +73,6 @@ import { locale, tr } from '../../core/i18n';
         <ui-legend [items]="legend()" />
         <ui-stats class="ruled">
           <ui-stat [label]="'common.income' | transloco">{{ b.income | money }}</ui-stat>
-          <ui-stat
-            [label]="'common.spending' | transloco"
-            [note]="b.usual === null ? '' : ('budget.usualAmount' | transloco: { usual: whole(b.usual) })"
-            >{{ b.expenses | money }}</ui-stat
-          >
           <ui-stat
             [label]="'common.saved' | transloco"
             [note]="savedShare()"
@@ -127,22 +132,23 @@ export class BudgetOverviewPage {
 
   protected readonly lines = computed(() => spendingLines(this.store.b()!));
   protected readonly monthBefore = computed(() => longMonth(before(this.store.b()!.month)));
-  protected readonly title = computed(() => {
-    const b = this.store.b()!;
-    return tr('budget.spentIn', { expenses: this.whole(b.expenses), month: inMonth(b.month) });
-  });
-  protected readonly lead = computed(() => {
+  protected readonly inMonth = inMonth;
+  protected readonly pill = computed<BigNumberPill | null>(() => {
     const b = this.store.b()!;
     const diff = againstPrevious(b);
-    if (diff === null) return '';
+    if (diff === null) return null;
+    const month = inMonth(before(b.month));
     const day = b.month === thisMonth() ? tr('budget.atThisPoint') : '';
-    if (Math.abs(diff) < 1) return tr('budget.sameAs', { month: inMonth(before(b.month)), day });
-    return tr('budget.comparedWith', {
-      diff: this.whole(Math.abs(diff)),
-      word: diff > 0 ? tr('budget.more') : tr('budget.less'),
-      month: inMonth(before(b.month)),
-      day,
-    });
+    if (Math.abs(diff) < 1) return { kind: 'neutral', label: tr('budget.sameAs', { month, day }) };
+    return {
+      kind: diff > 0 ? 'err' : 'ok',
+      label: tr('budget.comparedWith', {
+        diff: this.whole(Math.abs(diff)),
+        word: diff > 0 ? tr('budget.more') : tr('budget.less'),
+        month,
+        day,
+      }),
+    };
   });
   protected readonly legend = computed<LegendItem[]>(() => {
     const l = this.lines();

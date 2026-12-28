@@ -70,12 +70,10 @@ test('the value, the last session and the whole result are those of Investments 
   const last = stat('Ostatnia sesja');
   expect(Math.round(amountOf(await last.locator('strong').innerText()))).toBe(sessionAmount);
   expect(flat(await last.locator('.meta').innerText())).toBe(sessionNote);
-  const title = flat(await page.getByRole('heading', { name: /na plusie|na minusie|na zero/ }).innerText());
-  const whole = title.includes('na zero') ? 0 : amountOf(title) * (title.includes('minusie') ? -1 : 1);
-  expect(whole).toBe(resultAmount);
-  await expect(page.locator('app-result-chart ui-card header .meta').first()).toContainText(
-    new RegExp(`^${resultNote.replace('+', '\\+')} z `),
-  );
+  const big = page.locator('app-result-chart ui-big-number');
+  expect(amountOf(await big.locator('.big').innerText())).toBe(resultAmount);
+  expect(flat(await big.locator('ui-pill').innerText())).toBe(resultNote);
+  await expect(big.locator('.note')).toContainText(/^z /);
 });
 
 test('the card opens Investments by a tap anywhere and by the keyboard @phone', async ({ page }) => {

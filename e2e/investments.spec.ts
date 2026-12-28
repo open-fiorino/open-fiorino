@@ -417,8 +417,11 @@ test('the percentage counts money put into the next purchase once', async ({ pag
     ]),
   );
   await page.goto('/investments');
-  await expect(page.getByRole('heading', { name: '100 zł na plusie' })).toBeVisible();
-  await expect(page.getByText('+10,0% z 1 000 zł własnych pieniędzy')).toBeVisible();
+  const big = page.locator('app-result-chart ui-big-number');
+  await expect(big.getByRole('heading', { name: 'Zysk od początku' })).toBeVisible();
+  await expect(big.locator('.big')).toHaveText(/^\+100\szł$/);
+  await expect(big.locator('ui-pill')).toHaveText('+10,0%');
+  await expect(big.getByText(/^z 1\s000\szł własnych pieniędzy/)).toBeVisible();
   const { totals } = await (await page.request.get('/api/investments/portfolio')).json();
   expect(totals).toMatchObject({ total: 100, own: 1000, share: 0.1 });
 });

@@ -129,6 +129,17 @@ Everything in a card starts at one line at the left and ends at one line at the 
 - A list with lines gets `class="rows"`: lines only between rows, none above the first or below the last; `--row-out` says how much room its targets leave around the words.
 - A card stretched to the height of its neighbour, a band at its foot and an empty place are the exceptions.
 
+### One large number
+
+A screen whose main point is one amount opens with `ui-big-number` (`ui/big-number.ts`): Investments and one asset, Budget, a loan, "Do wydania" on the dashboard.
+
+- The label is the heading of the card, quiet (`--type-m`, `--text-2`) and naming what the number is: "Zysk z 6 miesięcy", "Wydane w grudniu", "Dziś do spłaty". Then the number in `--type-3xl`, the change in a `ui-pill`, one line under them.
+- One such number on a screen. The other numbers of its card are `--type-l` (`--stat-size`).
+- The pill is green or red only for a gain or a loss, or for spending below or above the month before; anything else is neutral, tinted in the accent of the pillar. What cannot be counted has no pill; zero has no sign.
+- The pill stands beside the number, or with `corner` in the corner of the card when controls do not take it; on a phone a corner pill goes under the number. Controls of the card (`uiCardActions`) go inside the piece.
+- `titled` keeps the label as a card title and the line as text, for a card that is the number alone (the dashboard).
+- The number shrinks with its card, so a long amount stays whole at 320 px and with text twice as large.
+
 ## Focus and messages
 
 - A new screen takes the focus to its title; a filter, a view or a month leaves it where it is.
@@ -156,6 +167,7 @@ Everything in a card starts at one line at the left and ends at one line at the 
 |---|---|
 | Views of one screen, each with an address | `[views]` of `app-header` |
 | Switching what a card shows, or a year and a currency | `ui-segmented` |
+| The one number a screen opens with | `ui-big-number` at the top of its card: see below |
 | A few numbers side by side | `ui-stats` with `ui-stat` |
 | Name and value, one under another | `<dl uiFacts>` |
 | A list whose rows open something | `<ui-table class="compact clickable">` with `class="open"` in the first cell |

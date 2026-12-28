@@ -9,6 +9,8 @@ import {
   Sort,
   Actions,
   BarChart,
+  BigNumber,
+  type BigNumberPill,
   Button,
   Card,
   type ChartMarker,
@@ -91,6 +93,7 @@ const VIEWS: { value: LoanView; label: string }[] = [
     AnnexCalculator,
     BankCompare,
     BarChart,
+    BigNumber,
     Button,
     Card,
     DayPipe,
@@ -174,9 +177,17 @@ const VIEWS: { value: LoanView; label: string }[] = [
         }
         @switch (view()) {
           @case ('') {
-            <ui-card [heading]="title()" [lead]="subtitle()">
+            <ui-card [heading]="paidOff() ? ('loans.paidOffTitle' | transloco) : ''" [lead]="paidOffLead()">
               @if (paidOff()) {
                 <ui-scene name="loanPaid" [size]="120" />
+              } @else {
+                <ui-big-number
+                  [label]="'loans.leftTodayHead' | transloco"
+                  [amount]="d.status.balance | money"
+                  [pill]="paidPill()"
+                  [note]="ends()"
+                  [corner]="true"
+                />
               }
               <ui-stats>
                 <ui-stat
@@ -840,21 +851,19 @@ export class LoanPage {
   protected readonly left = computed(() =>
     plural(this.d()?.status.leftCount ?? 0, 'loans.installmentCountOf'),
   );
-  protected readonly title = computed(() => {
+  protected readonly paidPill = computed<BigNumberPill | null>(() => {
     const d = this.d();
-    if (!d) return '';
-    return d.status.leftCount
-      ? tr('loans.leftTodayTitle', { balance: money(d.status.balance) })
-      : tr('loans.paidOffTitle');
-  });
-  protected readonly subtitle = computed(() => {
-    const d = this.d();
-    const end = d?.status.last?.date;
-    if (!d || !end) return '';
+    if (!d?.loan.amount) return null;
     const paid = percent(d.status.paidPrincipal / d.loan.amount, { digits: 0 });
-    return d.status.leftCount
-      ? tr('loans.paidSummary', { paid, end: month(end) })
-      : tr('loans.lastInstallmentOn', { end: day(end) });
+    return { kind: 'neutral', label: tr('loans.paidShare', { paid }) };
+  });
+  protected readonly ends = computed(() => {
+    const end = this.d()?.status.last?.date;
+    return end ? tr('loans.endsIn', { end: month(end) }) : '';
+  });
+  protected readonly paidOffLead = computed(() => {
+    const end = this.d()?.status.last?.date;
+    return this.paidOff() && end ? tr('loans.lastInstallmentOn', { end: day(end) }) : '';
   });
   protected readonly paidNote = computed(() => {
     const o = this.d()?.status.paidOverpayments ?? 0;

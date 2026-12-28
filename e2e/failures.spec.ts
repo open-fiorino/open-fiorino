@@ -80,7 +80,7 @@ test('Household and the preview of a person show the failure', async ({ page, ho
 test('Try again brings back Budget and Household once the server answers @phone', async ({ page }) => {
   const errors = uncaught(page);
   for (const [view, url, text] of [
-    ['/budget', '/api/budget', /wydane w/],
+    ['/budget', '/api/budget', /^Wydane w/],
     ['/household', '/api/household', /Przedsiębiorstwo .* · \d/],
   ] as const) {
     let down = true;

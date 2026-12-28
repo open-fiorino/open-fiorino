@@ -384,36 +384,53 @@ li.whole:hover .open:not([uiButton]) {
 }
 /* Controls beside a card title stand on the middle of its first line, so the title is as high as in a card without them.
    `--h` is the height of each kind of control. */
-ui-card > header > [uicardactions] {
+ui-card > header > [uicardactions],
+ui-big-number > [uicardactions] {
   --h: 36px;
   margin-top: min(0px, calc((1.2 * var(--type-l) - var(--h)) / 2));
 }
-ui-card
-  > header
+:is(ui-card > header, ui-big-number)
   > :is(ui-segmented, ui-year-pick, ui-how-to, [uibutton]:not(.small, .v-link, .v-icon))[uicardactions] {
   --h: 42px;
 }
 ui-card > header > ui-year-pick[uicardactions]:has(ui-field) {
   --h: 54px;
 }
-ui-card > header > :is(ui-share-button, .v-icon)[uicardactions] {
+:is(ui-card > header, ui-big-number) > :is(ui-share-button, .v-icon)[uicardactions] {
   --h: 40px;
 }
 ui-card > header > :is(span, p)[uicardactions] {
   --h: 1lh;
 }
+ui-card:has(> ui-big-number) {
+  --stat-size: var(--type-l);
+}
 /* On a phone the share icon stays beside the title and the other controls take the row below. */
 @media (max-width: 760px) {
-  ui-card > header:has(> ui-share-button) > [uicardactions]:not(ui-share-button) {
+  :is(ui-card > header, ui-big-number):has(> ui-share-button) > [uicardactions]:not(ui-share-button) {
     order: 1;
     flex-basis: 100%;
   }
 }
+/* Beside the large number the share icon keeps to the line of the label, so the number has the whole width. */
+@media (max-width: 760px) {
+  ui-big-number:has(> ui-share-button) {
+    position: relative;
+  }
+  ui-big-number > ui-share-button[uicardactions] {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+  ui-big-number:has(> ui-share-button) h2 {
+    padding-right: 56px;
+  }
+}
 @media (pointer: coarse) {
-  ui-card > header > [uicardactions]:not(span, p) {
+  :is(ui-card > header, ui-big-number) > [uicardactions]:not(span, p) {
     --h: 44px;
   }
-  ui-card > header > :is(ui-segmented, ui-year-pick:not(:has(ui-field)))[uicardactions] {
+  :is(ui-card > header, ui-big-number) > :is(ui-segmented, ui-year-pick:not(:has(ui-field)))[uicardactions] {
     --h: 50px;
   }
 }

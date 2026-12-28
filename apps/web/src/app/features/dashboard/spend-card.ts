@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Auth } from '../../core/auth';
 import { tr } from '../../core/i18n';
 import {
+  BigNumber,
   Button,
   Card,
   duplicatesText,
@@ -11,7 +12,6 @@ import {
   Envelope,
   noRateText,
   PaceChart,
-  Pill,
   shortMonth,
 } from '../../ui';
 import { type Dashboard, daysOf, dayText, headline, type Tile, tilesOf, whole, wholeLeft } from './model';
@@ -19,7 +19,7 @@ import { type Dashboard, daysOf, dayText, headline, type Tile, tilesOf, whole, w
 /** What is left to spend this month, or what was spent when the home has no envelopes: one number, a chart, envelopes. */
 @Component({
   selector: 'app-spend-card',
-  imports: [Button, Card, Empty, Envelope, PaceChart, Pill, RouterLink, TranslocoPipe],
+  imports: [BigNumber, Button, Card, Empty, Envelope, PaceChart, RouterLink, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let b = data().budget;
@@ -39,16 +39,15 @@ import { type Dashboard, daysOf, dayText, headline, type Tile, tilesOf, whole, w
           }
         </ui-empty>
       } @else {
-        <div>
-          <div class="top">
-            <h2>{{ h.heading }}</h2>
-            @if (h.pill; as p) {
-              <ui-pill [kind]="p.kind">{{ p.label }}</ui-pill>
-            }
-          </div>
-          <p class="big num" [class.down]="h.bad">{{ h.amount }}</p>
-          <p class="say num">{{ h.say }}</p>
-        </div>
+        <ui-big-number
+          [label]="h.heading"
+          [amount]="h.amount"
+          [pill]="h.pill"
+          [note]="h.say"
+          [down]="h.bad"
+          [corner]="true"
+          [titled]="true"
+        />
         <ui-pace-chart
           [label]="
             b.envelopes.length ? ('dashboard.chartPace' | transloco) : ('dashboard.chartBefore' | transloco)
@@ -115,22 +114,6 @@ import { type Dashboard, daysOf, dayText, headline, type Tile, tilesOf, whole, w
   styles: `
     ui-card {
       gap: 14px;
-    }
-    .top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .big {
-      margin-top: 4px;
-      font-size: var(--type-3xl);
-      font-weight: 500;
-      line-height: 1.05;
-      letter-spacing: var(--tight-display);
-    }
-    .say {
-      margin-top: 4px;
     }
     ul {
       display: grid;

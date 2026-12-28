@@ -33,7 +33,8 @@ test('the budget compares the month, its categories and flows @phone', async ({ 
   expect(b.payees[0]).toMatchObject({ amount: 300, count: 2 });
 
   await page.goto('/budget');
-  await expect(page.getByRole('heading', { name: /^360 zł wydane w/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Wydane w/ })).toBeVisible();
+  await expect(page.locator('ui-big-number .big')).toHaveText(/^360\szł$/);
   await expect(page.getByText(/^260\szł więcej niż we? \S+ o tej porze$/)).toBeVisible();
   await expect(page.getByText('70% wpływów')).toBeVisible();
   await noSidewaysScroll(page);

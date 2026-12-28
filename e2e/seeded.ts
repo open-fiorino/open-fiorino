@@ -75,5 +75,7 @@ export const test = base.extend<{ open: (view: string) => Promise<void> }, Seede
     use(async (view) => {
       await page.goto(viewAt(view, home.ids));
       await page.waitForLoadState('networkidle');
+      // Under load the network can go quiet before the app has drawn its first screen.
+      await page.locator('main').first().waitFor();
     }),
 });

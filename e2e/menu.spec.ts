@@ -107,7 +107,10 @@ onSeeded(
       const unfolded = menu(page).locator('section.pillar.open');
       await expect(unfolded, view).toHaveCount(1);
       if (pillar) await expect(unfolded, view).toHaveAttribute('data-pillar', pillar);
-      await expect(menu(page).locator('section.pillar:not(.open) > :not(.head)'), view).toHaveCount(0);
+      await expect(
+        menu(page).locator('section.pillar:not(.open) > :not(.line:has(> .head))'),
+        view,
+      ).toHaveCount(0);
       const places = await page
         .locator('#menu a[href]:not(.head)')
         .evaluateAll((all) => all.map((a) => new URL((a as HTMLAnchorElement).href).pathname));

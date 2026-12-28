@@ -22,6 +22,8 @@ export async function call<T>(
 const OWN: Record<Table, string> = {
   api_tokens: 'user_id = $1',
   bank_accounts: 'household_id = $2',
+  bank_connection_accounts: 'connection_id IN (SELECT id FROM bank_connections WHERE user_id = $1)',
+  bank_connections: 'user_id = $1',
   bank_tx: 'amount < 0 AND account_id IN (SELECT id FROM bank_accounts WHERE household_id = $2)',
   bills: 'household_id = $2',
   broker_accounts: 'household_id = $2',
@@ -53,6 +55,15 @@ const OWN: Record<Table, string> = {
  */
 export async function seedHome(page: Page, mark = 'Przykład', amount = 1000): Promise<Ids> {
   const me = await fillHome(page, mark, amount);
+  // A consent at a bank needs HTTPS and a provider, so it is put straight into the database.
+  await sql(
+    `WITH k AS (INSERT INTO bank_sync_keys (user_id, app_id, key_secret) VALUES ($1, $2, 'x') RETURNING user_id),
+          c AS (INSERT INTO bank_connections (user_id, bank, country, session_secret, valid_until)
+                SELECT user_id, $3, 'PL', 'x', now() - interval '1 day' FROM k RETURNING id)
+     INSERT INTO bank_connection_accounts (connection_id, provider_hash, name, currency, kind, uid_secret)
+     SELECT id, 'x', $4, 'PLN', 'CACC', 'x' FROM c`,
+    [me.id, randomUUID(), `${mark} bank internetowy`, `${mark} konto w banku`],
+  );
   const ids = {} as Ids;
   for (const [table, own] of Object.entries(OWN) as [Table, string][]) {
     const [row] = await sql<{ id: string | null }>(

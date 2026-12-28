@@ -25,6 +25,8 @@ export type Data = 'none' | 'self' | 'household' | 'accounts' | 'app';
 export type Table =
   | 'api_tokens'
   | 'bank_accounts'
+  | 'bank_connection_accounts'
+  | 'bank_connections'
   | 'bank_tx'
   | 'bills'
   | 'broker_accounts'
@@ -344,6 +346,18 @@ export const ROUTES: Record<string, RouteAccess> = {
   }),
   'DELETE /api/bills/:id': at('household', { ids: { id: 'bills' } }),
 
+  'GET /api/bank-sync': at('self'),
+  'PUT /api/bank-sync/key': imports('self'),
+  'DELETE /api/bank-sync/key': imports('self'),
+  'GET /api/bank-sync/banks': imports('self'),
+  'POST /api/bank-sync/start': imports('self'),
+  'POST /api/bank-sync/finish': imports('self'),
+  'PUT /api/bank-sync/connections/:id/accounts': imports('accounts', {
+    ids: { id: 'bank_connections' },
+    body: { accounts: [{ id: 1, to: 'skip' }] },
+  }),
+  'POST /api/bank-sync/connections/:id/fetch': imports('accounts', { ids: { id: 'bank_connections' } }),
+  'DELETE /api/bank-sync/connections/:id': imports('self', { ids: { id: 'bank_connections' } }),
   'GET /api/mail': at('self'),
   'POST /api/mail/test': imports('self'),
   'PUT /api/mail/mailbox': imports('self'),
@@ -588,6 +602,12 @@ export const SENT_IDS: Record<string, SentIds> = {
     fields: { accountId: 'bank_accounts' },
     file: 'bank',
     body: (own) => ({ accountId: own('bank_accounts') }),
+  },
+  'PUT /api/bank-sync/connections/:id/accounts': {
+    fields: { 'accounts[].id': 'bank_connection_accounts', 'accounts[].to': 'bank_accounts' },
+    body: (own) => ({
+      accounts: [{ id: own('bank_connection_accounts'), to: own('bank_accounts') }],
+    }),
   },
   'PUT /api/bank/transactions/:id/privacy': {
     fields: { 'hiddenFrom[]': 'users' },

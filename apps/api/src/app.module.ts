@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { BadgesModule } from './badges/badges.module.js';
 import { ChangesInterceptor } from './badges/changes.interceptor.js';
 import { BankModule } from './bank/bank.module.js';
+import { BankSyncModule } from './bank-sync/bank-sync.module.js';
 import { BudgetModule } from './budget/budget.module.js';
 import { BillsModule } from './bills/bills.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
@@ -39,6 +40,7 @@ import { ThingsModule } from './things/things.module.js';
     McpModule,
     LoansModule,
     BankModule,
+    BankSyncModule,
     AccountModule,
     EnvelopesModule,
     DashboardModule,

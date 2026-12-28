@@ -26,5 +26,6 @@ const minutes = Number(env['MAIL_CHECK_MINUTES'] ?? 30);
       ),
     },
   ],
+  exports: [Secrets],
 })
 export class MailModule {}

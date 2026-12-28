@@ -15,13 +15,16 @@ export interface StatementRow {
   bankCategory?: string;
   /** The description earlier versions of the app saved for this row, when it differs. */
   formerly?: string;
+  /** Number of the row at the bank, and the day it booked it when that is another one: only from the bank itself. */
+  ref?: string | null;
+  booked?: string | null;
 }
 
 export interface Statement {
   /** Id of the integration, or `mt940` and `custom`. */
   bank: string;
   bankName: string;
-  format: 'csv' | 'mt940';
+  format: 'csv' | 'mt940' | 'bank';
   /** All its digits, or only the ones the file shows: `1114*0001`. */
   account: string | null;
   /** Name of the account in a file without its number; empty when the file has none. */

@@ -24,6 +24,6 @@ import { Ways } from './ways.js';
     Ways,
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [Administration, AuthService],
+  exports: [Administration, AuthService, Steps],
 })
 export class AuthModule {}

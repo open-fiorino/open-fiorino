@@ -5,7 +5,14 @@ import { sha } from './tokens.js';
 
 /** What a step was started for; it ends nothing else. */
 export type Purpose =
-  'passkey:add' | 'passkey:new' | 'passkey:sign-in' | 'passkey:confirm' | 'oidc' | 'oidc:code' | 'oidc:new';
+  | 'passkey:add'
+  | 'passkey:new'
+  | 'passkey:sign-in'
+  | 'passkey:confirm'
+  | 'oidc'
+  | 'oidc:code'
+  | 'oidc:new'
+  | 'bank';
 
 const keyOf = (token: string) => createHash('sha256').update(`step ${token}`).digest();
 
@@ -24,7 +31,7 @@ function open<T>(token: string, sealed: string): T {
 }
 
 /**
- * What the server remembers between two steps of one signing in. The browser that started keeps a random value in a
+ * What the server remembers between two steps of one signing in, or of a consent at a bank. The browser that started keeps a random value in a
  * cookie; the step works once, for a few minutes, for the same purpose and the same person. What is remembered may hold
  * the link of an invitation, so the database has it sealed with that value, of which it knows only the hash.
  */

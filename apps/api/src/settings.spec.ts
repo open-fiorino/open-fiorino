@@ -3,8 +3,8 @@ import { expect, test } from 'vitest';
 
 const ROOT = new URL('../../../', import.meta.url);
 const text = (path: string) => readFileSync(new URL(path, ROOT), 'utf8');
-/** For tests only: invented prices. */
-const TESTS = ['FAKE_PRICES'];
+/** For tests only: invented prices and a pretended provider of bank data. */
+const TESTS = ['FAKE_PRICES', 'FAKE_BANKS'];
 
 test('every setting the app reads is described for whoever runs it', () => {
   const src = new URL('apps/api/src/', ROOT);

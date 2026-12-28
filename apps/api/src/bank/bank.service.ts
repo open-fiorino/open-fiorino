@@ -43,6 +43,7 @@ import {
   suggestPattern,
   withOccurrence,
 } from './engine.js';
+import { type Held, matchRows } from './match.js';
 import { type ColumnMapping, sameAccount, type Statement } from './parsers/index.js';
 import { adoptAccounts } from '../loans/adopt.js';
 import { CategoriesService } from './categories.service.js';
@@ -236,6 +237,19 @@ interface Account {
 /** `mBank …0001`, or with the name from a file without a number: `Revolut Bieżące PLN`. */
 const accountName = (s: Statement) =>
   [s.bankName, s.account ? `…${s.account.slice(-4)}` : s.label].filter(Boolean).join(' ').slice(0, 60);
+
+/** The head of a statement without rows, for an account a bank connection names. */
+const EMPTY: Statement = {
+  bank: 'bank',
+  bankName: '',
+  format: 'bank',
+  account: null,
+  label: '',
+  currency: 'PLN',
+  rows: [],
+  closingBalance: null,
+  warnings: [],
+};
 
 function partOf(statements: Statement[], part: number): Statement {
   const one = statements[part];
@@ -538,21 +552,9 @@ export class BankService {
     await this.db.tx((q) => this.categorizing.setup(q, m.householdId));
     const rows = withOccurrence(statement.rows);
     const account = await this.matchAccount(this.db, scope, statement, rows, accountId);
-    const existing = account
-      ? await this.db.query<{ fingerprint: string; occurrence: number }>(
-          `SELECT fingerprint, occurrence FROM bank_tx WHERE account_id = $1 AND fingerprint = ANY($2::text[])
-           UNION ALL
-           SELECT fingerprint, occurrence FROM bank_tx_removed WHERE account_id = $1 AND fingerprint = ANY($2::text[])`,
-          [
-            account.id,
-            rows.flatMap((r) => [r.fingerprint, ...(r.formerFingerprint ? [r.formerFingerprint] : [])]),
-          ],
-        )
-      : [];
-    const known = new Set(existing.map((e) => `${e.fingerprint}:${e.occurrence}`));
-    const isKnown = (r: (typeof rows)[number]) =>
-      known.has(`${r.fingerprint}:${r.occurrence}`) ||
-      known.has(`${r.formerFingerprint}:${r.formerOccurrence}`);
+    const known = account
+      ? matchRows(rows, await this.held(this.db, account.id, rows), false).map((r) => !!r.held)
+      : rows.map(() => false);
     const choose = await this.categorizing.chooser(this.db, m.householdId, {
       accountId: account?.id ?? null,
       memberId: m.id,
@@ -566,14 +568,14 @@ export class BankService {
         )
       ).map((c) => [c.id, c]),
     );
-    const marked = rows.map((r) => {
+    const marked = rows.map((r, i) => {
       const c = categories.get(choose({ ...r, bank: statement.bankName })?.categoryId ?? 0);
       return {
         date: r.date,
         amount: r.amount,
         description: r.description,
         counterparty: r.counterparty,
-        duplicate: isKnown(r),
+        duplicate: known[i]!,
         category: c?.name ?? null,
         look: c?.look ?? null,
       };
@@ -603,14 +605,79 @@ export class BankService {
   async import(m: Member, file: Upload, target: Target & { part?: number }, mapping?: ColumnMapping) {
     const read = await readSent('bank', file, { mapping });
     if (!('statements' in read)) throw new BadRequestException(problem('bank.layoutUnknown'));
-    const statement = partOf(read.statements, target.part ?? 0);
+    return this.saveStatement(m, partOf(read.statements, target.part ?? 0), file.name, target);
+  }
+
+  /** The account a bank connection may fill: found by its number, or null when it is new to the person. */
+  async accountOf(m: Member, number: string): Promise<number | null> {
+    if (!number) return null;
+    const scope = await this.access.scope(m);
+    const head = { ...EMPTY, account: number };
+    // One led by another person at home is not offered.
+    const found = await this.matchAccount(this.db, scope, head, [], undefined, false).catch((e: unknown) => {
+      if (e instanceof ForbiddenException) return undefined;
+      throw e;
+    });
+    return found?.id ?? null;
+  }
+
+  /** Makes sure of the account transactions of a bank connection go to: the one picked, or a new one. */
+  @Imports()
+  async accountFor(
+    m: Member,
+    from: { number: string; currency: string; bankName: string },
+    target: Target,
+  ): Promise<number> {
+    const scope = await this.access.scope(m);
+    return this.db.tx(async (q) => {
+      const head = { ...EMPTY, ...from, account: from.number || null };
+      const account = await this.resolveAccount(q, scope, head, [], target);
+      const [same] = await q.query('SELECT 1 FROM bank_accounts WHERE id = $1 AND currency = $2', [
+        account.id,
+        from.currency,
+      ]);
+      if (!same) throw new BadRequestException(problem('bank.otherCurrency'));
+      return account.id;
+    });
+  }
+
+  /**
+   * Saves what the bank itself gave, on the same path as a file. A fetch that brought nothing new leaves no upload
+   * behind, only the balance.
+   */
+  @Imports()
+  async saveFetched(m: Member, statement: Statement, accountId: number) {
+    return this.saveStatement(m, statement, statement.bankName, { accountId });
+  }
+
+  private async saveStatement(m: Member, statement: Statement, filename: string, target: Target) {
+    const fromBank = statement.format === 'bank';
     const rows = withOccurrence(statement.rows);
     const scope = await this.access.scope(m);
     const result = await this.db.tx(async (q) => {
       await this.categorizing.setup(q, m.householdId);
       const account = await this.resolveAccount(q, scope, statement, rows, target);
-      const dateFrom = rows[0].date;
-      const dateTo = rows.at(-1)!.date;
+      // Of two savings at once the second sees what the first has added.
+      await q.query('SELECT 1 FROM bank_accounts WHERE id = $1 FOR UPDATE', [account.id]);
+      const matched = matchRows(rows, await this.held(q, account.id, rows), fromBank);
+      const fresh = rows.flatMap((r, i) => {
+        const { held, occurrence, distinct } = matched[i]!;
+        return held ? [] : [{ ...r, occurrence, distinct }];
+      });
+      if (fromBank) await this.nameHeld(q, rows, matched);
+      const dateFrom = rows[0]?.date ?? null;
+      const dateTo = rows.at(-1)?.date ?? null;
+      const closing = statement.closingBalance;
+      const warnings = [...statement.warnings, ...this.numberMismatch(account, statement)];
+      const newer = closing && (!account.balanceDate || closing.date >= account.balanceDate);
+      if (newer)
+        await q.query(
+          `UPDATE bank_accounts SET balance = $2, balance_date = $3, balance_source = 'file' WHERE id = $1`,
+          [account.id, closing.amount, closing.date],
+        );
+      const done = { accountId: account.id, accountName: account.name, dateFrom, dateTo, warnings };
+      if (fromBank && !fresh.length)
+        return { ...done, id: null, rowsNew: 0, rowsDup: rows.length, transfers: 0 };
       const [imp] = await q.query<{ id: number }>(
         `INSERT INTO imports (household_id, user_id, bank_account_id, kind, filename, date_from, date_to,
                               closing_balance, closing_date)
@@ -619,37 +686,26 @@ export class BankService {
           m.householdId,
           m.id,
           account.id,
-          file.name.slice(0, 200),
+          filename.slice(0, 200),
           dateFrom,
           dateTo,
-          statement.closingBalance?.amount ?? null,
-          statement.closingBalance?.date ?? null,
+          closing?.amount ?? null,
+          closing?.date ?? null,
         ],
       );
       const added = await q.query<{ id: number }>(
         `INSERT INTO bank_tx (account_id, import_id, source, fingerprint, occurrence, date, amount,
-                              description, counterparty, counter_account, bank_category)
+                              description, counterparty, counter_account, bank_category, synced, bank_ref, booked,
+                              not_duplicate)
          SELECT $1, $2, 'file', x.fingerprint, x.occurrence, x.date, x.amount,
-                x.description, x.counterparty, x."counterAccount", coalesce(x."bankCategory", '')
+                x.description, x.counterparty, x."counterAccount", coalesce(x."bankCategory", ''), $4, x.ref, x.booked,
+                x."distinct"
          FROM jsonb_to_recordset($3::jsonb) AS x(fingerprint text, occurrence int, date date, amount numeric,
-                description text, counterparty text, "counterAccount" text,
-                "bankCategory" text, "formerFingerprint" text, "formerOccurrence" int)
-         WHERE NOT EXISTS (SELECT 1 FROM bank_tx_removed r WHERE r.account_id = $1
-                             AND (r.fingerprint, r.occurrence) IN ((x.fingerprint, x.occurrence),
-                                                                   (x."formerFingerprint", x."formerOccurrence")))
-           AND NOT EXISTS (SELECT 1 FROM bank_tx t WHERE t.account_id = $1
-                             AND t.fingerprint = x."formerFingerprint" AND t.occurrence = x."formerOccurrence")
+                description text, counterparty text, "counterAccount" text, "bankCategory" text, ref text,
+                booked date, "distinct" boolean)
          ON CONFLICT DO NOTHING RETURNING id`,
-        [account.id, imp.id, JSON.stringify(rows)],
+        [account.id, imp.id, JSON.stringify(fresh), fromBank],
       );
-      const warnings = [...statement.warnings, ...this.numberMismatch(account, statement)];
-      const closing = statement.closingBalance;
-      if (closing && (!account.balanceDate || closing.date >= account.balanceDate)) {
-        await q.query(
-          `UPDATE bank_accounts SET balance = $2, balance_date = $3, balance_source = 'file' WHERE id = $1`,
-          [account.id, closing.amount, closing.date],
-        );
-      }
       await q.query('UPDATE imports SET rows_new = $2, rows_dup = $3, warnings = $4 WHERE id = $1', [
         imp.id,
         added.length,
@@ -660,7 +716,7 @@ export class BankService {
         q,
         m.householdId,
         added.map((a) => a.id),
-        { accountId: account.id, memberId: m.id, rows },
+        { accountId: account.id, memberId: m.id, rows: fresh },
       );
       await this.privacy.hideByRule(
         q,
@@ -676,19 +732,49 @@ export class BankService {
         [marked, [...scope.ids('bank', 'full'), account.id], m.id],
       );
       return {
+        ...done,
         id: imp.id,
-        accountId: account.id,
-        accountName: account.name,
         rowsNew: added.length,
         rowsDup: rows.length - added.length,
         transfers,
-        dateFrom,
-        dateTo,
-        warnings,
       };
     });
     void this.sync.run();
     return result;
+  }
+
+  /** Rows of an account on the days of `rows`, also removed ones: a new file or fetch does not bring them back. */
+  private held(q: Queryable, accountId: number, rows: { date: string; booked?: string | null }[]) {
+    const days = rows.flatMap((r) => [r.date, r.booked ?? r.date]).sort();
+    if (!days.length) return Promise.resolve([]);
+    return q.query<Held>(
+      `SELECT id, date, booked, amount, fingerprint, occurrence, bank_ref AS ref, synced, source = 'manual' AS manual
+       FROM bank_tx WHERE account_id = $1 AND (date BETWEEN $2 AND $3 OR booked BETWEEN $2 AND $3)
+       UNION ALL
+       SELECT NULL, date, booked, coalesce(amount, 0), fingerprint, occurrence, bank_ref, synced, false
+       FROM bank_tx_removed WHERE account_id = $1
+         AND (date IS NULL OR date BETWEEN $2 AND $3 OR booked BETWEEN $2 AND $3)
+       ORDER BY id`,
+      [accountId, days[0], days.at(-1)],
+    );
+  }
+
+  /** Rows of a file the bank has now given too get its number, so the next fetch knows them without guessing. */
+  private async nameHeld(
+    q: Queryable,
+    rows: { ref?: string | null; booked?: string | null }[],
+    matched: { held: Held | null }[],
+  ) {
+    const named = rows.flatMap((r, i) => {
+      const id = matched[i]!.held?.id;
+      return id && !matched[i]!.held!.synced ? [{ id, ref: r.ref ?? null, booked: r.booked ?? null }] : [];
+    });
+    if (named.length)
+      await q.query(
+        `UPDATE bank_tx t SET synced = true, bank_ref = x.ref, booked = x.booked
+         FROM jsonb_to_recordset($1::jsonb) AS x(id bigint, ref text, booked date) WHERE t.id = x.id`,
+        [JSON.stringify(named)],
+      );
   }
 
   @Writes()
@@ -775,8 +861,8 @@ export class BankService {
         return { changed: ids.length };
       }
       await q.query(
-        `INSERT INTO bank_tx_removed (account_id, fingerprint, occurrence)
-         SELECT account_id, fingerprint, occurrence FROM bank_tx WHERE id = ANY($1::bigint[]) AND source = 'file'
+        `INSERT INTO bank_tx_removed (account_id, fingerprint, occurrence, synced, bank_ref, booked, date, amount)
+         SELECT account_id, fingerprint, occurrence, synced, bank_ref, booked, date, amount FROM bank_tx WHERE id = ANY($1::bigint[]) AND source = 'file'
          ON CONFLICT DO NOTHING`,
         [ids],
       );

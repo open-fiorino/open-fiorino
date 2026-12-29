@@ -134,7 +134,9 @@ export class ImportDone {
   protected readonly link = linkOf;
   protected readonly saved = computed(() => this.outcomes().flatMap((o) => o.saved ?? []));
   protected readonly failed = computed(() => this.outcomes().filter((o) => o.error));
-  protected readonly warnings = computed(() => this.saved().flatMap((s) => s.warnings.map((w) => shownText(w))));
+  protected readonly warnings = computed(() =>
+    this.saved().flatMap((s) => s.warnings.map((w) => shownText(w))),
+  );
   private readonly fresh = computed(() => this.saved().reduce((n, s) => n + s.rowsNew, 0));
   private readonly known = computed(() => this.saved().reduce((n, s) => n + s.rowsDup, 0));
   protected readonly heading = computed(() =>

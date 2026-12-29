@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
 import { flaws, headerFlaws } from './flaws';
-import { noSidewaysScroll, signUp, upload, xtbFile } from './helpers';
+import { apiToken, noSidewaysScroll, signUp, sql, upload, xtbFile } from './helpers';
 import { SCREENS } from './seed';
 import { test } from './seeded';
 
@@ -219,6 +219,72 @@ test('a reminder and a notice with an amount from the server show the mark', asy
   // Programs without the app get plain sentences.
   const plain = JSON.stringify(await (await page.request.get('/api/tax/pit38/2026')).json());
   expect(plain).toContain('Sprzedaż 8 szt. bez zakupu 3 szt.');
+});
+
+test('saved notes of an import hide their sums, while agents and downloads get them plain', async ({
+  page,
+}) => {
+  await signUp(page);
+  const file = (n: number) =>
+    xtbFile(
+      [['Stock purchase', 'CCC.PL', `2026-0${n}-05T10:00:00`, -500, 'OPEN BUY 5 @ 100.00']],
+      `100000${n}`,
+    );
+  expect((await upload(page.request, file(1))).ok()).toBe(true);
+  await page.goto('/import');
+  await page.locator('app-source-import input[type=file]').last().setInputFiles(file(2));
+  const review = page.getByTestId('broker-review');
+  await review.getByRole('button', { name: /^Zwykły rachunek/ }).click();
+  await review.getByRole('button', { name: /^Zapisz/ }).click();
+  await expect(page.getByRole('heading', { name: 'Gotowe' })).toBeVisible();
+  // One kept by an older version, one in English: both plain, as every note is kept.
+  const older =
+    'Suma operacji daje 1234.56 PLN, a plik podaje saldo 1300 PLN. Wyeksportuj historię od otwarcia rachunku.';
+  const english =
+    'The transactions add up to 77.5 USD, but the file gives a balance of -80.25 USD. Export the history from the opening of the account.';
+  await sql(
+    `UPDATE imports SET warnings = jsonb_build_array(CASE WHEN date_from < '2026-02-01' THEN $1 ELSE $2 END)
+     WHERE filename = 'historia.xlsx'`,
+    [older, english],
+  );
+  const saved = async () =>
+    (await sql<{ w: string }>('SELECT warnings::text AS w FROM imports ORDER BY id')).map((r) => r.w);
+  const kept = await saved();
+  expect(kept.join()).not.toMatch(/[\uE000\uE001]/);
+
+  await page.goto('/import');
+  await band(page).click();
+  const notes = page.getByRole('table').getByText('Uwagi: 1');
+  await expect(notes).toHaveCount(2);
+  for (const n of await notes.all()) await n.click();
+  const table = page.getByRole('table');
+  await expect(
+    table.getByText(`Suma operacji daje ${MARK} PLN, a plik podaje saldo ${MARK} PLN.`, { exact: false }),
+  ).toBeVisible();
+  await expect(
+    table.getByText(`add up to ${MARK} USD, but the file gives a balance of -${MARK} USD`, {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await expect(table).not.toContainText('1234.56');
+  await expect(table).not.toContainText('80.25');
+  await band(page).click();
+  await expect(table.getByText(older)).toBeVisible();
+  await expect(table.getByText(english)).toBeVisible();
+  expect(await saved()).toEqual(kept);
+
+  const token = await apiToken(page.request, 'read');
+  const agent = await (
+    await page.request.get('/api/imports', { headers: { Authorization: `Bearer ${token}` } })
+  ).text();
+  expect(agent).toContain(older);
+  expect(agent).not.toMatch(/\\u[eE]00[01]|[\uE000\uE001]/);
+  const download = await (
+    await page.request.get('/api/account/export', { headers: { 'X-Amounts': 'marked' } })
+  ).text();
+  expect(download).toContain('1234.56 PLN');
+  expect(download).toContain('-80.25 USD');
+  expect(download).not.toMatch(/\\u[eE]00[01]|[\uE000\uE001]/);
 });
 
 test('a blurred field shows its value on focus and saves the right amount @phone', async ({ page }) => {

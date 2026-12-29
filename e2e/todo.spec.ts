@@ -194,7 +194,7 @@ test('an envelope over, a payment, an installment, IKE, a statement and an own r
   await uploadBank(r, mbankFile([['2026-12-01', 'BIEDRONKA 12', '', -900]]));
   await uploadBank(
     r,
-    mbankFile([['2026-10-01', 'Zakupy przykładowe', '', -20]], '11 1140 2004 0000 3002 0000 0002'),
+    mbankFile([['2026-11-05', 'Zakupy przykładowe', '', -20]], '22 1140 2004 0000 3002 0000 0002'),
   );
   await r.post('/api/envelopes', { data: { month: '2026-12', name: 'Jedzenie', amount: 850 } });
   await bill(r, 'Prąd', '2026-12-22', 186.4);

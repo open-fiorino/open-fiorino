@@ -30,6 +30,11 @@ const settled = async (r: APIRequestContext) => {
   return portfolio(r);
 };
 const day = (back: number) => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10);
+/** A working day at least `back` days ago: charts have no weekends. */
+const workday = (back: number): string => {
+  const at = day(back);
+  return new Date(at).getUTCDay() % 6 ? at : workday(back + 1);
+};
 /** Ten shares of each symbol bought at 100; `date` makes operations of one symbol differ. */
 async function buy(r: APIRequestContext, symbols: string[], date = day(800)) {
   const { accounts } = (await portfolio(r)) as unknown as { accounts: { id: number }[] };
@@ -311,11 +316,11 @@ test('a price typed in, corrected and removed changes the value, for this home a
   expect(alert.ok(), await alert.text()).toBe(true);
   expect(
     (
-      await r.put(`/api/investments/instruments/${id}/prices`, { data: { date: day(3), price: 90 } })
+      await r.put(`/api/investments/instruments/${id}/prices`, { data: { date: workday(3), price: 90 } })
     ).status(),
   ).toBe(204);
   const series = await (await r.get(`/api/investments/series?instrument=${id}`)).json();
-  expect(series.value[series.dates.indexOf(day(3))]).toBe(900);
+  expect(series.value[series.dates.indexOf(workday(3))]).toBe(900);
   expect(series.value.at(-1)).toBe(1300);
   const file = await (await r.get('/api/account/export')).text();
   expect(file).toContain('typed_prices');

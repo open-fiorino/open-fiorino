@@ -117,7 +117,7 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
                   [attr.aria-expanded]="open"
                   (click)="goTo(g, $event)"
                 >
-                  <ui-icon class="tile" [name]="g.icon!" [size]="16" /><span>{{ g.heading }}</span>
+                  <ui-icon [name]="g.icon!" /><span>{{ g.heading }}</span>
                   @if (!open) {
                     <ui-icon class="fold" name="chevron" [size]="15" />
                   }
@@ -369,9 +369,6 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       border-radius: var(--radius);
       background: rgb(255 255 255 / 0.5);
     }
-    .pillar.open {
-      border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
-    }
     .side a {
       display: flex;
       align-items: center;
@@ -414,13 +411,8 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
       min-height: 38px;
       font-weight: 500;
     }
-    /* White on the accent, as wide as the icons of entries with the margins, so nothing moves. */
-    .tile {
-      margin: 0 -3px;
-      padding: 4px;
-      border-radius: calc(var(--radius) - var(--inset));
-      background: var(--accent);
-      color: #fff;
+    .head > ui-icon:first-child {
+      color: var(--accent);
     }
     .head > .fold {
       color: var(--text-2);

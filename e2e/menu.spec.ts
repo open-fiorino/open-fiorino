@@ -445,11 +445,34 @@ const ratio = (a: string, b: string) => {
   return (hi! + 0.05) / (lo! + 0.05);
 };
 
-test('each pillar has its icon white on a tile in its accent, and nothing else in the menu has one', async ({
-  page,
-}) => {
+test('each pillar has its icon in its accent with no fill, and every frame is neutral', async ({ page }) => {
   await signUp(page);
   await page.request.patch('/api/layout/features', { data: { saving: true, investing: true, loans: true } });
+
+  // The open pillar wears the frame of a folded one, whichever is open.
+  for (const [url, open] of [
+    ['/budget', 'saving'],
+    ['/investments/assets', 'investing'],
+    ['/loans', 'debts'],
+  ] as const) {
+    await page.goto(url);
+    await expect(menu(page).locator(`.pillar.open[data-pillar=${open}]`)).toBeVisible();
+    const frames = await menu(page)
+      .locator('.pillar')
+      .evaluateAll((all) =>
+        all.map((p) => {
+          const probe = document.createElement('i');
+          probe.style.color = 'var(--menu-edge)';
+          p.append(probe);
+          const edge = getComputedStyle(probe).color;
+          probe.remove();
+          return { open: p.classList.contains('open'), color: getComputedStyle(p).borderTopColor, edge };
+        }),
+      );
+    expect(frames, url).toHaveLength(3);
+    for (const f of frames) expect(f.color, url).toBe(f.edge);
+  }
+
   await page.goto('/investments/assets');
   await expect(menu(page).locator('.tree')).toBeVisible();
   const looks = () =>
@@ -460,16 +483,27 @@ test('each pillar has its icon white on a tile in its accent, and nothing else i
           const s = getComputedStyle(i);
           const rgb = (hex: string) =>
             `rgb(${[1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)).join(', ')})`;
-          const pillar = i.closest('.pillar')!;
+          // What shows behind the icon: the fills of its ancestors laid over each other.
+          const layers: number[][] = [];
+          for (let e: Element | null = i.parentElement; e; e = e.parentElement) {
+            const [r, g, b, a = 1] = getComputedStyle(e)
+              .backgroundColor.match(/[\d.]+/g)!
+              .map(Number);
+            if (a > 0) layers.unshift([r!, g!, b!, a]);
+          }
+          const under = layers.reduce(
+            (acc, [r, g, b, a]) => [0, 1, 2].map((k) => acc[k]! * (1 - a!) + [r, g, b][k]! * a!),
+            [255, 255, 255],
+          );
+          const pillar = i.closest('.pillar');
           return {
             head: i.parentElement!.classList.contains('head'),
             open: pillar?.classList.contains('open') ?? false,
             fill: s.backgroundColor,
             color: s.color,
             accent: pillar ? rgb(getComputedStyle(pillar).getPropertyValue('--accent').trim()) : '',
+            under: `rgb(${under.map(Math.round).join(', ')})`,
             size: i.getBoundingClientRect().width,
-            radius: parseFloat(s.borderTopLeftRadius),
-            entry: parseFloat(getComputedStyle(i.parentElement!).borderTopLeftRadius),
           };
         }),
       );
@@ -479,44 +513,53 @@ test('each pillar has its icon white on a tile in its accent, and nothing else i
     expect(heads, state).toHaveLength(3);
     expect(new Set(heads.map((h) => h.open))).toEqual(new Set([true, false]));
     for (const h of heads) {
-      expect(h.fill, state).toBe(h.accent);
-      expect(h.color, state).toBe('rgb(255, 255, 255)');
-      expect(h.size, state).toBe(24);
-      expect(h.radius, state).toBe(h.entry);
-      expect(ratio(h.color, h.fill), state).toBeGreaterThanOrEqual(4.5);
+      expect(h.color, state).toBe(h.accent);
+      expect(h.fill, state).toBe('rgba(0, 0, 0, 0)');
+      expect(h.size, state).toBe(all.find((l) => !l.head)!.size);
+      expect(ratio(h.color, h.under), state).toBeGreaterThanOrEqual(3);
     }
-    for (const e of all.filter((l) => !l.head)) expect(e.fill, state).toBe('rgba(0, 0, 0, 0)');
+    for (const e of all) expect(e.fill, state).toBe('rgba(0, 0, 0, 0)');
+    // Middles of all icons stand on one vertical line.
+    const centres = await menu(page)
+      .locator('.groups a > ui-icon:first-child')
+      .evaluateAll((all) =>
+        all.map((e) => Math.round(e.getBoundingClientRect().x + e.getBoundingClientRect().width / 2)),
+      );
+    expect(new Set(centres).size, state).toBe(1);
     if (state === 'full') {
       // The name of a pillar starts where the names of its entries do.
       const starts = await menu(page)
-        .locator('.pillar.open .line > a > span')
+        .locator('.pillar.open :is(.head, .line > a) > span')
         .evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().x)));
       expect(new Set(starts).size).toBe(1);
-      const centres = await menu(page)
-        .locator('.groups a > ui-icon:first-child')
-        .evaluateAll((all) =>
-          all.map((e) => Math.round(e.getBoundingClientRect().x + e.getBoundingClientRect().width / 2)),
-        );
-      expect(new Set(centres).size).toBe(1);
       await size(page).click();
       await expect(size(page)).toHaveAccessibleName('Schowaj menu');
     }
   }
 
-  // With forced colours the icon keeps a colour of its own against the tile.
+  // With forced colours the icon is still drawn, against the menu around it.
   await page.emulateMedia({ forcedColors: 'active' });
   const forced = await menu(page)
-    .locator('.head > ui-icon')
+    .locator('.head > ui-icon:first-child')
     .evaluateAll((all) =>
-      all.map((i) => [
-        getComputedStyle(i.querySelector('path')!).stroke,
-        getComputedStyle(i).backgroundColor,
-      ]),
+      all.map((i) => {
+        const r = i.getBoundingClientRect();
+        return {
+          stroke: getComputedStyle(i.querySelector('path')!).stroke,
+          back: getComputedStyle(i.closest('nav')!).backgroundColor,
+          seen: r.width > 0 && r.height > 0 && getComputedStyle(i).visibility === 'visible',
+        };
+      }),
     );
-  for (const [stroke, fill] of forced) expect(stroke).not.toBe(fill);
+  expect(forced).toHaveLength(3);
+  for (const f of forced) {
+    expect(f.seen).toBe(true);
+    expect(f.stroke).not.toBe('none');
+    expect(f.stroke).not.toBe(f.back);
+  }
   await page.emulateMedia({ forcedColors: 'none' });
 
-  // The bar of a phone and its lists stay without tiles.
+  // The bar of a phone and its lists stay without fills.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/investments');
   const bar = page.getByRole('navigation', { name: 'Nawigacja', exact: true });

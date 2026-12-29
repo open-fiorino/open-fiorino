@@ -1,5 +1,6 @@
 import { weekday } from '../../ui';
 import { describe, expect, it } from 'vitest';
+import { hideAmounts } from '../../core/amounts';
 import { calendarDays, type CalendarEvent, monthSpans, moveDay, shortAmount, lowest } from './model';
 
 const plain = (s: string) => s.replace(/ /g, ' ');
@@ -27,6 +28,13 @@ describe('bills model', () => {
     expect(shortAmount(-49.99)).toBe('−50');
     expect(shortAmount(12900)).toBe('+12,9 tys.');
     expect(shortAmount(-2650)).toBe('−2,7 tys.');
+  });
+
+  it('hides amounts under a day with the rest, keeping their sign', () => {
+    hideAmounts(true);
+    expect(shortAmount(-12_900)).toBe('−•••');
+    expect(shortAmount(50)).toBe('+•••');
+    hideAmounts(false);
   });
 
   it('lays out 30 days with their events and a sentence for each', () => {

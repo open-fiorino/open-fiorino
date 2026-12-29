@@ -1,5 +1,6 @@
-import { Directive, ElementRef, forwardRef, inject, signal } from '@angular/core';
+import { computed, Directive, ElementRef, forwardRef, inject, signal } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { amountsHidden } from '../core/amounts';
 import { locale, tr } from '../core/i18n';
 
 /** A number, `unclear` when it reads two ways (`1,234` in English), or null when it is no number. */
@@ -86,7 +87,11 @@ export function numberProblem(el: HTMLInputElement): string {
     autocomplete: 'off',
     'data-number': '',
     '(input)': 'changed()',
-    '(blur)': 'touched()',
+    '(focus)': 'focused.set(true)',
+    '(blur)': 'focused.set(false); touched()',
+    // While amounts are hidden the text is a blur until the field gets the focus.
+    '[style.color]': "veiled() ? 'transparent' : null",
+    '[style.text-shadow]': "veiled() ? '0 0 9px var(--text)' : null",
   },
 })
 export class UiNumber implements ControlValueAccessor {
@@ -95,6 +100,8 @@ export class UiNumber implements ControlValueAccessor {
   protected touched: () => void = () => undefined;
   /** The question while the text reads two ways, else empty. */
   readonly question = signal('');
+  protected readonly focused = signal(false);
+  protected readonly veiled = computed(() => amountsHidden() && !this.focused());
 
   constructor() {
     this.el.inputMode ||= 'decimal';

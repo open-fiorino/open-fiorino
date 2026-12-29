@@ -14,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { amountsHidden } from '../core/amounts';
 import { tr } from '../core/i18n';
 import { Actions } from './actions';
 import { Announcer } from './announcer';
@@ -126,7 +127,10 @@ const stillMotion = () =>
           <span>{{ c.label }}</span>
           <ui-segmented [label]="c.label" [options]="c.options" [(value)]="chosen" />
         }
-        @if (offerAmounts()) {
+        @if (offerAmounts() && hiddenAmounts()) {
+          <span>{{ 'ui.shareNumbers' | transloco }}</span>
+          <span class="why">{{ 'ui.shareAmountsHidden' | transloco }}</span>
+        } @else if (offerAmounts()) {
           <span>{{ 'ui.shareNumbers' | transloco }}</span>
           <ui-segmented
             [label]="'ui.shareNumbers' | transloco"
@@ -174,7 +178,7 @@ const stillMotion = () =>
           />
         </div>
       </ui-details>
-      @if (offerAmounts() && amounts()) {
+      @if (offerAmounts() && amounts() && !hiddenAmounts()) {
         <ui-notice kind="warning">{{ 'ui.shareAmountsSeen' | transloco }}</ui-notice>
       }
       @if (copied(); as t) {
@@ -277,6 +281,7 @@ export class ShareDialog {
   /** Whether the card can show amounts; they are off each time the window opens. */
   readonly offerAmounts = input(false);
   readonly amounts = model(false);
+  protected readonly hiddenAmounts = amountsHidden;
   /** Starts with the picture rather than the film until a kind is chosen, e.g. for a card that takes longer to read. */
   readonly pictureFirst = input(false);
 
@@ -330,6 +335,9 @@ export class ShareDialog {
 
   constructor() {
     void filmBlocker().then((why) => this.blocker.set(why));
+    effect(() => {
+      if (this.hiddenAmounts()) untracked(() => this.amounts.set(false));
+    });
     effect(() => {
       if (!this.open()) return;
       untracked(() => {

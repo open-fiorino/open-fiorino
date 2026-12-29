@@ -3496,6 +3496,7 @@
   "ui.shareAccounts": "Accounts",
   "ui.shareAll": "All visible",
   "ui.shareAmounts": "Amounts",
+  "ui.shareAmountsHidden": "Amounts are hidden, so the card shows percentages only.",
   "ui.shareAmountsSeen": "Anyone who sees the post will see the amounts.",
   "ui.shareAppearance": "Appearance",
   "ui.shareCards": "Card",

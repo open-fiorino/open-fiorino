@@ -3539,6 +3539,7 @@
   "ui.shareAccounts": "Konta",
   "ui.shareAll": "Wszystkie widoczne",
   "ui.shareAmounts": "Kwoty",
+  "ui.shareAmountsHidden": "Kwoty są ukryte, więc karta pokaże tylko procenty.",
   "ui.shareAmountsSeen": "Kwoty zobaczy każdy, kto zobaczy post.",
   "ui.shareAppearance": "Wygląd",
   "ui.shareCards": "Karta",

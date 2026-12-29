@@ -5,6 +5,7 @@ import {
   inLanguage,
   language,
   locale,
+  ownAmount,
   plural,
   problem,
   says,
@@ -13,6 +14,12 @@ import {
 } from './texts.js';
 
 describe('texts', () => {
+  it("marks a person's amount only for the web app, which asked for it", () => {
+    expect(ownAmount('12,50')).toBe('12,50');
+    expect(inLanguage('pl', () => ownAmount('12,50'))).toBe('12,50');
+    expect(inLanguage('pl', () => ownAmount('12,50'), true)).toBe('\uE00012,50\uE001');
+  });
+
   it('fills a text with values', () => {
     expect(tr('reports.title', { year: 2026 })).toBe('Raport 2026');
     expect(tr('mail.pdfRefused', { name: 'a.pdf' })).toBe(

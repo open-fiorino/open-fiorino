@@ -1,17 +1,29 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Api } from '../../core/api';
+import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { Auth, type User } from '../../core/auth';
 import { type FeatureId, Features, PILLARS } from '../../core/features';
-import { Actions, Button, Card, Field, Form, Icon, Scene, type SceneName, UiInput, Logo } from '../../ui';
+import {
+  Actions,
+  Button,
+  Card,
+  Check,
+  Field,
+  Form,
+  Icon,
+  Scene,
+  type SceneName,
+  UiInput,
+  Logo,
+} from '../../ui';
 import { type Brought, SourceImport } from '../import/source-import';
 import { TranslocoPipe } from '@jsverse/transloco';
 
 /**
  * First run after sign-up: the household's name, the pillars to use, then the first file of the first pillar.
- * Every step can be skipped; without a choice all three pillars stay on.
+ * Every step can be skipped; without a choice all three pillars stay on and the home has no budget.
  */
 @Component({
   selector: 'app-start-page',
@@ -21,6 +33,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     Actions,
     Button,
     Card,
+    Check,
     Field,
     Form,
     FormsModule,
@@ -67,25 +80,32 @@ import { TranslocoPipe } from '@jsverse/transloco';
           <ui-card [heading]="'start.pillarsQuestion' | transloco" [lead]="'start.pillarsText' | transloco">
             <div class="sources" role="group" [attr.aria-label]="'start.pillars' | transloco">
               @for (p of pillars; track p.id) {
-                <button
-                  type="button"
-                  [attr.data-pillar]="art[p.id]"
-                  [attr.aria-pressed]="chosen().includes(p.id)"
-                  (click)="pick(p.id)"
-                >
-                  <span class="top"
-                    ><ui-scene [name]="scenes[art[p.id]!]" [size]="112" />
-                    <span class="tick" aria-hidden="true">
-                      @if (chosen().includes(p.id)) {
-                        <ui-icon name="check" [size]="18" />
-                      }
+                <div class="pillar">
+                  <button
+                    type="button"
+                    [attr.data-pillar]="art[p.id]"
+                    [attr.aria-pressed]="chosen().includes(p.id)"
+                    (click)="pick(p.id)"
+                  >
+                    <span class="top"
+                      ><ui-scene [name]="scenes[art[p.id]!]" [size]="112" />
+                      <span class="tick" aria-hidden="true">
+                        @if (chosen().includes(p.id)) {
+                          <ui-icon name="check" [size]="18" />
+                        }
+                      </span>
                     </span>
-                  </span>
-                  <strong>{{ p.label }}</strong>
-                  <span class="meta">{{
-                    p.id === 'saving' && !features.budgeting() ? ('core.savingTextPlain' | transloco) : p.text
-                  }}</span>
-                </button>
+                    <strong>{{ p.label }}</strong>
+                    <span class="meta">{{ p.text }}</span>
+                  </button>
+                  @if (p.id === 'saving' && chosen().includes('saving') && newHome()) {
+                    <ui-check
+                      [label]="'start.envelopes' | transloco"
+                      [hint]="'start.envelopesHint' | transloco"
+                      [(checked)]="envelopes"
+                    />
+                  }
+                </div>
               }
             </div>
           </ui-card>
@@ -153,7 +173,13 @@ import { TranslocoPipe } from '@jsverse/transloco';
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 12px;
     }
+    .pillar {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
     .sources button {
+      flex: 1;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -228,6 +254,18 @@ export class StartPage {
     loan: '/loans',
   };
   protected readonly form = new Submit();
+  private readonly members = get<{ people: unknown[] }>(() =>
+    this.owner() ? { url: 'household' } : undefined,
+  );
+  /** Only who just made the home picks its budget; a person who joined keeps the home's way. */
+  protected readonly newHome = computed(
+    () => this.members.value()?.people.length === 1 && this.features.layout()?.saving.budget === 'none',
+  );
+  protected readonly envelopes = signal(false);
+
+  constructor() {
+    void this.features.load();
+  }
 
   protected async next() {
     const name = this.household().trim();
@@ -241,6 +279,9 @@ export class StartPage {
     if (chosen.length) {
       const patch = Object.fromEntries(PILLARS.map((p) => [p.id, chosen.includes(p.id)]));
       if (!(await this.form.run(() => this.features.set(patch)))) return;
+    }
+    if (this.envelopes() && chosen.includes('saving') && this.newHome()) {
+      if (!(await this.form.run(() => this.features.setSaving({ budget: 'envelopes' })))) return;
     }
     const first = this.first();
     if (!this.canImport()) await this.go('/');

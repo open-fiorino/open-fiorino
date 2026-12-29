@@ -393,3 +393,24 @@ test('the page of an invitation takes a refusal, and tells when it is for anothe
   await expect(ola.page.getByText('Zaproszenie odrzucone. Nic się nie zmieniło.')).toBeVisible();
   expect((await me(ola)).householdId).toBe(ola.householdId);
 });
+
+test('moving keeps the way of budgeting of both homes', async ({ browser }) => {
+  const [jan, ola, ewa] = [
+    await person(browser, 'Jan'),
+    await person(browser, 'Ola'),
+    await person(browser, 'Ewa'),
+  ];
+  await call(ola.r, 'PUT', '/api/savings', { budget: 'none', jars: true });
+  await call(jan.r, 'PUT', '/api/savings', { budget: '503020' });
+  await joinHousehold(ewa.page, ola.householdId, 'viewer');
+  const way = async (p: Person) =>
+    (await call<{ saving: { budget: string; jars: boolean } }>(p.r, 'GET', '/api/layout')).saving;
+
+  expect((await accept(ewa, await invite(jan, ewa.email))).ok()).toBe(true);
+  expect(await way(ewa)).toEqual({ budget: '503020', jars: false, bills: true });
+  expect(await way(ola)).toEqual({ budget: 'none', jars: true, bills: false });
+
+  expect((await accept(jan, await invite(ola, jan.email))).ok()).toBe(true);
+  expect(await way(jan)).toEqual({ budget: 'none', jars: true, bills: false });
+  expect(await way(ewa)).toEqual({ budget: '503020', jars: false, bills: true });
+});

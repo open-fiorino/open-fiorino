@@ -154,5 +154,9 @@ export class DashboardPage {
     const d = this.d();
     return !!d && !d.accounts.count && !d.loans && !d.budget.envelopes.length && !d.recent.length;
   });
-  protected readonly starts = computed(() => STARTS.filter((s) => this.features.on(s.feature)));
+  protected readonly starts = computed(() =>
+    STARTS.filter((s) => this.features.on(s.feature)).map((s) =>
+      s.feature === 'saving' && !this.features.budgeting() ? { ...s, text: tr('dashboard.startBankPlain') } : s,
+    ),
+  );
 }

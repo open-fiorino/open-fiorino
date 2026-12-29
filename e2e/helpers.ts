@@ -27,13 +27,23 @@ export async function sql<T = Record<string, unknown>>(query: string, params: un
 /** A month `years` after this one, as `YYYY-MM`: a due date or a goal that never passes, whatever the day. */
 export const inYears = (years: number, month = '06') => `${new Date().getUTCFullYear() + years}-${month}`;
 
-/** A fresh account for every test; the browser is signed in too. */
-export async function signUp(page: Page): Promise<{ email: string }> {
+/**
+ * A fresh account for every test; the browser is signed in too. A new home has no budget; most tests want the
+ * envelopes a home had before, so they are on unless `budget` is `none`.
+ */
+export async function signUp(
+  page: Page,
+  budget: 'envelopes' | 'none' = 'envelopes',
+): Promise<{ email: string }> {
   const email = `${randomUUID()}@example.com`;
   const r = await page.request.post('/api/auth/register', {
     data: { email, password: 'correct-horse', name: 'Test' },
   });
   expect(r.ok()).toBe(true);
+  if (budget === 'envelopes') {
+    const saved = await page.request.put('/api/savings', { data: { budget } });
+    expect(saved.ok(), await saved.text()).toBe(true);
+  }
   return { email };
 }
 

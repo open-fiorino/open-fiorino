@@ -328,7 +328,7 @@ export class HouseholdService {
     const [envelopes, jars] = await Promise.all([
       this.db.query<{ name: string }>(
         `SELECT name FROM envelopes e WHERE household_id = $1 AND ${seesPersonal('e.user_id', person)}
-           AND NOT EXISTS (SELECT 1 FROM saving_methods s WHERE s.household_id = $1 AND s.budget = 'none')
+           AND EXISTS (SELECT 1 FROM saving_methods s WHERE s.household_id = $1 AND s.budget <> 'none')
          ORDER BY name`,
         [user.householdId],
       ),

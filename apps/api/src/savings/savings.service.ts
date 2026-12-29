@@ -74,8 +74,9 @@ export interface Methods {
   week52Done: number[];
 }
 
+/** A home without a saved choice: new, so without a budget; homes from before got a row by migration. */
 const DEFAULTS: Methods = {
-  budget: 'envelopes',
+  budget: 'none',
   needs: 50,
   wants: 30,
   jars: false,

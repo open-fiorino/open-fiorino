@@ -70,7 +70,7 @@ export class LayoutService {
       'SELECT budget, jars, bills FROM saving_methods WHERE household_id = $1',
       [m.householdId],
     );
-    return row ? { ...row, bills: paysBills(row) } : { budget: 'envelopes', jars: false, bills: true };
+    return row ? { ...row, bills: paysBills(row) } : { budget: 'none', jars: false, bills: false };
   }
 
   private async row(m: Member): Promise<Row> {

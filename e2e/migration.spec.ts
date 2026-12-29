@@ -244,3 +244,37 @@ test('names, price sources and ISINs move from the shared table to the homes tha
     await admin(`DROP DATABASE IF EXISTS ${target} WITH (FORCE)`);
   }
 });
+
+test('homes from before keep their way of budgeting; a new one starts without a budget', async () => {
+  const file = '202612292130_new_homes_without_budget.sql';
+  const target = `${name.replace(/_e2e$/, '')}_budget_e2e`;
+  await admin(`DROP DATABASE IF EXISTS ${target} WITH (FORCE)`);
+  await admin(`CREATE DATABASE ${target}`);
+  const db = new pg.Client({ connectionString: new URL(`/${target}`, base).href });
+  await db.connect();
+  try {
+    for (const f of readdirSync(MIGRATIONS)
+      .sort()
+      .filter((f) => f.endsWith('.sql') && f < file))
+      await db.query(readFileSync(`${MIGRATIONS}/${f}`, 'utf8'));
+    await db.query(`
+      INSERT INTO households (id, name) OVERRIDING SYSTEM VALUE VALUES (1, 'No row'), (2, 'Envelopes'), (3, 'Split');
+      INSERT INTO saving_methods (household_id, budget, jars) VALUES (2, 'envelopes', true), (3, '503020', false);`);
+    await db.query(readFileSync(`${MIGRATIONS}/${file}`, 'utf8'));
+    expect((await db.query('SELECT household_id, budget, jars FROM saving_methods ORDER BY 1')).rows).toEqual(
+      [
+        { household_id: '1', budget: 'envelopes', jars: false },
+        { household_id: '2', budget: 'envelopes', jars: true },
+        { household_id: '3', budget: '503020', jars: false },
+      ],
+    );
+    await db.query(`INSERT INTO households (id, name) OVERRIDING SYSTEM VALUE VALUES (4, 'New')`);
+    await db.query('INSERT INTO saving_methods (household_id) VALUES (4)');
+    expect((await db.query('SELECT budget FROM saving_methods WHERE household_id = 4')).rows).toEqual([
+      { budget: 'none' },
+    ]);
+  } finally {
+    await db.end();
+    await admin(`DROP DATABASE IF EXISTS ${target} WITH (FORCE)`);
+  }
+});

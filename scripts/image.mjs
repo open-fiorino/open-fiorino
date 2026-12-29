@@ -2,6 +2,7 @@
 // A version means one commit for ever, so it refuses what would break that.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { HOME } from './repository.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const stop = (why) => {
@@ -35,7 +36,7 @@ if (taken)
 const labels = {
   title: 'OpenFiorino',
   licenses: 'AGPL-3.0-only',
-  source: 'https://github.com/open-fiorino/open-fiorino',
+  source: HOME,
   version,
   revision: commit,
   created: git('show', '-s', '--format=%cI', 'HEAD'),

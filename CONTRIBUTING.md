@@ -61,7 +61,7 @@ For the maintainer. Choose the kind by [docs/image.md](docs/image.md#what-may-ch
 
 2. Send it: `git push`.
 
-GitHub does the rest (`.github/workflows/release.yml`), after every check of that commit has passed: builds the image for amd64 and arm64, publishes it with the number and as `latest`, tags the commit and makes a release with the part of the changelog, `compose.yml` and `env.example`. It takes about half an hour. Look at the [runs](https://github.com/open-fiorino/open-fiorino/actions) and then at the [releases](https://github.com/open-fiorino/open-fiorino/releases).
+GitHub does the rest (`.github/workflows/release.yml`), after every check of that commit has passed: builds the image for amd64 and arm64, publishes it with the number and as `latest`, tags the commit and makes a release with the part of the changelog, `compose.yml` and `env.example`. It takes about half an hour. Look at the [runs](https://github.com/the-attic-lab/open-fiorino/actions) and then at the [releases](https://github.com/the-attic-lab/open-fiorino/releases).
 
 - A check failed: nothing was published. Send the fix; the version goes out with it.
 - Publishing failed: "Re-run failed jobs" on the page of the run.

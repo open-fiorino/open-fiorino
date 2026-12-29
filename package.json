@@ -37,7 +37,7 @@
   },
   "description": "Self-hosted household finances: see day by day when your investments were up and when they were down",
   "license": "AGPL-3.0-only",
-  "repository": "github:open-fiorino/open-fiorino",
+  "repository": "github:the-attic-lab/open-fiorino",
   "engines": {
     "node": ">=24"
   }

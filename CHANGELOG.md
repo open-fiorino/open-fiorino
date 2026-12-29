@@ -15,6 +15,10 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 
 - **Hide every amount with the eye on the band,** to show a screen or a chart to others: amounts become `••• zł`, while percentages, dates and quotes stay. The choice stays on this device.
 
+### For whoever runs it
+
+- **The project has moved to [the-attic-lab](https://github.com/the-attic-lab/open-fiorino),** and its image with it. **To do:** if you installed from `compose.yml` of 0.1.0, download the [new one](https://github.com/the-attic-lab/open-fiorino/releases/latest/download/compose.yml) in its place and keep your `.env`.
+
 ## 0.1.0 (2026-12-29)
 
 The first version. It speaks Polish and English and knows Polish banks, brokers and taxes.

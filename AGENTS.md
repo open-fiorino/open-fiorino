@@ -14,7 +14,7 @@ Steps and a table of problems: [README.md](README.md#installation). In short, in
 
 ```bash
 docker compose version              # must be 2 or newer
-curl -fsSLO https://github.com/open-fiorino/open-fiorino/releases/latest/download/compose.yml
+curl -fsSLO https://github.com/the-attic-lab/open-fiorino/releases/latest/download/compose.yml
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env     # once, before the first start
 docker compose up -d
 curl -s http://localhost:4400/api/health   # {"ok":true} when it is ready

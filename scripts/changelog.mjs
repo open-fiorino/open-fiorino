@@ -1,8 +1,7 @@
 // `node scripts/changelog.mjs 0.2.0`: prints the part of CHANGELOG.md about one version, for its release on GitHub.
 // Addresses inside the repository become full ones, as a release has no files beside it.
 import { readFileSync } from 'node:fs';
-
-const REPOSITORY = 'open-fiorino/open-fiorino';
+import { REPOSITORY } from './repository.mjs';
 
 /** The part under `## 0.2.0`, without its heading; null when there is none or it is empty. */
 export function partOf(text, version) {

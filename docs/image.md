@@ -8,10 +8,10 @@ How to install and update it, step by step: [README.md](../README.md#installatio
 
 | What | Where |
 |---|---|
-| the newest version | `ghcr.io/open-fiorino/openfiorino:latest` |
-| a chosen version | `ghcr.io/open-fiorino/openfiorino:0.1.0` |
-| all versions | the [registry of the repository](https://github.com/open-fiorino/open-fiorino/pkgs/container/openfiorino) |
-| `compose.yml` and `env.example` of each version | its [release](https://github.com/open-fiorino/open-fiorino/releases) |
+| the newest version | `ghcr.io/the-attic-lab/openfiorino:latest` |
+| a chosen version | `ghcr.io/the-attic-lab/openfiorino:0.2.0` |
+| all versions | the [registry of the repository](https://github.com/the-attic-lab/open-fiorino/pkgs/container/openfiorino) |
+| `compose.yml` and `env.example` of each version | its [release](https://github.com/the-attic-lab/open-fiorino/releases) |
 
 It is made for amd64 and arm64, and downloading needs no account. The standard labels tell the version and the commit, and so does the app:
 
@@ -21,7 +21,7 @@ docker compose exec app openfiorino version
 
 `compose.yml` of a release takes `latest`, or the version written in `.env` as `OPENFIORINO_VERSION`.
 
-To move the image to a machine without internet: `docker save ghcr.io/open-fiorino/openfiorino:0.1.0 | ssh nas docker load`.
+To move the image to a machine without internet: `docker save ghcr.io/the-attic-lab/openfiorino:0.2.0 | ssh nas docker load`.
 
 ## Settings
 
@@ -71,7 +71,7 @@ Migrations go only forward: an older app refuses a newer database and changes no
 2. Put the earlier version in `.env`:
 
    ```bash
-   OPENFIORINO_VERSION=0.1.0
+   OPENFIORINO_VERSION=0.2.0
    ```
 
 3. Bring the copy in and start:
@@ -90,7 +90,7 @@ To follow the newest version again, remove the line from `.env`.
 Both ways use the same names, so the data stay where they are:
 
 1. In the folder with the code: `docker compose down`, without `-v`.
-2. In a new folder: `compose.yml` of the [release](https://github.com/open-fiorino/open-fiorino/releases) and the `.env` from the folder with the code, if there was one. A new password would not fit the database.
+2. In a new folder: `compose.yml` of the [release](https://github.com/the-attic-lab/open-fiorino/releases) and the `.env` from the folder with the code, if there was one. A new password would not fit the database.
 3. `docker compose up -d`. The image must not be older than the code was.
 
 ## Making it

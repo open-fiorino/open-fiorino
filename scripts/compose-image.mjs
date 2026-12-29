@@ -1,8 +1,8 @@
 // `node scripts/compose-image.mjs`: compose.yml for people who install from the published image. It is ours with the
 // image instead of the build, so there is one file to keep. Each release has it (.github/workflows/release.yml).
 import { readFileSync } from 'node:fs';
+import { HOME, IMAGE } from './repository.mjs';
 
-const IMAGE = 'ghcr.io/open-fiorino/openfiorino';
 const ours = readFileSync('compose.yml', 'utf8');
 const built = '    build: .\n    image: openfiorino:latest\n';
 if (ours.split(built).length !== 2) {
@@ -11,13 +11,10 @@ if (ours.split(built).length !== 2) {
 }
 console.log(
   ours
-    .replace(
-      /^#.*\n/,
-      '# OpenFiorino from its image. How to install and update: https://github.com/open-fiorino/open-fiorino\n',
-    )
+    .replace(/^#.*\n/, `# OpenFiorino from its image. How to install and update: ${HOME}\n`)
     .replace(
       built,
-      `    # The newest version, or the one chosen in .env: OPENFIORINO_VERSION=0.1.0\n    image: ${IMAGE}:\${OPENFIORINO_VERSION:-latest}\n`,
+      `    # The newest version, or the one chosen in .env: OPENFIORINO_VERSION=0.2.0\n    image: ${IMAGE}:\${OPENFIORINO_VERSION:-latest}\n`,
     )
     .trimEnd(),
 );

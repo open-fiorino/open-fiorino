@@ -62,12 +62,12 @@ You upload a statement from your bank or a file from your broker. OpenFiorino so
 With [Docker](https://docs.docker.com/get-started/get-docker/) on your computer, in an empty folder:
 
 ```bash
-curl -fsSLO https://github.com/open-fiorino/open-fiorino/releases/latest/download/compose.yml
+curl -fsSLO https://github.com/the-attic-lab/open-fiorino/releases/latest/download/compose.yml
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
 docker compose up -d
 ```
 
-Open <http://localhost:4400>. No file at hand? Upload [this one, with invented trades](https://github.com/open-fiorino/open-fiorino/raw/main/integrations/xtb/examples/cash.xlsx). The same step by step, for a NAS and for a home network: [Installation](#installation).
+Open <http://localhost:4400>. No file at hand? Upload [this one, with invented trades](https://github.com/the-attic-lab/open-fiorino/raw/main/integrations/xtb/examples/cash.xlsx). The same step by step, for a NAS and for a home network: [Installation](#installation).
 
 ## Everything it can do
 
@@ -136,7 +136,7 @@ You need a computer or NAS with [Docker](https://docs.docker.com/get-started/get
 2. Download the Compose file of the newest version:
 
    ```bash
-   curl -fsSLO https://github.com/open-fiorino/open-fiorino/releases/latest/download/compose.yml
+   curl -fsSLO https://github.com/the-attic-lab/open-fiorino/releases/latest/download/compose.yml
    ```
 
 3. Give the database a password of its own. Do it once, before the first start:
@@ -154,11 +154,11 @@ You need a computer or NAS with [Docker](https://docs.docker.com/get-started/get
 5. Open <http://localhost:4400> and create an account. It becomes the administrator and closes sign-up, so nobody else can join without you.
 6. Name your home, pick what to start with and upload the first file. Every step can be skipped.
 
-You invite your household with a link from the Household screen. Just looking? Upload [a file with invented trades](https://github.com/open-fiorino/open-fiorino/raw/main/integrations/xtb/examples/cash.xlsx) on the Import screen.
+You invite your household with a link from the Household screen. Just looking? Upload [a file with invented trades](https://github.com/the-attic-lab/open-fiorino/raw/main/integrations/xtb/examples/cash.xlsx) on the Import screen.
 
-On a NAS without a terminal: make a project in its Docker app (Container Manager, Portainer), paste the [Compose file](https://github.com/open-fiorino/open-fiorino/releases/latest/download/compose.yml) and add `POSTGRES_PASSWORD` to its variables.
+On a NAS without a terminal: make a project in its Docker app (Container Manager, Portainer), paste the [Compose file](https://github.com/the-attic-lab/open-fiorino/releases/latest/download/compose.yml) and add `POSTGRES_PASSWORD` to its variables.
 
-An AI agent can install it for you: ask it to follow [AGENTS.md](https://github.com/open-fiorino/open-fiorino/blob/main/AGENTS.md).
+An AI agent can install it for you: ask it to follow [AGENTS.md](https://github.com/the-attic-lab/open-fiorino/blob/main/AGENTS.md).
 
 ### NAS and home network
 
@@ -201,7 +201,7 @@ To remove the app: `docker compose down` in its folder. With `-v` it also delete
 
 3. Check it: `docker compose exec app openfiorino version`. The app copies the database before it changes it, so the first start may take a little longer.
 
-To stay at one version, put it in `.env`: `OPENFIORINO_VERSION=0.1.0`. How to go back to an earlier one: [docs/image.md](docs/image.md#going-back).
+To stay at one version, put it in `.env`: `OPENFIORINO_VERSION=0.2.0`. How to go back to an earlier one: [docs/image.md](docs/image.md#going-back).
 
 ### Backup
 
@@ -222,7 +222,7 @@ The `openfiorino` command lists accounts and helps people who cannot sign in, fo
 You need git, 2 GB of free memory and about 3 GB of disk, because the app is built on your computer:
 
 ```bash
-git clone https://github.com/open-fiorino/open-fiorino.git openfiorino
+git clone https://github.com/the-attic-lab/open-fiorino.git openfiorino
 cd openfiorino
 docker compose up -d                        # the first start takes from half a minute to several minutes
 git pull && docker compose up -d --build    # update

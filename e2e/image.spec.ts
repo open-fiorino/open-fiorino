@@ -25,8 +25,12 @@ test('an image is made only from a commit, and a version belongs to one', () => 
   try {
     mkdirSync(bin);
     mkdirSync(join(repo, 'scripts'), { recursive: true });
-    cpSync('scripts/image.mjs', join(repo, 'scripts/image.mjs'));
-    const version = (v: string) => writeFileSync(join(repo, 'package.json'), JSON.stringify({ version: v }));
+    for (const f of ['image.mjs', 'repository.mjs']) cpSync(`scripts/${f}`, join(repo, 'scripts', f));
+    const version = (v: string) =>
+      writeFileSync(
+        join(repo, 'package.json'),
+        JSON.stringify({ version: v, repository: 'github:ola/purse' }),
+      );
     writeFileSync(
       join(bin, 'docker'),
       `#!/bin/sh
@@ -72,6 +76,7 @@ exit 1
     expect(asked).toContain(`org.opencontainers.image.revision=${first}`);
     expect(asked).toContain('org.opencontainers.image.version=0.1.0');
     expect(asked).toContain('org.opencontainers.image.licenses=AGPL-3.0-only');
+    expect(asked).toContain('org.opencontainers.image.source=https://github.com/ola/purse');
 
     // The same commit again is nothing new; another commit needs another version.
     writeFileSync(label, `${first}\n`);
@@ -120,8 +125,9 @@ test('a release takes what is new in the changelog under a higher number', () =>
   };
   try {
     mkdirSync(join(dir, 'scripts'));
-    for (const f of ['release.mjs', 'changelog.mjs']) cpSync(`scripts/${f}`, join(dir, 'scripts', f));
-    write('package.json', JSON.stringify({ name: 'x', version: '0.1.0' }));
+    for (const f of ['release.mjs', 'changelog.mjs', 'repository.mjs'])
+      cpSync(`scripts/${f}`, join(dir, 'scripts', f));
+    write('package.json', JSON.stringify({ name: 'x', version: '0.1.0', repository: 'github:ola/purse' }));
     write('package-lock.json', JSON.stringify({ version: '0.1.0', packages: { '': { version: '0.1.0' } } }));
     write('CHANGELOG.md', '# Changelog\n\n## Unreleased\n\n- First\n');
     run('git', 'init', '-q');
@@ -129,7 +135,7 @@ test('a release takes what is new in the changelog under a higher number', () =>
     run('git', 'commit', '-qm', 'chore: start');
 
     for (const wrong of ['', 'big', 'v0.2.0', '0.0.9']) expect(release(wrong).code, wrong).toBe(1);
-    write('package.json', JSON.stringify({ name: 'y', version: '0.1.0' }));
+    write('package.json', JSON.stringify({ name: 'y', version: '0.1.0', repository: 'github:ola/purse' }));
     expect(release('0.1.0')).toMatchObject({ code: 1, said: expect.stringContaining('not committed') });
     run('git', 'checkout', '-q', 'package.json');
 
@@ -162,6 +168,24 @@ test('a release takes what is new in the changelog under a higher number', () =>
   }
 });
 
+test('the documents name the repository and the image of package.json', () => {
+  const { repository } = JSON.parse(readFileSync('package.json', 'utf8')) as { repository: string };
+  const own = repository.replace('github:', '');
+  for (const file of ['README.md', 'AGENTS.md', 'CONTRIBUTING.md', 'SECURITY.md', 'docs/image.md']) {
+    const text = readFileSync(file, 'utf8');
+    const named = [...text.matchAll(/github(?:usercontent)?\.com\/([\w-]+\/open-fiorino)\b/g)].map(
+      (m) => m[1],
+    );
+    expect(named.length, file).toBeGreaterThan(0);
+    expect(new Set(named), file).toEqual(new Set([own]));
+    const images = [...text.matchAll(/ghcr\.io\/([\w-]+)\//g)].map((m) => m[1]);
+    expect(
+      images.filter((o) => o !== own.split('/')[0]),
+      file,
+    ).toEqual([]);
+  }
+});
+
 test('the Compose file for people differs from ours only in the image', () => {
   const { stdout, status } = spawnSync(process.execPath, ['scripts/compose-image.mjs'], { encoding: 'utf8' });
   expect(status).toBe(0);
@@ -172,7 +196,7 @@ test('the Compose file for people differs from ours only in the image', () => {
     'image: openfiorino:latest',
   ]);
   expect(theirs.filter((l) => !ours.includes(l)).map((l) => l.trim())).toEqual([
-    'image: ghcr.io/open-fiorino/openfiorino:${OPENFIORINO_VERSION:-latest}',
+    'image: ghcr.io/the-attic-lab/openfiorino:${OPENFIORINO_VERSION:-latest}',
   ]);
 });
 
@@ -201,7 +225,7 @@ test('a release has the part of the changelog about its version, with full addre
     const script = join(process.cwd(), 'scripts/changelog.mjs');
     const notes = (version: string) =>
       spawnSync(process.execPath, [script, version], { cwd: dir, encoding: 'utf8' });
-    const home = 'open-fiorino/open-fiorino';
+    const home = 'the-attic-lab/open-fiorino';
     expect(notes('0.2.0')).toMatchObject({
       status: 0,
       stdout: `- **Jars** ([more](https://github.com/${home}/blob/v0.2.0/docs/jars.md), [site](https://example.com))

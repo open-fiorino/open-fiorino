@@ -1,9 +1,9 @@
 import { tr } from '../../core/i18n';
 import { type BadgeArtName, BADGES, type Pillar } from '../../ui/drawing/badges';
+import { RULE_ART } from '../../ui/drawing/rules';
 import type { StreakArt } from '../../ui/drawing/streaks';
 import { capital, day, money, percent, type PictureOf, plural, span } from '../../ui';
 import { momentName, STREAK_TEXTS } from './texts';
-import { pillarOf } from '../../shell/nav';
 
 /** A moment the server can give; each has its drawing. */
 export type MomentId = BadgeArtName;
@@ -289,7 +289,7 @@ export function newsRow(n: News | null | undefined): NewsRow | null {
     ? {
         title: RULES[b.id].name,
         line: tr('badges.newRule'),
-        pillar: pillarOf(RULE_PLACES[b.id].link),
+        pillar: RULE_ART[b.id].pillar,
         open: b.id,
       }
     : {

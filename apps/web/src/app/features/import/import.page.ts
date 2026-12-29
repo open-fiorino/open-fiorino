@@ -124,6 +124,9 @@ interface Upload {
     </div>
   `,
   styles: `
+    .file ui-details {
+      font-weight: 400;
+    }
     /* The name takes the room the other columns leave; a longer one is cut, not broken into lines. */
     @media (min-width: 761px) {
       .file {

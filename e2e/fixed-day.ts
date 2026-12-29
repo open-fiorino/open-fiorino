@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { type BrowserContext, chromium } from '@playwright/test';
 import { shiftClock } from './day-shift.mjs';
 
-/** The day the browser tests live on, unless `E2E_DAY` names another (docs/testing.md, "A fixed day"). */
+/** The day the browser tests live on, unless `E2E_DAY` names another (CONTRIBUTING.md, "Backend"). */
 export const FIXED_DAY = '2026-12-16';
 const YEARS_AHEAD = 4;
 

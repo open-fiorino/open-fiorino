@@ -266,7 +266,13 @@ describe('todos', () => {
 
   it('gives a thing without a day the icon of its screen and no second line', () => {
     const [row] = todos(base(), [{ ...due('x:1', 'pit', '2026-12-25'), link: null }], true);
-    expect(row).toMatchObject({ icon: 'taxes', pillar: 'investing', action: 'Więcej', link: undefined, note: undefined });
+    expect(row).toMatchObject({
+      icon: 'taxes',
+      pillar: 'investing',
+      action: 'Więcej',
+      link: undefined,
+      note: undefined,
+    });
   });
 });
 

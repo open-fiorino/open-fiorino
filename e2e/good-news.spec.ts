@@ -57,11 +57,13 @@ test('"x" goes through news, lower spending and the closest rule; closed ones st
   await page.goto('/dashboard');
   const good = strip(page);
   await expect(good).toHaveAttribute('data-kind', 'news');
+  await expect(good.locator('app-todo-mark')).toHaveAttribute('data-icon', 'badge');
   await expect(good).toContainText('Pierwsze 10 tysięcy');
   await expect(good).toContainText('Nowe osiągnięcie');
   await stored(page, () => good.getByRole('button', { name: 'Zamknij: Pierwsze 10 tysięcy' }).click());
 
   await expect(good).toHaveAttribute('data-kind', 'spending');
+  await expect(good.locator('app-todo-mark')).toHaveAttribute('data-icon', 'chart');
   const month = inMonth(last).replace(/^./, (c) => c.toUpperCase());
   await expect(good.locator('strong')).toHaveText(new RegExp(`^${month} 600\\szł mniej$`));
   await expect(good).toContainText(`Wydaliście mniej niż ${inMonth(before)}`);
@@ -69,6 +71,7 @@ test('"x" goes through news, lower spending and the closest rule; closed ones st
   await stored(page, () => good.getByRole('button', { name: /^Zamknij:/ }).click());
 
   await expect(good).toHaveAttribute('data-kind', 'rule');
+  await expect(good.locator('app-todo-mark')).toHaveAttribute('data-icon', 'target');
   await expect(good).toContainText('Blisko zasady: Rozłożone ryzyko');
   await expect(good).toContainText('Na razie 1 rodzaj aktywów');
   await expect(page.getByTestId('menu-reminders')).toHaveCount(0);

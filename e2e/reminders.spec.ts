@@ -311,7 +311,12 @@ test('opening the screen leaves the number; "Zapłacone" lowers it in the menu, 
   const rows = window_(page).getByRole('listitem');
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Prąd');
-  await expect(rows.first().locator('ui-day-leaf')).toBeVisible();
+  // The same icon of one size as on the dashboard.
+  for (const row of [rows.first(), todo.getByRole('listitem').first()]) {
+    await expect(row).toHaveAttribute('data-pillar', 'saving');
+    await expect(row.locator('app-todo-mark')).toHaveAttribute('data-icon', 'payments');
+    expect((await row.locator('app-todo-mark svg').boundingBox())!.width).toBe(28);
+  }
   await expect(rows.first().locator('a, button')).toHaveCount(1);
   await window_(page).getByRole('button', { name: 'Zapłacone: Prąd' }).click();
   await expect(rows).toHaveCount(1);

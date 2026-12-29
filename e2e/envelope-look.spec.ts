@@ -99,9 +99,6 @@ test('an envelope over its amount, without an envelope, all and fixed payments s
   const first = page.getByTestId('budget').getByRole('listitem').first().locator('ui-envelope');
   await expect(first.locator('.flap')).toHaveCSS('background-color', FLAP);
   await expect(first.locator('.level i')).toHaveCSS('background-image', 'none');
-  const todo = page.getByTestId('todo').locator('ui-envelope.tiny').first();
-  await expect(todo).toHaveClass(/over/);
-  await expect(todo.locator('.flap')).toHaveCSS('background-color', FLAP);
 });
 
 test('large tiles are low, five in a row on a computer and two on a phone, jars in the same columns', async ({

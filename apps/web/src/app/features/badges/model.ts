@@ -286,7 +286,12 @@ export function newsRow(n: News | null | undefined): NewsRow | null {
       open: null,
     };
   return b.kind === 'rule'
-    ? { title: RULES[b.id].name, line: tr('badges.newRule'), pillar: pillarOf(RULE_PLACES[b.id].link), open: b.id }
+    ? {
+        title: RULES[b.id].name,
+        line: tr('badges.newRule'),
+        pillar: pillarOf(RULE_PLACES[b.id].link),
+        open: b.id,
+      }
     : {
         title: momentName(b),
         line: tr('badges.newMoment'),

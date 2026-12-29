@@ -206,6 +206,7 @@ Every icon, picture and badge is drawn by hand, by the code in `ui/drawing`: lin
   - The first one after the page loads writes itself in 1.2 s with CSS alone, the circle in the first 0.45 s, then the letters; it moves nothing. Later ones and people who want less motion get it finished.
   - The circle alone stays for the icons in `public/` (tab, phone, manifest; the same drawing, never moving) and beside the site address on a share card.
 - `ui-icon`: lines in the colour of the text. New ones go to `icons.ts`.
+  - Things to do and their good news use only these icons, the one of the screen each is about: 28 px, in the accent of the pillar, without a tile or frame, the same weight as a tick (`ui-tick`, 32 px) that replaces one ([dashboard.md](dashboard.md#things-to-do-todo-cardts)). Badges keep their drawings on "Mój herb".
 - `ui-envelope`, `ui-jar`: tiles of Envelopes with a level of what is left (an envelope with a coloured flap); `ui-ring`: shares of a sum with the chosen slice; `ui-stepper`: an amount with − and +.
 - `ui-scene`: a picture of an empty place, an answer or a first step, in one colour with hatching. They are in `scenes.ts` and load in a file of their own.
 - `ui-picture`: the only drawings with a gradient besides the flap and bar of `ui-envelope`, for badges, the crest, streaks and signing in. On neon they are white. A new badge is drawn line by line in 1.7 s, never for a person who asks for less motion.

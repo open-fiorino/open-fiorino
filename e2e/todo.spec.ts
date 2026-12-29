@@ -59,12 +59,20 @@ test('"Zapłacone" on a payment ticks it, folds the row, adds no transaction and
 }) => {
   await signUp(page);
   await heard(page.request);
-  await bill(page.request, 'Prąd', '2026-12-22', 186.4);
+  await bill(page.request, 'Prąd', '2026-12-22', 1186.4);
   const todo = await open(page);
   const row = todo.locator('li').filter({ hasText: 'Prąd' });
-  await expect(row.locator('ui-day-leaf')).toHaveText(/gru\s*22/);
+  await expect(row.locator('app-todo-mark')).toHaveAttribute('data-icon', 'payments');
   await expect(row).toHaveAttribute('data-pillar', 'saving');
-  await expect(row.locator('.meta')).toHaveText(/^186,40\szł, za\s2\sdni$/);
+  const line = row.locator('.meta');
+  await expect(line).toHaveText(/^1\s186,40\szł, za\s2\sdni$/);
+  expect(await line.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await row.getByRole('button', { name: 'Zapłacone: Prąd' }).click();
+  const tick = row.getByTestId('tick');
+  await expect(tick).toBeVisible();
+  expect(await tick.boundingBox()).toEqual(await row.locator('app-todo-mark').boundingBox());
+  await todo.getByRole('button', { name: 'Cofnij: Prąd' }).click();
+  await expect(row.getByRole('button', { name: 'Zapłacone: Prąd' })).toBeVisible();
   await expect(todo.locator('.x, [aria-expanded]')).toHaveCount(0);
   await endAndUndo(page, todo, 'Prąd', 'Zapłacone', 'Zapłacone: Prąd');
 });
@@ -96,7 +104,9 @@ test('an installment, an own reminder and a step of saving end and come back the
   await expect(installment.locator('.meta')).toHaveText(/zł, jutro$/);
   await endAndUndo(page, todo, 'Rata: Mieszkanie', 'Zapłacone', 'Zapłacone: Rata: Mieszkanie');
 
-  await expect(todo.locator('li').filter({ hasText: 'Oddać książki' }).locator('.meta')).toHaveText('Dziś');
+  await expect(todo.locator('li').filter({ hasText: 'Oddać książki' }).locator('.meta')).toHaveText(
+    /^20\sgru, dziś$/,
+  );
   await endAndUndo(page, todo, 'Oddać książki', 'Zrobione', 'Zrobione: Oddać książki');
 
   await todo.getByRole('button', { name: /^Jeszcze/ }).click();
@@ -132,7 +142,8 @@ test('"Więcej" of one envelope opens it, of IKE the limits; several envelopes o
   const over = todo.locator('li').first();
   await expect(over.locator('strong')).toHaveText('Jedzenie');
   await expect(over.locator('.meta.bad')).toHaveText(/^Za dużo o 50\szł$/);
-  await expect(over.locator('ui-envelope.over')).toHaveCount(1);
+  await expect(over.locator('app-todo-mark')).toHaveAttribute('data-icon', 'envelope');
+  await expect(over).toHaveAttribute('data-pillar', 'saving');
   await over.getByRole('link', { name: 'Więcej: Jedzenie' }).click();
   await expect(page).toHaveURL(new RegExp(`/envelopes\\?envelope=${food}$`));
   await expect(page.getByRole('dialog', { name: 'Jedzenie' })).toBeVisible();
@@ -141,15 +152,11 @@ test('"Więcej" of one envelope opens it, of IKE the limits; several envelopes o
   await todo.getByRole('link', { name: 'Więcej: Ostatnie dni na IKE' }).click();
   await expect(page).toHaveURL(/\/investments\/accounts$/);
 
-  // The tile of the one most over, the names of all.
-  const fuel = await make('Transport', 200);
-  const { envelopes } = await (await r.get('/api/envelopes?month=2026-12')).json();
-  const color = envelopes.find((e: { id: number }) => e.id === fuel).color;
+  await make('Transport', 200);
   await open(page);
   await expect(todo.locator('li').filter({ hasText: 'Jedzenie' })).toHaveCount(1);
   await expect(over.locator('strong')).toHaveText('Transport, Jedzenie');
   await expect(over.locator('.meta.bad')).toHaveText(/^Za dużo o 140\szł$/);
-  await expect(over.locator('ui-envelope')).toHaveAttribute('style', new RegExp(`--env-${color}\\b`));
   await over.getByRole('link', { name: /^Więcej: Transport, Jedzenie/ }).click();
   await expect(page).toHaveURL(/\/envelopes$/);
 });
@@ -173,8 +180,67 @@ test('the last thing done shows the drawing and the next payment; without paymen
   await todo.getByRole('button', { name: 'Zrobione: Kupić bilet' }).click();
   const next = todo.getByTestId('next-payment');
   await expect(next).toContainText('Następny: Czynsz');
-  await expect(next).toContainText(/890,00\szł, przypomnimy 30 grudnia/);
-  await expect(next.locator('ui-day-leaf')).toHaveText(/sty\s*2/);
+  await expect(next).toContainText(/890,00\szł, 2 stycznia/);
+  await expect(next.locator('app-todo-mark')).toHaveAttribute('data-icon', 'payments');
+  await expect(next).toHaveAttribute('data-pillar', 'saving');
+});
+
+test('an envelope over, a payment, an installment, IKE, a statement and an own reminder have icons of one size', async ({
+  page,
+}) => {
+  await signUp(page);
+  const r = page.request;
+  await heard(r);
+  await uploadBank(r, mbankFile([['2026-12-01', 'BIEDRONKA 12', '', -900]]));
+  await uploadBank(
+    r,
+    mbankFile([['2026-10-01', 'Zakupy przykładowe', '', -20]], '11 1140 2004 0000 3002 0000 0002'),
+  );
+  await r.post('/api/envelopes', { data: { month: '2026-12', name: 'Jedzenie', amount: 850 } });
+  await bill(r, 'Prąd', '2026-12-22', 186.4);
+  await r.post('/api/loans', {
+    data: {
+      name: 'Mieszkanie',
+      amount: 300_000,
+      firstDue: '2026-01-21',
+      months: 300,
+      rate: 6,
+      kind: 'equal',
+    },
+  });
+  await r.post('/api/investments/operations', {
+    data: {
+      newAccount: { name: 'IKE Ola', broker: 'other', wrapper: 'ike' },
+      items: [{ type: 'deposit', date: '2026-03-01', amount: 1000 }],
+    },
+  });
+  await r.post('/api/reminders', { data: { title: 'Oddać książki', day: DAY } });
+  const todo = await open(page);
+  await todo.getByRole('button', { name: /^Jeszcze/ }).click();
+  const rows: [string, string, string][] = [
+    ['Jedzenie', 'envelope', 'saving'],
+    ['Prąd', 'payments', 'saving'],
+    ['Rata: Mieszkanie', 'loans', 'debts'],
+    ['Ostatnie dni na IKE', 'limits', 'investing'],
+    ['Wyciąg', 'file', 'saving'],
+    ['Oddać książki', 'bell', ''],
+  ];
+  const starts = new Set<number>();
+  for (const [name, icon, pillar] of rows) {
+    const row = todo.locator('li').filter({ hasText: name });
+    await expect(row).toHaveAttribute('data-pillar', pillar);
+    const mark = row.locator('app-todo-mark');
+    await expect(mark).toHaveAttribute('data-icon', icon);
+    expect((await mark.boundingBox())!.width).toBe(32);
+    const svg = (await mark.locator('svg').boundingBox())!;
+    expect([svg.width, svg.height]).toEqual([28, 28]);
+    starts.add(Math.round((await row.locator('.text').boundingBox())!.x));
+  }
+  expect([...starts]).toHaveLength(1);
+  await expect(todo.locator('li').filter({ hasText: 'Ostatnie dni na IKE' }).locator('.meta')).toHaveText(
+    /^31\sgru, za\s11\sdni$/,
+  );
+  await expect(todo.locator('ui-envelope, ui-picture')).toHaveCount(0);
 });
 
 test('a person who only looks may end their own reminders, but not tick a step of saving', async ({

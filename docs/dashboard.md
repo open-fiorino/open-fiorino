@@ -55,22 +55,23 @@ One list, three shown and the rest behind "More". In this order:
 | A balance to set | no account has one | Accounts |
 | No current prices | a share without quotes or with old ones | Investments |
 
-- Each row has a drawing, one or two lines (a long name ends with an ellipsis) and one button; a tap anywhere on a row does what its button does. No dots.
-- Drawing: a thing with a day has a leaf of the calendar in the colour of its pillar, and its amount and the days left ("dziś", "jutro", "za 3 dni") beside it. Envelopes over their amount have the tile of the one most over, with a red level, the names of all and "Za dużo o …". Everything else has a square with an icon in the soft colour of its pillar, neutral outside them.
+- Each row has an icon, one or two lines (a long name ends with an ellipsis) and one button; a tap anywhere on a row does what its button does. No dots.
+- Icon: one family for every row and the strip below (`app-todo-mark` in `todo-row.ts`): the hand-drawn line icon of the screen the thing is about, 28 px in a column 32 px wide, in the accent of its pillar, neutral outside them; no tile, frame or fill, so all texts start at one line. `envelope` for envelopes, `payments` for payments, `loans` for installments and the end of a fixed rate, `limits` for IKE and IKZE, `taxes` for PIT, `file` for a statement, `shares` for a price alert, `bell` for own reminders, `deposit` for the end of a deposit, `bank` for a connection with a bank; the rest have the icon of their screen.
+- Second line: a payment or an installment has its amount and the days left ("186,40 zł, za 3 dni"), another thing with a day the day and the days left ("31 gru, za 2 dni"). Envelopes over their amount are one row with the names of all and "Za dużo o …", the only red.
 - Buttons: "Zapłacone" for payments and installments, "Zrobione" for own reminders, "Odłożone" for steps of saving, "Wgraj" for a statement, "Więcej" for envelopes, IKE and IKZE, PIT, the end of a fixed rate and price alerts, which leads to the screen of the thing; the rest keep theirs.
-- "Zapłacone", "Zrobione" and "Odłożone" draw a tick in place of the drawing, fold the row and put "Cofnij" under the list until the next action or leaving the screen. The focus goes to "Cofnij", after undoing to the row; a screen reader hears both. With less motion nothing moves.
-- With nothing to do: the drawing "goalReached", drawn line by line once, "Wszystko zrobione" and the next payment ahead whose reminder is still to come, with the day it comes; without one only the drawing and the words.
+- "Zapłacone", "Zrobione" and "Odłożone" draw a tick in place of the icon, of its size, fold the row and put "Cofnij" under the list until the next action or leaving the screen. The focus goes to "Cofnij", after undoing to the row; a screen reader hears both. With less motion nothing moves.
+- With nothing to do: the drawing "goalReached", drawn line by line once, "Wszystko zrobione" and the next payment ahead whose reminder is still to come, with the icon of payments or installments, its amount and its day in words ("890 zł, 2 stycznia"); without one only the drawing and the words.
 - Transfers between own accounts are not expenses. The items from "Money to distribute" down show only to those who may change the data, and count only accounts they see in full.
 
 ### One good thing at the bottom
 
-A strip under the list, "Jeszcze n" and "Cofnij", across the whole card on `--sunk`: a drawing, a short title and one line. It is not a thing to do, so it keeps an "x" beside its link and never counts beside the menu. One at a time, in this order:
+A strip under the list, "Jeszcze n" and "Cofnij", across the whole card on `--sunk`: an icon of the same family as the rows, a short title and one line. It is not a thing to do, so it keeps an "x" beside its link and never counts beside the menu. One at a time, in this order:
 
-| Kind | Drawing and words | A tap opens | Ends when |
+| Kind | Icon and words | A tap opens | Ends when |
 |---|---|---|---|
-| News of the crest | the rule or moment; several are one with their number | "Mój herb" at it | opened or closed (`POST /api/badges/seen`) |
-| Lower spending | two bars, "W listopadzie 412 zł mniej" | Transactions: expenses of that month | opened or closed, for that month |
-| The closest rule never met | its pale drawing, "Blisko zasady: …", what is missing | the screen of the rule | closed; another rule that becomes the closest shows |
+| News of the crest | `badge` in the pillar of the rule or moment, neutral for several or a moment without one; several are one with their number | "Mój herb" at it | opened or closed (`POST /api/badges/seen`) |
+| Lower spending | `chart` in saving, "W listopadzie 412 zł mniej" | Transactions: expenses of that month | opened or closed, for that month |
+| The closest rule never met | `target` in the pillar of its screen, "Blisko zasady: …", what is missing | the screen of the rule | closed; another rule that becomes the closest shows |
 
 - "x" closes the one shown and the next one takes its place; the focus stays on "x".
 - Lower spending comes from `GET /api/dashboard/lower?day=…` ([calculations.md](calculations.md#dashboard)) and is closed under the key `spending:YYYY-MM`, the closest rule under `rule:<rule>`, both as reminders are (`POST /api/reminders/close`).

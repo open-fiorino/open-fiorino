@@ -1,13 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { type Browser, type BrowserContext, chromium, type Page } from '@playwright/test';
+import { withImport } from './fixed-day';
 
 const ROOT = resolve('coverage');
 const BUILD = resolve('apps/web/dist/web/browser');
 /** Environment of a server that writes down which of its code ran, once it is asked to stop. */
 export const SERVER = {
   NODE_V8_COVERAGE: join(ROOT, 'server'),
-  NODE_OPTIONS: `--import ${new URL(`file://${resolve('scripts/coverage-server.mjs')}`).href}`,
+  NODE_OPTIONS: withImport(process.env['NODE_OPTIONS'], 'scripts/coverage-server.mjs'),
 };
 
 interface Script {

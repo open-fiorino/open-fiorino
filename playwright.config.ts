@@ -1,10 +1,13 @@
 import { defineConfig } from '@playwright/test';
+import { fixDay } from './e2e/fixed-day';
 
 const port = Number(process.env['E2E_PORT'] ?? 4410);
 const db =
   process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e';
 
-/** Runs the built app on its own database with invented prices, so results never change. */
+fixDay();
+
+/** Runs the built app on its own database with invented prices on a fixed day, so results never change. */
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,

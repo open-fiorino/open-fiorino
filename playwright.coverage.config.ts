@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
-import { SERVER, watchBrowser } from './e2e/coverage';
 import base from './playwright.config';
+import { SERVER, watchBrowser } from './e2e/coverage';
 
 const server = base.webServer as Exclude<typeof base.webServer, undefined | unknown[]>;
 

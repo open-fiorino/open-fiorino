@@ -176,8 +176,8 @@ test('undo after a method change keeps the ticked weeks of the 52-week challenge
   expect(methods.week52Done).toEqual([1, 2]);
 });
 
-/** This month in the real calendar, for screens that count to today. */
-const NOW = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Warsaw' });
+/** Today, for screens that count to today. */
+const NOW = DAY;
 const methodsOf = async (page: Page) => (await (await page.request.get('/api/savings')).json()).methods;
 
 test('three questions end with a method and its preview', async ({ page }) => {

@@ -112,13 +112,17 @@ test('a home joined to a loan lifts net wealth and its chart by the same amount 
     expect(Math.round((p.net - before[i].net) * 100)).toBe(Math.round(p.things * 100));
   expect(after.points.at(-1).things).toBe(home.value);
 
-  const said = (x: number) =>
-    new RegExp(
-      x
-        .toLocaleString('pl-PL', { maximumFractionDigits: 0, useGrouping: 'always' })
-        .replace('-', '−')
-        .replace(/\s/g, '\\s'),
-    );
+  const written = (x: number, digits: number) =>
+    x
+      .toLocaleString('pl-PL', {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+        useGrouping: 'always',
+      })
+      .replace('-', '−')
+      .replace(/\s/g, '\\s');
+  // The large number has grosze, the chart whole zloty.
+  const said = (x: number) => new RegExp(`${written(x, 2)}|${written(x, 0)}`);
   await page.goto('/reports');
   const card = page.getByTestId('net-wealth');
   await expect(card.locator('.big')).toHaveText(said(after.points.at(-1).net));

@@ -13,13 +13,13 @@ export const shiftTo = (day: string) => Date.parse(`${day}T12:00:00Z`) - realNow
 /**
  * Tests whose story is told on the dates of one day, such as the deadlines of a tax year. They live on `day` instead of
  * the day of the run: the tests, a server of their own (its address is `baseURL`) and every browser window. `from` is
- * the test to extend, e.g. that of `e2e/seeded.ts`.
+ * the test to extend, e.g. that of `e2e/seeded.ts`. A file is read before its clock moves, so a day it counts from at
+ * the top comes from `day`, not from `new Date()`.
  */
 export function onDay(day: string, from = base) {
-  const test = from.extend<object, { day: string; dayServer: Server }>({
-    day: [day, { scope: 'worker', option: true }],
+  return from.extend<object, { dayServer: Server }>({
     dayServer: [
-      async ({ day, browser }, use) => {
+      async ({ browser }, use) => {
         const shift = shiftTo(day);
         shiftClock(shift);
         const newContext = browser.newContext.bind(browser);
@@ -54,7 +54,4 @@ export function onDay(day: string, from = base) {
     ],
     baseURL: async ({ dayServer }, use) => use(dayServer.baseURL),
   });
-  // A worker of its own for each day.
-  test.use({ day });
-  return test;
 }

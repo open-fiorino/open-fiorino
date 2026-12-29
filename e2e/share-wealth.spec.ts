@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   joinHousehold,
   mbankFile,
@@ -9,9 +9,11 @@ import {
   uploadBank,
   xtbFile,
 } from './helpers';
+import { onDay } from './on-day';
 
-const local = (d: Date) => d.toLocaleDateString('sv-SE');
-const today = local(new Date());
+/** Early in a year the change of the year is still nothing, so the story is told on a day in December. */
+const today = '2026-12-20';
+const test = onDay(today);
 const thisYear = Number(today.slice(0, 4));
 const last = thisYear - 1;
 const pad = (n: number) => String(n).padStart(2, '0');

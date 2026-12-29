@@ -172,7 +172,8 @@ test('one envelope has one colour on its tile, in Budget, Reports, the dashboard
     page.locator('ul.groups li').filter({ hasText: 'Jedzenie' }).first().locator('.dot'),
   ).toHaveAttribute('style', five);
 
-  await page.goto('/reports');
+  // The year of the month before, as in January the months to average are in the year before.
+  await page.goto(`/reports?year=${shiftMonth(NOW, -1).slice(0, 4)}`);
   await page.getByRole('button', { name: 'Kategorie' }).click();
   const average = page.getByRole('list', { name: /Średnie wydatki w miesiącu/ });
   await expect(average.getByRole('listitem').filter({ hasText: 'Jedzenie' }).locator('.bar')).toHaveAttribute(

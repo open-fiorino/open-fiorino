@@ -4,7 +4,12 @@ import { inYears, mbankFile, noSidewaysScroll, signUp, sql, uploadBank } from '.
 import { contrasts } from './contrast.helpers';
 import { flaws, focusFlaws, headerFlaws } from './flaws';
 import { LONG, SCREENS } from './seed';
+import { onDay } from './on-day';
 import { test as onSeeded } from './seeded';
+
+/** Things to do of a story on 20 and 21 December 2026. */
+const on20th = onDay('2026-12-20');
+const on21st = onDay('2026-12-21');
 
 const WIDTHS = [320, 360, 390, 768, 961, 1024, 1200, 1280, 1680];
 
@@ -131,60 +136,63 @@ test('the app-wide search holds with long names and has no accessibility violati
   expect(found.join('\n')).toBe('');
 });
 
-test('things to do hold with long names, every drawing and the state with nothing left', async ({ page }) => {
-  await signUp(page);
-  const r = page.request;
-  const day = '2026-12-20';
-  await r.get('/api/badges/news');
-  await r.post('/api/badges/seen');
-  await uploadBank(r, mbankFile([['2026-12-01', LONG, LONG, -900]]));
-  await r.post('/api/envelopes', { data: { month: '2026-12', name: LONG.slice(0, 40), amount: 100 } });
-  await r.post('/api/bills', {
-    data: {
-      name: LONG.slice(0, 60),
-      amount: 123_456.78,
-      cycle: 'monthly',
-      anchor: '2026-12-22',
-      accountId: null,
-    },
-  });
-  await r.post('/api/reminders', { data: { title: LONG.slice(0, 120), day } });
-  await page.clock.setFixedTime(new Date(`${day}T10:00:00`));
-  const found: string[] = [];
-  const check = async (state: string, width: number) => {
-    for (const f of await page.evaluate(flaws)) found.push(`${state} @${width}: ${f}`);
-    const { violations } = await new AxeBuilder({ page })
-      .include('[data-testid=todo]')
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-      .analyze();
-    for (const v of violations) found.push(`${state} @${width}: ${v.id} ${v.nodes[0]?.target.join(' ')}`);
-  };
-  for (const width of [390, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/dashboard');
-    const todo = page.getByTestId('todo');
-    await expect(todo.getByRole('listitem').first()).toBeVisible();
-    await page.waitForLoadState('networkidle');
-    // Two lines at most in a row: a long name is cut with an ellipsis.
-    for (const text of await todo.locator('li .text').all())
-      expect((await text.boundingBox())!.height).toBeLessThan(48);
-    await check('list', width);
-  }
-  for (const own of await page
-    .getByTestId('todo')
-    .getByRole('button', { name: /^Zrobione: / })
-    .all())
-    await own.click();
-  await page
-    .getByTestId('todo')
-    .getByRole('button', { name: /^Zapłacone: / })
-    .click();
-  await expect(
-    page.getByTestId('todo').getByTestId('all-done').or(page.getByTestId('todo').locator('li')),
-  ).not.toHaveCount(0);
-  await check('after', 1280);
-  expect(found).toEqual([]);
-});
+on20th(
+  'things to do hold with long names, every drawing and the state with nothing left',
+  async ({ page }) => {
+    await signUp(page);
+    const r = page.request;
+    const day = '2026-12-20';
+    await r.get('/api/badges/news');
+    await r.post('/api/badges/seen');
+    await uploadBank(r, mbankFile([['2026-12-01', LONG, LONG, -900]]));
+    await r.post('/api/envelopes', { data: { month: '2026-12', name: LONG.slice(0, 40), amount: 100 } });
+    await r.post('/api/bills', {
+      data: {
+        name: LONG.slice(0, 60),
+        amount: 123_456.78,
+        cycle: 'monthly',
+        anchor: '2026-12-22',
+        accountId: null,
+      },
+    });
+    await r.post('/api/reminders', { data: { title: LONG.slice(0, 120), day } });
+    await page.clock.setFixedTime(new Date(`${day}T10:00:00`));
+    const found: string[] = [];
+    const check = async (state: string, width: number) => {
+      for (const f of await page.evaluate(flaws)) found.push(`${state} @${width}: ${f}`);
+      const { violations } = await new AxeBuilder({ page })
+        .include('[data-testid=todo]')
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+        .analyze();
+      for (const v of violations) found.push(`${state} @${width}: ${v.id} ${v.nodes[0]?.target.join(' ')}`);
+    };
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/dashboard');
+      const todo = page.getByTestId('todo');
+      await expect(todo.getByRole('listitem').first()).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      // Two lines at most in a row: a long name is cut with an ellipsis.
+      for (const text of await todo.locator('li .text').all())
+        expect((await text.boundingBox())!.height).toBeLessThan(48);
+      await check('list', width);
+    }
+    for (const own of await page
+      .getByTestId('todo')
+      .getByRole('button', { name: /^Zrobione: / })
+      .all())
+      await own.click();
+    await page
+      .getByTestId('todo')
+      .getByRole('button', { name: /^Zapłacone: / })
+      .click();
+    await expect(
+      page.getByTestId('todo').getByTestId('all-done').or(page.getByTestId('todo').locator('li')),
+    ).not.toHaveCount(0);
+    await check('after', 1280);
+    expect(found).toEqual([]);
+  },
+);
 
 test('a sheet on a phone is as tall as its content, and removing a jar asks first', async ({ page }) => {
   await signUp(page);
@@ -299,75 +307,75 @@ test('the page of a one-time link holds at every width without accessibility vio
   }
 });
 
-test('the menu with the numbers of reminders and their window hold in the three states and on a phone', async ({
-  page,
-  browser,
-}) => {
-  await signUp(page);
-  await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
-  await page.request.post('/api/investments/operations', {
-    data: {
-      newAccount: { name: 'IKE Ola', broker: 'other', wrapper: 'ike' },
-      items: [{ type: 'deposit', date: '2026-03-01', amount: 1000 }],
-    },
-  });
-  for (const [name, anchor] of [
-    ['Prąd', '2026-12-22'],
-    [LONG.slice(0, 60), '2026-12-23'],
-  ])
-    await page.request.post('/api/bills', {
-      data: { name, amount: 123456.78, cycle: 'monthly', anchor, accountId: null },
+on21st(
+  'the menu with the numbers of reminders and their window hold in the three states and on a phone',
+  async ({ page, browser }) => {
+    await signUp(page);
+    await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
+    await page.request.post('/api/investments/operations', {
+      data: {
+        newAccount: { name: 'IKE Ola', broker: 'other', wrapper: 'ike' },
+        items: [{ type: 'deposit', date: '2026-03-01', amount: 1000 }],
+      },
     });
-  await page.request.post('/api/reminders', { data: { title: LONG.slice(0, 120), day: '2026-12-21' } });
-  const found: string[] = [];
-  const axe = async (at: string) => {
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-      .analyze();
-    found.push(...violations.map((v) => `${at}: ${v.id} ${v.nodes[0]?.target.join(' ')}`));
-  };
-  const window_ = page.getByRole('dialog', { name: 'Przypomnienia' });
+    for (const [name, anchor] of [
+      ['Prąd', '2026-12-22'],
+      [LONG.slice(0, 60), '2026-12-23'],
+    ])
+      await page.request.post('/api/bills', {
+        data: { name, amount: 123456.78, cycle: 'monthly', anchor, accountId: null },
+      });
+    await page.request.post('/api/reminders', { data: { title: LONG.slice(0, 120), day: '2026-12-21' } });
+    const found: string[] = [];
+    const axe = async (at: string) => {
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+        .analyze();
+      found.push(...violations.map((v) => `${at}: ${v.id} ${v.nodes[0]?.target.join(' ')}`));
+    };
+    const window_ = page.getByRole('dialog', { name: 'Przypomnienia' });
 
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/budget');
-  const count = page.locator('#menu').getByTestId('menu-reminders');
-  await expect(count).toHaveCount(3);
-  for (const state of ['full', 'icons', 'hidden']) {
-    await expect(page.locator('app-shell')).toHaveAttribute('data-menu', state);
-    // The menu changes its width smoothly.
-    await page.waitForTimeout(400);
-    found.push(...(await page.evaluate(flaws)).map((f) => `@1280 ${state}: ${f}`));
-    if (state !== 'hidden') {
-      found.push(
-        ...(await contrasts(browser, page, '#menu', '.count em')).map((f) => `@1280 ${state}: ${f}`),
-      );
-      await axe(`@1280 ${state}`);
-      await count.first().click();
-      await expect(window_.getByRole('listitem').first()).toBeVisible();
-      found.push(...(await page.evaluate(flaws)).map((f) => `@1280 ${state} window: ${f}`));
-      await axe(`@1280 ${state} window`);
-      await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/budget');
+    const count = page.locator('#menu').getByTestId('menu-reminders');
+    await expect(count).toHaveCount(3);
+    for (const state of ['full', 'icons', 'hidden']) {
+      await expect(page.locator('app-shell')).toHaveAttribute('data-menu', state);
+      // The menu changes its width smoothly.
+      await page.waitForTimeout(400);
+      found.push(...(await page.evaluate(flaws)).map((f) => `@1280 ${state}: ${f}`));
+      if (state !== 'hidden') {
+        found.push(
+          ...(await contrasts(browser, page, '#menu', '.count em')).map((f) => `@1280 ${state}: ${f}`),
+        );
+        await axe(`@1280 ${state}`);
+        await count.first().click();
+        await expect(window_.getByRole('listitem').first()).toBeVisible();
+        found.push(...(await page.evaluate(flaws)).map((f) => `@1280 ${state} window: ${f}`));
+        await axe(`@1280 ${state} window`);
+        await page.keyboard.press('Escape');
+      }
+      await page.locator('app-shell .size').click();
     }
-    await page.locator('app-shell .size').click();
-  }
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/budget');
-  const bar = page.getByRole('navigation', { name: 'Nawigacja', exact: true });
-  await expect(bar.getByTestId('bar-reminders')).toHaveCount(3);
-  found.push(...(await page.evaluate(flaws)).map((f) => `@390: ${f}`));
-  found.push(...(await contrasts(browser, page, 'app-phone-menu', '.dot')).map((f) => `@390: ${f}`));
-  await bar.getByRole('link', { name: /^Oszczędzanie/ }).click();
-  const bell = page.getByRole('dialog').getByRole('button', { name: 'Pokaż 2 przypomnienia' });
-  await expect(page.getByRole('dialog').getByTestId('sheet-reminders')).toHaveCount(2);
-  found.push(...(await page.evaluate(flaws)).map((f) => `@390 sheet: ${f}`));
-  found.push(...(await contrasts(browser, page, 'dialog[open]', '.bell')).map((f) => `@390 sheet: ${f}`));
-  expect((await bell.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await axe('@390 sheet');
-  await bell.click();
-  await expect(window_.getByRole('listitem')).toHaveCount(2);
-  found.push(...(await page.evaluate(flaws)).map((f) => `@390 window: ${f}`));
-  found.push(...(await page.evaluate(focusFlaws)).map((f) => `@390 window: ${f}`));
-  await axe('@390 window');
-  expect(found).toEqual([]);
-});
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/budget');
+    const bar = page.getByRole('navigation', { name: 'Nawigacja', exact: true });
+    await expect(bar.getByTestId('bar-reminders')).toHaveCount(3);
+    found.push(...(await page.evaluate(flaws)).map((f) => `@390: ${f}`));
+    found.push(...(await contrasts(browser, page, 'app-phone-menu', '.dot')).map((f) => `@390: ${f}`));
+    await bar.getByRole('link', { name: /^Oszczędzanie/ }).click();
+    const bell = page.getByRole('dialog').getByRole('button', { name: 'Pokaż 2 przypomnienia' });
+    await expect(page.getByRole('dialog').getByTestId('sheet-reminders')).toHaveCount(2);
+    found.push(...(await page.evaluate(flaws)).map((f) => `@390 sheet: ${f}`));
+    found.push(...(await contrasts(browser, page, 'dialog[open]', '.bell')).map((f) => `@390 sheet: ${f}`));
+    expect((await bell.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await axe('@390 sheet');
+    await bell.click();
+    await expect(window_.getByRole('listitem')).toHaveCount(2);
+    found.push(...(await page.evaluate(flaws)).map((f) => `@390 window: ${f}`));
+    found.push(...(await page.evaluate(focusFlaws)).map((f) => `@390 window: ${f}`));
+    await axe('@390 window');
+    expect(found).toEqual([]);
+  },
+);

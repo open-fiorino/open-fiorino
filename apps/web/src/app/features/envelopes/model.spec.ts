@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type FixedView,
+  fromSpendingOnly,
   type MonthView,
   places,
   POOL,
@@ -52,5 +54,18 @@ describe('money in a month', () => {
     expect(poolAfter(100, [0.1, 0.2], [0.3, null])).toBe(100);
     expect(poolAfter(0, [], [10.01])).toBe(-10.01);
     expect([0, 1, 10, 10.01].map(upToTen)).toEqual([0, 10, 10, 20]);
+  });
+});
+
+describe('fromSpendingOnly', () => {
+  const fixed = (other: { amount: number; count: number }, items = 0) =>
+    ({ other, items: Array.from({ length: items }, (_, id) => ({ id })) }) as unknown as FixedView;
+  it('follows spending of the month, also when a refund brings it to zero', () => {
+    expect(fromSpendingOnly(fixed({ amount: 43, count: 1 }))).toBe(true);
+    expect(fromSpendingOnly(fixed({ amount: 0, count: 2 }))).toBe(true);
+  });
+  it('is false for an empty month and once a payment is confirmed', () => {
+    expect(fromSpendingOnly(fixed({ amount: 0, count: 0 }))).toBe(false);
+    expect(fromSpendingOnly(fixed({ amount: 43, count: 1 }, 1))).toBe(false);
   });
 });

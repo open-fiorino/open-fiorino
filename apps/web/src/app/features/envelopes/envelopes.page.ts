@@ -52,6 +52,7 @@ import { LooseShops } from './loose-shops';
 import {
   envelopeKey,
   type EnvelopeView,
+  fromSpendingOnly,
   jarKey,
   type JarView,
   type MonthView,
@@ -220,6 +221,7 @@ export class EnvelopesPage {
   protected readonly jarsTogether = computed(() =>
     money(this.data()!.jars.reduce((s, j) => s + Math.round(j.saved * 100), 0) / 100),
   );
+  protected readonly fromSpendingOnly = fromSpendingOnly;
   protected readonly nearest = computed(() => this.data()?.fixed?.items.find((p) => !p.paid) ?? null);
 
   constructor() {

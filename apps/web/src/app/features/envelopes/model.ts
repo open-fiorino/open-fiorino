@@ -54,6 +54,9 @@ export interface FixedView {
   items: PaymentView[];
 }
 
+/** The amount comes only from spending of the month: no payment is confirmed yet. Told by count, as a refund may bring the amount to zero. */
+export const fromSpendingOnly = (f: FixedView) => !f.items.length && f.other.count > 0;
+
 /** From `envelopes?month=2026-12`. */
 export interface MonthView {
   month: string;

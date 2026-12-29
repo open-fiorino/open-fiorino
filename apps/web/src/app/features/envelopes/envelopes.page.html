@@ -191,7 +191,9 @@
                           }
                   }}</span>
                 } @else if (!f.items.length) {
-                  <span class="meta">{{ 'envelopes.noPayments' | transloco }}</span>
+                  <span class="meta">{{
+                    (fromSpendingOnly(f) ? 'envelopes.fromSpending' : 'envelopes.noPayments') | transloco
+                  }}</span>
                 }
               </span>
               <span class="ticks" aria-hidden="true">

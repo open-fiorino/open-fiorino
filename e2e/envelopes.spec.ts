@@ -330,6 +330,53 @@ test('a new envelope, a payment and a jar come from one button', async ({ page }
   expect((await month(page)).fixed.amount).toBe(212.4);
 });
 
+test('fixed costs before any payment is confirmed come from spending and lead to the regular payments @phone', async ({
+  browser,
+  page,
+}) => {
+  await signUp(page);
+  await envelope(page, 'Jedzenie', 900);
+  const fixed = page.locator('button.fixed');
+  await page.goto('/envelopes');
+  await expect(fixed).toContainText('Nie ma jeszcze żadnej opłaty');
+
+  await upload(page);
+  await page.reload();
+  await expect(fixed).toContainText(zloty(43));
+  await expect(fixed).toContainText('Z wydatków tego miesiąca');
+  await expect(fixed).not.toContainText('Nie ma jeszcze żadnej opłaty');
+  await fixed.click();
+  await dialog(page).getByRole('link', { name: 'Dodaj stałe płatności, a przypomnimy o terminach' }).click();
+  await expect(page).toHaveURL(/\/bills\/regular$/);
+
+  const { householdId } = await (await page.request.get('/api/auth/me')).json();
+  const viewer = await (await browser.newContext()).newPage();
+  await signUp(viewer);
+  await joinHousehold(viewer, householdId, 'viewer');
+  await viewer.goto('/envelopes');
+  await expect(viewer.locator('button.fixed')).toContainText('Z wydatków tego miesiąca');
+  await viewer.locator('button.fixed').click();
+  await expect(dialog(viewer)).toContainText('Inne opłaty');
+  await expect(dialog(viewer).getByText('Dodaj stałe płatności')).toHaveCount(0);
+
+  const bill = await page.request.post('/api/bills', {
+    data: {
+      name: 'Netflix',
+      amount: 43,
+      cycle: 'monthly',
+      anchor: `${NOW}-01`,
+      varies: false,
+      pattern: 'NETFLIX',
+    },
+  });
+  expect(bill.ok(), await bill.text()).toBe(true);
+  await page.goto(`/envelopes?month=${NEXT}`);
+  await expect(fixed).toContainText('najbliższa: Netflix');
+  await expect(fixed).not.toContainText('Z wydatków tego miesiąca');
+  await fixed.click();
+  await expect(dialog(page).getByText('Dodaj stałe płatności')).toHaveCount(0);
+});
+
 test('who only looks changes nothing, and a child sees only what is theirs', async ({ browser, page }) => {
   await signUp(page);
   await upload(page);

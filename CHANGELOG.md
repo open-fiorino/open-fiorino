@@ -8,6 +8,7 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 
 - **Connecting a bank comes first on Import,** marked as recommended, once the server is ready for it.
 - **Import speaks English** to the end: names of banks, how to get each file and what is wrong with one follow your language.
+- **Fixed costs say where their amount comes from** before any regular payment is confirmed, and their window leads to adding them.
 
 ## 0.1.0 (2026-12-29)
 

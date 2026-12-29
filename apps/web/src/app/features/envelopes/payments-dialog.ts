@@ -5,7 +5,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 import { Actions, Button, DayPipe, Details, Dialog, Icon, money, MoneyPipe } from '../../ui';
 import { ShopKinds } from './shop-kinds';
-import type { FixedView, PaymentView } from './model';
+import { type FixedView, fromSpendingOnly, type PaymentView } from './model';
 
 /** Regular payments of a month: what is paid, what still waits, and how a changing one compares with the usual. */
 @Component({
@@ -62,6 +62,11 @@ import type { FixedView, PaymentView } from './model';
               </li>
             }
           </ul>
+          @if (canWrite() && fromSpendingOnly(f)) {
+            <p>
+              <a routerLink="/bills/regular">{{ 'envelopes.addRegular' | transloco }}</a>
+            </p>
+          }
         } @else {
           <p>{{ 'envelopes.noPayments' | transloco }}</p>
         }
@@ -170,6 +175,7 @@ export class PaymentsDialog {
   readonly add = output<void>();
   /** Purchases moved: sums of the month are not what they were. */
   readonly changed = output<void>();
+  protected readonly fromSpendingOnly = fromSpendingOnly;
 
   protected compared(p: PaymentView) {
     if (!p.saved) return '';

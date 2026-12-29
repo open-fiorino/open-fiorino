@@ -1,10 +1,78 @@
-# OpenFiorino
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/logo-dark.svg">
+    <img src="docs/readme/logo-light.svg" alt="OpenFiorino" width="420">
+  </picture>
+</p>
 
-Household finances on your own computer or NAS. The main feature: upload your account history from a broker, or type the trades in, and see **day by day when your shares were in profit and when at a loss**, with every purchase and sale on the chart.
+<p align="center">
+  <b>Your household's money in one place, on your own computer.</b><br>
+  Bank accounts, budget, investments and loans, for homes in Poland. In Polish and English.
+</p>
 
-The app speaks Polish and English: it opens in the language of the browser, and everyone can choose one in their account. It knows Polish banks, brokers and taxes. Code and documentation are in English.
+<p align="center">
+  <a href="#installation">Install</a> ·
+  <a href="CHANGELOG.md">What is new</a> ·
+  <a href="docs">Documentation</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-![Profit and loss chart with purchases marked](docs/chart.webp)
+![The gain of an invented portfolio day by day, with purchases and sales below the line](docs/changes/gain.webp)
+
+You upload a statement from your bank or a file from your broker. OpenFiorino sorts it out and answers the questions a household really has: how much is left this month, are my investments up or down, and when will the loan end.
+
+- **Yours.** It runs at home, on a computer or a NAS. No account with us, no telemetry, no ads. The code is open.
+- **Made for Poland.** Nine banks, XTB, Bossa, treasury bonds, IKE, IKZE, PPK and PIT-38.
+- **Safe to try.** It only reads and counts: it cannot move your money.
+
+## What it does
+
+### Shows what is left this month
+
+![A bank statement becomes envelopes, and one of them opens to show its purchases](docs/changes/envelopes.webp)
+
+- Envelopes made ready from your own spending; you only correct the amounts.
+- Shops find their category by themselves, and you fix a wrong one once.
+- Regular payments are found in your statements, with a calendar and a forecast of the balance.
+
+### Shows whether your investments make money
+
+- The gain for every day since your first purchase, not only for today, also after inflation and beside the market.
+- Dividends, fees, taxes and exchange rates are counted in.
+- Limits of IKE and IKZE, and the numbers for PIT-38.
+
+### Keeps all accounts together
+
+![Two accounts with their balances, and one of them opened with its balance day by day and its transactions](docs/changes/accounts.webp)
+
+- Statements of nine banks, or any CSV; uploading one again doubles nothing.
+- A transfer between your own accounts is not counted as spending.
+- Everyone at home has an account of their own and shows the others only what they want.
+
+### Tells when the loan ends, and whether to overpay
+
+![What is left of a loan, then the calculator: an amount typed in and the interest it saves](docs/changes/loan.webp)
+
+- The whole schedule, with overpayments, changes of the rate and an annex.
+- "Overpay or save?" compares the interest saved with deposits and bonds after tax.
+- A home, a car and what you owe make up your net wealth.
+
+## Try it
+
+With [Docker](https://docs.docker.com/get-started/get-docker/) on your computer, in an empty folder:
+
+```bash
+curl -fsSLO https://github.com/open-fiorino/open-fiorino/releases/latest/download/compose.yml
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+docker compose up -d
+```
+
+Open <http://localhost:4400>. No file at hand? Upload [this one, with invented trades](https://github.com/open-fiorino/open-fiorino/raw/main/integrations/xtb/examples/cash.xlsx). The same step by step, for a NAS and for a home network: [Installation](#installation).
+
+## Everything it can do
+
+<details>
+<summary><b>Investing</b></summary>
 
 - Broker history: XTB (XLSX, CSV, MHTML), Bossa (CSV) and Interactive Brokers (Flex Query), the last two still being tried on real files, and any CSV with columns you point to. The broker is recognized by itself and uploading a file again duplicates nothing.
 - Accounts at any broker: regular, IKE, IKZE, OKI and PPK. A PPK may have only its value on a day.
@@ -12,27 +80,48 @@ The app speaks Polish and English: it opens in the language of the browser, and 
 - Past share prices come from a source you choose (Yahoo Finance, or EODHD with your own key), and you can type a price in for any day. A new server starts without a source; see [docs/prices.md](docs/prices.md). NBP exchange rates are fetched by themselves. Splits are taken into account.
 - The result in money and percent, for the whole portfolio, an account or one company, also after inflation. One switch shows everything in the quote currency, PLN, USD or EUR.
 - Comparison with the market (the same purchases put in a world fund), the mix of the portfolio against your own plan, currencies and regions, dividends by month with the tax. The mix can be shared as a picture or as text, in percentages only; how the portfolio went (with the market if you like), one purchase and one year month by month as a picture, in percentages unless amounts are switched on each time.
-- Budget of the month: the pace of spending, categories against the usual, payees, and where money came from and went.
-- Loans: balance, installment, schedule by year, overpayments, rate changes, periodically fixed and variable rates with a forecast, grace period, the bank's balance, overpayment fee, calculators for an overpayment and an annex, and a payoff plan for all loans. Who repays, the account and day of the installment, and from the statement whether this month's one went through.
-- Bank statements (CSV from six banks, MT940 or any CSV): transactions with categories, "always so" rules and transfers between your own accounts recognized.
-- Accounts: all bank accounts with their balances and the month on one screen; each account with its balance over time and the balance after every transaction.
-- Dashboard: how much is left to spend this month and at what pace, things to do, payments ahead, and what changed on accounts, in investments and in loans.
-- Bills and payments: regular payments found in statements or added by hand, a 30-day calendar, a balance forecast, warnings about higher prices.
-- Sole traders (JDG): how much can safely be paid out, the reserve for taxes and ZUS on the scale, linear tax and lump sum, due dates and leases. The business account stays outside the household budget.
-- Envelopes: income divided among coloured envelopes, regular payments and jars, moving money by dragging, amounts proposed from a 3-month average, and shops that go to their envelope by themselves.
-- Saving: envelopes or 50/30/20 as the budget, plus jars for goals (the way to a goal can be shared as a picture), "pay yourself first" and the 52-week challenge, with a preview on your own data before turning one on.
-- Yearly reports: where the growth of savings and investments came from, income and spending by month, categories against the year before, loan interest by year; CSV and print. The change of net wealth in the year can be shared as a picture, in percentages unless amounts are switched on.
 - Retirement accounts: IKE and IKZE limits since 2020 with sources, a planned deposit with a preview, the IKZE tax relief, PPK deposits by payer, OKI from 2027 and the tax dates of the year.
 - PIT-38 for a chosen year: sales with their purchases (FIFO) and NBP rates, losses of past years, foreign dividends, comparison with PIT-8C, CSV and print.
-- MCP server: your own AI agent answers questions about your data, and with a writing token adds transactions (also from screenshots), changes categories and envelopes, and records overpayments and rate changes.
+
+</details>
+
+<details>
+<summary><b>Budget and saving</b></summary>
+
+- Dashboard: how much is left to spend this month and at what pace, things to do, payments ahead, and what changed on accounts, in investments and in loans.
+- Accounts: all bank accounts with their balances and the month on one screen; each account with its balance over time and the balance after every transaction.
+- Bank statements (CSV from nine banks, MT940 or any CSV): transactions with categories, "always so" rules and transfers between your own accounts recognized.
 - Transactions straight from a bank every day, read-only, with your own free key of Enable Banking. Off until you add it; needs `OPENFIORINO_SECRET_KEY` and an address with HTTPS ([docs/bank-sync.md](docs/bank-sync.md)). Not tried with a real bank yet.
 - Statements from a mailbox: OpenFiorino reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `OPENFIORINO_SECRET_KEY`.
+- Budget of the month: the pace of spending, categories against the usual, payees, and where money came from and went.
+- Envelopes: income divided among coloured envelopes, regular payments and jars, moving money by dragging, amounts proposed from a 3-month average, and shops that go to their envelope by themselves.
+- Saving: envelopes or 50/30/20 as the budget, plus jars for goals (the way to a goal can be shared as a picture), "pay yourself first" and the 52-week challenge, with a preview on your own data before turning one on.
+- Bills and payments: regular payments found in statements or added by hand, a 30-day calendar, a balance forecast, warnings about higher prices.
+- Sole traders (JDG): how much can safely be paid out, the reserve for taxes and ZUS on the scale, linear tax and lump sum, due dates and leases. The business account stays outside the household budget.
+
+</details>
+
+<details>
+<summary><b>Loans and reports</b></summary>
+
+- Loans: balance, installment, schedule by year, overpayments, rate changes, periodically fixed and variable rates with a forecast, grace period, the bank's balance, overpayment fee, calculators for an overpayment and an annex, and a payoff plan for all loans. Who repays, the account and day of the installment, and from the statement whether this month's one went through.
+- Yearly reports: where the growth of savings and investments came from, income and spending by month, categories against the year before, loan interest by year; CSV and print. The change of net wealth in the year can be shared as a picture, in percentages unless amounts are switched on.
+
+</details>
+
+<details>
+<summary><b>Household and the rest</b></summary>
+
 - Household: invitations by a link valid for 7 days, roles, access withdrawn at once on every device, who sees which account, a preview of what another person sees, hidden purchases.
-- A crest of five rules of a good investor and moments worth remembering, for habits, not for wealth; an invitation to a home shows only what you switch on.
 - Two-step sign-in, a list of devices, download of all your data as JSON, removal of the account.
+- MCP server: your own AI agent answers questions about your data, and with a writing token adds transactions (also from screenshots), changes categories and envelopes, and records overpayments and rate changes.
 - Reminders with a date of your own, and about deposit limits, tax returns, payments, installments, envelopes and old statements; help with search.
 - Search across the whole app (Ctrl+K or ⌘K).
-- Your data stays with you. Everything takes about 80 MB of memory.
+- A crest of five rules of a good investor and moments worth remembering, for habits, not for wealth; an invitation to a home shows only what you switch on.
+
+</details>
+
+What it does not do: it orders no payments, buys nothing and advises nothing. It is not connected with any bank or broker, Enable Banking, Yahoo, EODHD, GPW or NBP. The people, accounts and purchases in the pictures are invented.
 
 ## Installation
 
@@ -65,7 +154,7 @@ You need a computer or NAS with [Docker](https://docs.docker.com/get-started/get
 5. Open <http://localhost:4400> and create an account. It becomes the administrator and closes sign-up, so nobody else can join without you.
 6. Name your home, pick what to start with and upload the first file. Every step can be skipped.
 
-You invite your household with a link from the Household screen. Just looking? Download [a file with invented trades](https://github.com/open-fiorino/open-fiorino/raw/main/integrations/xtb/examples/cash.xlsx) and upload it on the Import screen.
+You invite your household with a link from the Household screen. Just looking? Upload [a file with invented trades](https://github.com/open-fiorino/open-fiorino/raw/main/integrations/xtb/examples/cash.xlsx) on the Import screen.
 
 On a NAS without a terminal: make a project in its Docker app (Container Manager, Portainer), paste the [Compose file](https://github.com/open-fiorino/open-fiorino/releases/latest/download/compose.yml) and add `POSTGRES_PASSWORD` to its variables.
 
@@ -153,8 +242,6 @@ npm run check   # style, tests, build and browser tests
 
 Before the first `npm run check` get the browser for tests: `npx playwright install chromium --only-shell`. How to send a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The chart above comes from `npm run build && npm run shots`, made of invented data.
-
 | Document | About |
 |---|---|
 | [CHANGELOG.md](CHANGELOG.md) | what is new, with recordings |
@@ -191,8 +278,6 @@ The chart above comes from `npm run build && npm run shots`, made of invented da
 | [docs/access-tests.md](docs/access-tests.md) | how access is tested, route by route |
 | [docs/answers.md](docs/answers.md) | how the types of the web app are checked against the answers of the server |
 | [docs/decisions.md](docs/decisions.md) | decisions and what they rest on |
-
-OpenFiorino shows data and advises nothing. It is not connected with any bank or broker, Enable Banking, Yahoo, EODHD, GPW or NBP.
 
 ## Licence
 

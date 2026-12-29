@@ -1,6 +1,6 @@
 import { addDays, monthEnd } from '../common/dates.js';
 import type { FeatureId } from '../layout/engine.js';
-import { locale, tr } from '../i18n/texts.js';
+import { locale, ownAmount, tr } from '../i18n/texts.js';
 
 export const KINDS = [
   'own',
@@ -96,8 +96,10 @@ export function dayText(iso: string, day: string): string {
 
 const zl = (x: number) =>
   tr('reminders.zloty', {
-    amount: new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
-      Math.abs(x),
+    amount: ownAmount(
+      new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+        Math.abs(x),
+      ),
     ),
   });
 

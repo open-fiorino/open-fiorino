@@ -12,7 +12,6 @@ import {
 import { Failure } from '../../core/failure';
 import { get, getPage, latest } from '../../core/api';
 import {
-  Sort,
   Button,
   Card,
   DayPipe,
@@ -25,11 +24,15 @@ import {
   Pill,
   plural,
   QuantityPipe,
+  QuotePipe,
+  quote,
   Segmented,
+  shortQuote,
   Skeleton,
+  Sort,
+  SortHead,
   Stat,
   Stats,
-  SortHead,
   Table,
   TimeChart,
 } from '../../ui';
@@ -76,6 +79,7 @@ import { tr } from '../../core/i18n';
     Stats,
     Table,
     TimeChart,
+    QuotePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'stack' },
@@ -91,7 +95,7 @@ import { tr } from '../../core/i18n';
           </div>
           @if (h(); as h) {
             <div class="price">
-              <strong class="num">{{ h.shown.price | money: '' : h.shown.currency }}</strong>
+              <strong class="num">{{ h.shown.price | quote: h.shown.currency }}</strong>
               <span class="meta">
                 @if (h.shown.dayPct; as p) {
                   <span [class.up]="p > 0" [class.down]="p < 0">{{ p | pct: 'sign' }}</span>
@@ -166,6 +170,7 @@ import { tr } from '../../core/i18n';
             [reference]="average()"
             [markers]="markers()"
             [format]="price()"
+            [axis]="priceAxis"
             [height]="280"
           />
           <ui-legend [items]="legend()" />
@@ -221,15 +226,14 @@ import { tr } from '../../core/i18n';
                       <span class="sub">{{ days(l.days) }} · {{ l.account }}</span>
                       <span class="sub phone-only">{{
                         'investments.lotLine'
-                          | transloco
-                            : { quantity: (l.quantity | qty), price: (l.price | money: '' : d.currency) }
+                          | transloco: { quantity: (l.quantity | qty), price: (l.price | quote: d.currency) }
                       }}</span>
                     </th>
                     <td class="right" [attr.data-label]="'investments.quantityShort' | transloco">
                       {{ l.quantity | qty }}
                     </td>
                     <td class="right" [attr.data-label]="'investments.buyPrice' | transloco">
-                      {{ l.price | money: '' : d.currency }}
+                      {{ l.price | quote: d.currency }}
                     </td>
                     <td class="right extra">{{ l.cost | money: '' : d.currency }}</td>
                     <td class="right" [attr.data-label]="'investments.worthToday' | transloco">
@@ -365,8 +369,9 @@ export class AssetPage {
   ]);
   protected readonly price = computed(() => {
     const currency = this.d()?.currency ?? 'PLN';
-    return (x: number) => money(x, { currency });
+    return (x: number) => quote(x, { currency });
   });
+  protected readonly priceAxis = shortQuote;
   protected readonly priceLead = computed(() => {
     const p = this.prices();
     const [a, b] = [p[0]?.close, p.at(-1)?.close];

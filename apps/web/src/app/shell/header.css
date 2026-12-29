@@ -19,6 +19,42 @@ header {
   flex: 1;
   min-width: 0;
 }
+/* The one button on the band: amounts hidden or shown on this device. */
+.amounts {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-left: 12px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--on-neon);
+}
+.amounts:hover {
+  background: var(--glass-hover);
+}
+.amounts[aria-pressed='true'] {
+  border-color: #fff;
+  background: #fff;
+  color: var(--action);
+}
+.amounts:focus-visible {
+  outline-color: #fff;
+}
+@media (pointer: coarse) {
+  .amounts {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media print {
+  .amounts {
+    display: none;
+  }
+}
 /* White text needs the dark part of the band. */
 .path,
 h1 {

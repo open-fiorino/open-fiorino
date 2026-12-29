@@ -1,5 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { SortHead, Sort, DayPipe, Icon, MoneyPipe, PercentPipe, QuantityPipe, Table } from '../../ui';
+import {
+  DayPipe,
+  Icon,
+  MoneyPipe,
+  NotePipe,
+  PercentPipe,
+  QuantityPipe,
+  QuotePipe,
+  Sort,
+  SortHead,
+  Table,
+} from '../../ui';
 import { type Operation, type OperationTotals, operationIcon, operationName } from './model';
 import { InvestmentsStore } from './store';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -7,7 +18,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 /** Operations on the accounts; a click anywhere in a row opens its close look in the side panel. */
 @Component({
   selector: 'app-operations-table',
-  imports: [TranslocoPipe, DayPipe, Icon, MoneyPipe, PercentPipe, QuantityPipe, SortHead, Table],
+  imports: [TranslocoPipe, DayPipe, Icon, MoneyPipe, PercentPipe, QuantityPipe, SortHead, Table, QuotePipe, NotePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table class="compact clickable">
@@ -50,7 +61,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     <button type="button" class="open" (click)="store.openOperation(o.id)">
                       {{ name(o) }}{{ o.name ? ': ' + o.name : '' }}
                     </button>
-                    <span class="sub hide-phone">{{ o.symbol ?? o.comment }}</span>
+                    <span class="sub hide-phone">{{ o.symbol ?? (o.comment | note) }}</span>
                     <span class="sub phone-only"
                       >{{ o.time | day
                       }}{{
@@ -68,7 +79,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
                   {{ o.quantity | qty }}
                 </td>
                 <td class="right extra narrow" [attr.data-label]="'investments.price' | transloco">
-                  {{ o.shown.price === null ? '–' : (o.shown.price | money: '' : o.shown.priceCurrency) }}
+                  {{ o.shown.price === null ? '–' : (o.shown.price | quote: o.shown.priceCurrency) }}
                 </td>
                 <td class="extra wide">{{ o.account }}</td>
               }

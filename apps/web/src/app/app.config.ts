@@ -17,6 +17,7 @@ import { confirmInterceptor } from './core/confirm';
 import { settledInterceptor } from './core/settled';
 import { provideScroll } from './core/scroll';
 import { AppTitle } from './core/title';
+import { amountsInterceptor } from './core/amounts';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -33,7 +34,13 @@ export const appConfig: ApplicationConfig = {
     provideTexts(),
     provideHttpClient(
       withFetch(),
-      withInterceptors([confirmInterceptor, sessionInterceptor, settledInterceptor, languageInterceptor]),
+      withInterceptors([
+        confirmInterceptor,
+        sessionInterceptor,
+        settledInterceptor,
+        languageInterceptor,
+        amountsInterceptor,
+      ]),
     ),
     { provide: LOCALE_ID, useFactory: spoken },
     { provide: TitleStrategy, useClass: AppTitle },

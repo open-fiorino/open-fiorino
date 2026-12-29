@@ -13,7 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { today } from '../../core/today';
-import { Actions, Button, DayPipe, Field, Form, MoneyPipe, UiInput, UiNumber } from '../../ui';
+import { Actions, Button, DayPipe, Field, Form, MoneyPipe, QuotePipe, UiInput, UiNumber } from '../../ui';
 
 interface Typed {
   currency: string;
@@ -23,7 +23,19 @@ interface Typed {
 /** Prices the home types in for one share: a form, and the ones typed so far to correct or remove. */
 @Component({
   selector: 'app-typed-prices',
-  imports: [Actions, Button, DayPipe, Field, Form, FormsModule, MoneyPipe, TranslocoPipe, UiInput, UiNumber],
+  imports: [
+    Actions,
+    Button,
+    DayPipe,
+    Field,
+    Form,
+    FormsModule,
+    MoneyPipe,
+    TranslocoPipe,
+    UiInput,
+    UiNumber,
+    QuotePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [uiForm]="form" (submitted)="save()">
@@ -49,7 +61,7 @@ interface Typed {
           @for (t of items(); track t.date) {
             <li>
               <span
-                ><strong>{{ t.price | money: '' : typed.value()!.currency }}</strong>
+                ><strong>{{ t.price | quote: typed.value()!.currency }}</strong>
                 <span class="meta">{{ t.date | day }}</span></span
               >
               <button

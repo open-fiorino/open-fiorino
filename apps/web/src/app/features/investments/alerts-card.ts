@@ -25,6 +25,7 @@ import {
   Icon,
   MoneyPipe,
   Notice,
+  QuotePipe,
   Segmented,
   UiInput,
   UiNumber,
@@ -64,6 +65,7 @@ const WORDS = { above: tr('investments.alertAbove'), below: tr('investments.aler
     TranslocoPipe,
     UiInput,
     UiNumber,
+    QuotePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -78,11 +80,11 @@ const WORDS = { above: tr('investments.alertAbove'), below: tr('investments.aler
               @for (a of v.items; track a.id) {
                 <li>
                   <span>
-                    <strong>{{ words[a.direction] }} {{ a.price | money: '' : unit() }}</strong>
+                    <strong>{{ words[a.direction] }} {{ a.price | quote: unit() }}</strong>
                     <span class="meta">{{
                       a.firedOn
                         ? ('investments.alertFired'
-                          | transloco: { close: (a.firedClose | money: '' : unit()), day: (a.firedOn | day) })
+                          | transloco: { close: (a.firedClose | quote: unit()), day: (a.firedOn | day) })
                         : v.waits
                           ? ('investments.alertNoPrices' | transloco)
                           : ('investments.alertWaits' | transloco)
@@ -94,7 +96,7 @@ const WORDS = { above: tr('investments.alertAbove'), below: tr('investments.aler
                     type="button"
                     [attr.aria-label]="
                       'investments.removeAlertOf'
-                        | transloco: { alert: words[a.direction] + ' ' + (a.price | money: '' : unit()) }
+                        | transloco: { alert: words[a.direction] + ' ' + (a.price | quote: unit()) }
                     "
                     (click)="remove(a.id)"
                   >
@@ -119,7 +121,7 @@ const WORDS = { above: tr('investments.alertAbove'), below: tr('investments.aler
             {{
               v.last && !v.waits
                 ? ('investments.alertLast'
-                  | transloco: { close: (v.last.close | money: '' : unit()), day: (v.last.date | day) })
+                  | transloco: { close: (v.last.close | quote: unit()), day: (v.last.date | day) })
                 : ('investments.alertNoPrices' | transloco)
             }}
           </p>

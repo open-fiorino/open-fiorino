@@ -5,7 +5,7 @@
  */
 import { type EngineInstrument, splitFactor } from '../investments/engine.js';
 import type { YearRules } from './rules.js';
-import { tr } from '../i18n/texts.js';
+import { ownAmount, tr } from '../i18n/texts.js';
 
 export interface TaxOp {
   id: number;
@@ -278,7 +278,10 @@ export function sales(
         symbol: o.symbol,
         text:
           left > quantity * 1e-4
-            ? tr('tax.saleWithoutBuy', { quantity: fmtQty(quantity), left: fmtQty(left) })
+            ? tr('tax.saleWithoutBuy', {
+                quantity: ownAmount(fmtQty(quantity)),
+                left: ownAmount(fmtQty(left)),
+              })
             : tr('tax.fifoUncertain'),
       });
     }

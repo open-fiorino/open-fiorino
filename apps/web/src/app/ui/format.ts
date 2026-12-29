@@ -1,4 +1,5 @@
 import { Pipe, type PipeTransform } from '@angular/core';
+import { amountsHidden, MARK } from '../core/amounts';
 import { type CountKey, locale, tr, type TextKey, wordFor } from '../core/i18n';
 
 const NBSP = ' ';
@@ -19,24 +20,37 @@ const number = (min: number, max: number) => {
 const signed = (x: number, text: string, sign: boolean) => `${x < 0 ? '−' : sign && x > 0 ? '+' : ''}${text}`;
 const unit = (currency: string) => (currency === 'PLN' ? tr('common.currency') : currency);
 
-/** `1 234,50 zł`; whole zloty when `digits` is 0. */
+/** `1 234,50 zł`; whole zloty when `digits` is 0. While amounts are hidden `••• zł`, with its sign. */
 export function money(x: number, { sign = false, digits = 2, currency = 'PLN' } = {}): string {
   const r = Number(x.toFixed(digits));
-  return signed(r, number(digits, digits).format(Math.abs(r)), sign) + NBSP + unit(currency);
+  const text = amountsHidden() ? MARK : number(digits, digits).format(Math.abs(r));
+  return signed(r, text, sign) + NBSP + unit(currency);
 }
-/** Short form for axes: `120 tys.` */
-export function short(x: number): string {
+/** A public amount that says nothing about the person, such as a quote: shown also while amounts are hidden. */
+export function quote(x: number, { digits = 2, currency = 'PLN' } = {}): string {
+  const r = Number(x.toFixed(digits));
+  return signed(r, number(digits, digits).format(Math.abs(r)), false) + NBSP + unit(currency);
+}
+/** Short form for axes: `120 tys.`; `open` for public numbers such as quotes. */
+export function short(x: number, open = false): string {
+  if (amountsHidden() && !open) return signed(x, MARK, false);
   const a = Math.abs(x);
   if (a >= 1e6) return signed(x, tr('ui.millions', { value: number(0, 2).format(a / 1e6) }), false);
   if (a >= 1e4) return signed(x, tr('ui.thousands', { value: number(0, 1).format(a / 1e3) }), false);
   const r = Number(x.toFixed(0));
   return signed(r, number(0, 0).format(Math.abs(r)), false);
 }
+/** A note copied from a file, such as `OPEN BUY 10 @ 100.00` of a broker: its numbers hide with amounts. */
+export const note = (text: string) => (amountsHidden() ? text.replace(/\d+(?:[.,\s]\d+)*/g, MARK) : text);
 export function percent(x: number, { sign = false, digits = 1 } = {}): string {
   const r = Number((x * 100).toFixed(digits));
   return signed(r, number(digits, digits).format(Math.abs(r)), sign) + '%';
 }
-export const quantity = (x: number) => number(0, 6).format(x);
+/** A number of shares or units: with a public price it gives the amount, so it hides with them. */
+/** The axis of a public number such as a quote, shown also while amounts are hidden. */
+export const shortQuote = (x: number) => short(x, true);
+/** A number of shares or units: with a public price it gives the amount, so it hides with them. */
+export const quantity = (x: number) => (amountsHidden() ? MARK : number(0, 6).format(x));
 
 /**
  * How a reader writes days: with words of the app's language when that language is among the languages of their
@@ -138,10 +152,17 @@ export function span(months: number): string {
   return parts.filter(Boolean).join(tr('common.and'));
 }
 
-@Pipe({ name: 'money' })
+/** Impure: it follows `amountsHidden` also when its value stays the same. */
+@Pipe({ name: 'money', pure: false })
 export class MoneyPipe implements PipeTransform {
   transform(x: number | null | undefined, sign?: 'sign' | '', currency = 'PLN', digits = 2): string {
     return x === null || x === undefined ? '–' : money(x, { sign: sign === 'sign', currency, digits });
+  }
+}
+@Pipe({ name: 'quote' })
+export class QuotePipe implements PipeTransform {
+  transform(x: number | null | undefined, currency = 'PLN', digits = 2): string {
+    return x === null || x === undefined ? '–' : quote(x, { currency, digits });
   }
 }
 @Pipe({ name: 'pct' })
@@ -150,9 +171,13 @@ export class PercentPipe implements PipeTransform {
     return x === null || x === undefined ? '–' : percent(x, { sign: sign === 'sign', digits });
   }
 }
-@Pipe({ name: 'qty' })
+@Pipe({ name: 'qty', pure: false })
 export class QuantityPipe implements PipeTransform {
   transform = (x: number | null | undefined) => (x === null || x === undefined ? '–' : quantity(x));
+}
+@Pipe({ name: 'note', pure: false })
+export class NotePipe implements PipeTransform {
+  transform = (text: string | null | undefined) => (text ? note(text) : text);
 }
 @Pipe({ name: 'day' })
 export class DayPipe implements PipeTransform {

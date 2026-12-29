@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  sumOf,
-  SortHead,
-  Sort,
   Button,
   DayPipe,
   MoneyPipe,
   PercentPipe,
   Pill,
   QuantityPipe,
+  QuotePipe,
+  Sort,
+  SortHead,
+  sumOf,
   Table,
 } from '../../ui';
 import { bondGap, bondRate, type Holding, priceTrouble } from './model';
@@ -30,6 +31,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
     PercentPipe,
     QuantityPipe,
     DayPipe,
+    QuotePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -114,7 +116,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
                 {{ h.quantity | qty }}
               </td>
               <td class="right nowrap extra">{{ h.shown.avgCost | money: '' : h.shown.currency }}</td>
-              <td class="right nowrap extra">{{ h.shown.price | money: '' : h.shown.currency }}</td>
+              <td class="right nowrap extra">{{ h.shown.price | quote: h.shown.currency }}</td>
               <td
                 class="right nowrap"
                 [attr.data-label]="'investments.session' | transloco"

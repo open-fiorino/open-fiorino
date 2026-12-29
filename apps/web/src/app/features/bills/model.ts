@@ -1,4 +1,5 @@
 import { capital, longMonth, money, shortMonth, weekday } from '../../ui';
+import { amountsHidden, MARK } from '../../core/amounts';
 import { locale, tr } from '../../core/i18n';
 
 export type Cycle = 'monthly' | 'bimonthly' | 'quarterly' | 'yearly';
@@ -140,6 +141,7 @@ export const signed = (e: Pick<CalendarEvent, 'kind' | 'amount'>) =>
 export function shortAmount(x: number): string {
   const a = Math.abs(x);
   const sign = x < 0 ? '−' : '+';
+  if (amountsHidden()) return sign + MARK;
   if (a >= 1000)
     return tr('bills.thousands', {
       sign,

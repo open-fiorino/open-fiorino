@@ -17,6 +17,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { filter, map } from 'rxjs';
+import { amountsHidden, hideAmounts } from '../core/amounts';
 import { Icon } from '../ui';
 import { ShellNotices } from './notices';
 import { Phone } from './phone';
@@ -68,6 +69,16 @@ const ENTRIES = NAV.flatMap((g) => g.items);
           <h1 [title]="heading()">{{ heading() }}</h1>
         }
       </div>
+      <button
+        type="button"
+        class="amounts"
+        [attr.aria-pressed]="hidden()"
+        [attr.aria-label]="'shell.hideAmounts' | transloco"
+        [title]="(hidden() ? 'shell.showAmounts' : 'shell.hideAmounts') | transloco"
+        (click)="toggleAmounts()"
+      >
+        <ui-icon [name]="hidden() ? 'hide' : 'eye'" [size]="20" />
+      </button>
     </header>
     <div class="under">
       @if (shown().length && (phone.on() || !inMenu())) {
@@ -112,6 +123,7 @@ export class Header {
   readonly views = input<View[]>([]);
 
   protected readonly phone = inject(Phone);
+  protected readonly hidden = amountsHidden;
   protected readonly notices = inject(ShellNotices);
   private readonly router = inject(Router);
   private readonly url = toSignal(
@@ -162,6 +174,10 @@ export class Header {
       if (on) this.reveal(on);
       this.measure();
     });
+  }
+
+  protected toggleAmounts() {
+    hideAmounts(!this.hidden());
   }
 
   /** On a phone a title that does not fit beside the level above goes below it. */

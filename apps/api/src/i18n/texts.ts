@@ -21,7 +21,7 @@ const TEXTS: Record<Language, Record<string, string>> = { pl, en };
 const LOCALES: Record<Language, string> = { pl: 'pl-PL', en: 'en-GB' };
 const PLURALS = { pl: new Intl.PluralRules('pl'), en: new Intl.PluralRules('en') };
 
-const current = new AsyncLocalStorage<{ language: Language }>();
+const current = new AsyncLocalStorage<{ language: Language; marked?: boolean }>();
 
 /** The header in which the web app sends the language it speaks; the browser's `Accept-Language` is not used. */
 export const SENT_LANGUAGE = 'x-language';
@@ -41,8 +41,19 @@ export const language = (): Language => current.getStore()?.language ?? 'pl';
 /** For `Intl` formats: `pl-PL` or `en-GB`. */
 export const locale = (): string => LOCALES[language()];
 
-/** Runs `work` in `lang`, also after every wait inside it; parallel runs never share it. */
-export const inLanguage = <T>(lang: Language, work: () => T): T => current.run({ language: lang }, work);
+/** Runs `work` in `lang`, also after every wait inside it; parallel runs never share it. `marked`: see `ownAmount`. */
+export const inLanguage = <T>(lang: Language, work: () => T, marked = false): T =>
+  current.run({ language: lang, marked }, work);
+
+/** The header in which the web app asks for marked amounts, so it can hide them. */
+export const SENT_AMOUNTS = 'x-amounts';
+
+/**
+ * A person's amount inside a sentence: marked for the web app, which shows it or puts `•••` in its place, and plain
+ * for everyone else (agents, e-mails, files). Public numbers such as quotes and legal limits are never marked.
+ */
+export const ownAmount = (text: string): string =>
+  current.getStore()?.marked ? `\uE000${text}\uE001` : text;
 
 /** Changes the language of the work in progress, once it is known who asks. */
 export function useLanguage(lang: Language): void {

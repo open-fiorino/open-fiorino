@@ -23,7 +23,7 @@ import { daysBetween, monthRange, shiftMonth, today } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 import { month } from '../common/zod.js';
 import { Db, type Queryable } from '../db/db.service.js';
-import { locale, problem, says, tr } from '../i18n/texts.js';
+import { locale, ownAmount, problem, says, tr } from '../i18n/texts.js';
 import { type JarMoney, JarsService } from '../savings/jars.service.js';
 import { amountAt, chain, firstAmount, incomeOf, mean, type MonthInput, type MonthState } from './engine.js';
 import { JoiningService } from './joining.service.js';
@@ -814,7 +814,7 @@ export class EnvelopesService {
       if (grosze(v.amount) > has)
         throw new BadRequestException(
           has > 0
-            ? problem('envelopes.onlyLeft', { free: pln(fromGrosze(has)) })
+            ? problem('envelopes.onlyLeft', { free: ownAmount(pln(fromGrosze(has))) })
             : problem('envelopes.nothingLeft'),
         );
       const [row] = await q.query<{ id: number }>(

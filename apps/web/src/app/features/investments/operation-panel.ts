@@ -10,12 +10,16 @@ import {
   Facts,
   money,
   MoneyPipe,
+  NotePipe,
   Notice,
   percent,
   plural,
   quantity,
   QuantityPipe,
+  QuotePipe,
+  quote,
   ShareButton,
+  shortQuote,
   Skeleton,
   TimeChart,
 } from '../../ui';
@@ -53,6 +57,8 @@ const RATE_SOURCES = {
     SharePurchase,
     Skeleton,
     TimeChart,
+    QuotePipe,
+    NotePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -97,6 +103,7 @@ const RATE_SOURCES = {
             [reference]="paid()"
             [markers]="markers()"
             [format]="price()"
+            [axis]="priceAxis"
             [height]="220"
           />
         }
@@ -108,7 +115,7 @@ const RATE_SOURCES = {
           }
           @if (o.shown.price !== null) {
             <dt>{{ 'investments.pricePerShare' | transloco }}</dt>
-            <dd>{{ o.shown.price | money: '' : o.shown.priceCurrency }}</dd>
+            <dd>{{ o.shown.price | quote: o.shown.priceCurrency }}</dd>
           }
           @if (o.rate; as r) {
             <dt>{{ 'investments.exchangeRate' | transloco }}</dt>
@@ -125,7 +132,7 @@ const RATE_SOURCES = {
           @if (o.purchase; as p) {
             <dt>{{ 'investments.priceNow' | transloco }}</dt>
             <dd>
-              {{ p.price | money: '' : o.resultCurrency }}
+              {{ p.price | quote: o.resultCurrency }}
               <span class="meta">{{ p.priceDate | day }}</span>
             </dd>
             @if (p.quantity) {
@@ -171,7 +178,7 @@ const RATE_SOURCES = {
           <dd>{{ sources[o.source] }}</dd>
           @if (o.comment) {
             <dt>{{ 'common.description' | transloco }}</dt>
-            <dd>{{ o.comment }}</dd>
+            <dd>{{ o.comment | note }}</dd>
           }
         </dl>
 
@@ -374,8 +381,9 @@ export class OperationPanel {
   });
   protected readonly price = computed(() => {
     const currency = this.o()?.resultCurrency ?? 'PLN';
-    return (x: number) => money(x, { currency });
+    return (x: number) => quote(x, { currency });
   });
+  protected readonly priceAxis = shortQuote;
 
   protected rate = (x: number) =>
     x.toLocaleString(locale(), { minimumFractionDigits: 4, maximumFractionDigits: 4 });

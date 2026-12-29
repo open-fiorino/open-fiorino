@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { grosze } from '../common/money.js';
-import { inLanguage, LANGUAGES, type TextKey, tr } from '../i18n/texts.js';
+import { inLanguage, LANGUAGES, ownAmount, type TextKey, tr } from '../i18n/texts.js';
 import { phraseFinder } from './phrases.js';
 
 /**
@@ -278,7 +278,7 @@ export function splitError(amount: number, parts: SplitPart[]): string | null {
     return amount < 0 ? tr('bank.splitExpenseSign') : tr('bank.splitIncomeSign');
   const rest = grosze(amount) - parts.reduce((s, p) => s + grosze(p.amount), 0);
   if (rest === 0) return null;
-  const left = (Math.abs(rest) / 100).toFixed(2).replace('.', ',');
+  const left = ownAmount((Math.abs(rest) / 100).toFixed(2).replace('.', ','));
   return Math.sign(rest) === Math.sign(amount)
     ? tr('bank.splitTooSmall', { left })
     : tr('bank.splitTooLarge', { left });

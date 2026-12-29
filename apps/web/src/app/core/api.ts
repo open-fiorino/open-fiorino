@@ -7,6 +7,7 @@ import {
 } from '@angular/common/http';
 import { computed, inject, Injectable, linkedSignal, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { shownAnswer, shownText } from './amounts';
 import { tr } from './i18n';
 import { requestKeys } from './request-keys';
 
@@ -42,7 +43,7 @@ export function get<T>(
   };
   // Angular throws when the value of a failed read is asked for, and the whole screen stops drawing.
   const value = resource.value;
-  const safe = computed(() => (resource.status() === 'error' ? undefined : value()));
+  const safe = computed(() => (resource.status() === 'error' ? undefined : shownAnswer(value())));
   (resource as { value: unknown }).value = Object.assign(safe, {
     set: value.set,
     update: value.update,
@@ -71,7 +72,7 @@ export function errorText(e: unknown): string {
   if (e instanceof HttpErrorResponse) {
     if (e.status === 0) return tr('core.offline');
     const m = e.error?.message;
-    if (typeof m === 'string' && e.status < 500) return m;
+    if (typeof m === 'string' && e.status < 500) return shownText(m);
   }
   return tr('core.failed');
 }
@@ -84,7 +85,7 @@ export class Api {
   get<T>(url: string, query: Query = {}): Promise<T> {
     return firstValueFrom(
       this.http.get<T>(`/api/${url}`, { params: new HttpParams({ fromObject: clean(query) }) }),
-    );
+    ).then((answer) => shownAnswer(answer));
   }
   post<T>(url: string, body: unknown = {}): Promise<T> {
     // A file goes without a key: imports recognise what they already have.

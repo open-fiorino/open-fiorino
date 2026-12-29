@@ -18,7 +18,7 @@ import { logLine } from './common/log.js';
 import { chosenSource } from './prices/choice.js';
 import { publicUrl } from './common/public-url.js';
 import { OUTSIDE, serveWeb } from './web.js';
-import { chooseLanguage, inLanguage, SENT_LANGUAGE } from './i18n/texts.js';
+import { chooseLanguage, inLanguage, SENT_AMOUNTS, SENT_LANGUAGE } from './i18n/texts.js';
 
 const WEB = fileURLToPath(new URL('../../web/dist/web/browser/', import.meta.url));
 
@@ -64,7 +64,7 @@ app.set('trust proxy', trustedProxies(process.env['TRUST_PROXY']));
 app.useBodyParser('json', { limit: '1mb' });
 // The guard settles the language once it knows who asks; until then it is the one the app sent.
 app.use((req: Request, _: Response, next: NextFunction) =>
-  inLanguage(chooseLanguage(null, req.headers[SENT_LANGUAGE]), next),
+  inLanguage(chooseLanguage(null, req.headers[SENT_LANGUAGE]), next, req.headers[SENT_AMOUNTS] === 'marked'),
 );
 app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');

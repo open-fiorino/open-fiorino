@@ -1,10 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page } from '@playwright/test';
 import { joinHousehold, mbankFile, setLevel, signUp, uploadBank } from './helpers';
+import { onDay } from './on-day';
 
 const HOME = '11 1140 2004 0000 3002 0000 0001';
 const FIRM = '22 1140 2004 0000 3002 0000 0002';
 const DAY = '2026-12-22';
+
+/** The story is told on 2026-12-22. */
+const test = onDay(DAY);
 
 /** An invented household account and a business account, as on 22 December 2026. */
 async function accounts(page: Page) {

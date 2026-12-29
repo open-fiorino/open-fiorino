@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { signUp } from './helpers';
+import { onDay } from './on-day';
 
 const DAY = '2026-12-20';
+
+/** The story is told on 2026-12-20. */
+const test = onDay(DAY);
 const at = (page: Page, day = DAY) => page.clock.setFixedTime(new Date(`${day}T10:00:00`));
 
 interface Due {

@@ -2,7 +2,22 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { FakeImap } from '../apps/api/src/testing/imap-server';
 import { writeMail } from '../apps/api/src/testing/mail';
-import { apiToken, joinHousehold, mbankFile, mcp, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
+import {
+  apiToken,
+  inYears,
+  joinHousehold,
+  mbankFile,
+  mcp,
+  signUp,
+  sql,
+  upload,
+  uploadBank,
+  xtbFile,
+} from './helpers';
+import { onDay } from './on-day';
+
+/** Limits of IKE are checked for 2026 (apps/api/src/tax). */
+const inTaxYear = onDay('2026-12-20');
 
 // Login, roles and ids of another household on every route: access-map.spec.ts.
 
@@ -719,7 +734,7 @@ test('one user cannot see or change the saving methods of another', async ({ bro
   expect((await a.request.put('/api/savings', { data: { budget: '503020', jars: true } })).ok()).toBe(true);
   const jar = await (
     await a.request.post('/api/savings/jars', {
-      data: { name: 'Wakacje', target: 1000, monthly: 100, due: '2027-06', day: '2026-12-22' },
+      data: { name: 'Wakacje', target: 1000, monthly: 100, due: inYears(1), day: '2026-12-22' },
     })
   ).json();
 
@@ -1098,7 +1113,7 @@ test('pillars and the dashboard layout are personal, also inside one household',
   await b.close();
 });
 
-test('IKE deposits and limit settings of one household stay out of another', async ({ browser }) => {
+inTaxYear('IKE deposits and limit settings of one household stay out of another', async ({ browser }) => {
   const a = await browser.newPage();
   const b = await browser.newPage();
   await signUp(a);
@@ -1124,7 +1139,7 @@ test('IKE deposits and limit settings of one household stay out of another', asy
 
   // Nor do they show on the settings of Investing of the other household.
   await a.request.put('/api/investments/goal', {
-    data: { amount: 50000, month: '2030-06', monthly: 500, yearly: 0 },
+    data: { amount: 50000, month: inYears(4), monthly: 500, yearly: 0 },
   });
   await b.request.patch('/api/layout/features', { data: { investing: true, tax: true } });
   await b.clock.setFixedTime(new Date('2026-12-20T10:00:00'));

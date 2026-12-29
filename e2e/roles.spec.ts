@@ -12,6 +12,7 @@ import {
   uploadBank,
 } from './helpers';
 import { SCREENS } from './seed';
+import { onDay } from './on-day';
 import { test as onSeeded } from './seeded';
 
 /** Labels of actions that change household data; personal settings and agent keys are allowed. */
@@ -32,6 +33,10 @@ const FILES: Record<string, string[]> = {
 };
 const asViewer = onSeeded.extend({ storageState: async ({ guests }, use) => use(guests.viewer) });
 const asImporter = onSeeded.extend({ storageState: async ({ guests }, use) => use(guests.importer) });
+/** Files of the tax year are offered for a year with checked rules (apps/api/src/tax). */
+const asImporterInTaxYear = onDay('2026-12-20', onSeeded).extend({
+  storageState: async ({ guests }, use) => use(guests.importer),
+});
 
 const mail = () => `${randomUUID()}@example.com`;
 
@@ -120,18 +125,21 @@ for (const view of SCREENS) {
     },
   );
 
-  asImporter(`an importer finds nothing to edit or remove on ${view}`, async ({ page, open }) => {
-    const refused: string[] = [];
-    page.on('response', (r) => {
-      if (r.status() === 403) refused.push(`${r.request().method()} ${r.url()}`);
-    });
-    await open(view);
-    await shown(page);
-    expect((await writeActions(page)).filter((a) => !IMPORTER.test(a))).toEqual([]);
-    expect(refused).toEqual([]);
-    const files = (await downloads(page)).map((f) => f.replace(/[?].*|\d{4}/g, ''));
-    expect(files).toEqual(FILES[view.split('?')[0]!] ?? []);
-  });
+  (view === '/tax' ? asImporterInTaxYear : asImporter)(
+    `an importer finds nothing to edit or remove on ${view}`,
+    async ({ page, open }) => {
+      const refused: string[] = [];
+      page.on('response', (r) => {
+        if (r.status() === 403) refused.push(`${r.request().method()} ${r.url()}`);
+      });
+      await open(view);
+      await shown(page);
+      expect((await writeActions(page)).filter((a) => !IMPORTER.test(a))).toEqual([]);
+      expect(refused).toEqual([]);
+      const files = (await downloads(page)).map((f) => f.replace(/[?].*|\d{4}/g, ''));
+      expect(files).toEqual(FILES[view.split('?')[0]!] ?? []);
+    },
+  );
 }
 
 test('a person who only looks sees the shops of an envelope and words outside them without adding and removing', async ({

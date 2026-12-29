@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { mbankFile, noSidewaysScroll, signUp, startEnvelopes, uploadBank } from './helpers';
+import { onDay } from './on-day';
 
 const ROWS: Parameters<typeof mbankFile>[0] = [
   ['2026-12-18', 'BIEDRONKA 1234', '', -412.3],
@@ -14,6 +15,9 @@ const ROWS: Parameters<typeof mbankFile>[0] = [
   ['2026-11-01', 'Wynagrodzenie', 'Firma Przykład', 7000],
 ];
 const DAY = '2026-12-22';
+
+/** The story is told on 2026-12-22. */
+const test = onDay(DAY);
 
 async function start(page: Page) {
   await signUp(page);

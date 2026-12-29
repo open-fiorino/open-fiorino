@@ -5,6 +5,7 @@ import { type APIRequestContext, type Browser, expect, request, test } from '@pl
 import { flaws } from './flaws';
 import {
   headerAction,
+  inYears,
   joinHousehold,
   mbankFile,
   noSidewaysScroll,
@@ -39,7 +40,7 @@ async function ola(browser: Browser) {
   );
   await uploadBank(r, mbankFile([['2026-10-05', 'Premia', 'Firma Przykład', 65432.1, 65432.1]]));
   await r.post('/api/savings/jars', {
-    data: { name: 'Rower', target: 2000, monthly: 200, due: '2028-06', initial: 0 },
+    data: { name: 'Rower', target: 2000, monthly: 200, due: inYears(2), initial: 0 },
   });
   await expect
     .poll(async () => (await (await r.get('/api/investments/portfolio')).json()).syncing)

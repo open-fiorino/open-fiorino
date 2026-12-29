@@ -1,9 +1,9 @@
 /**
- * Moves the clock of this program by `shift` milliseconds; it goes on from there. Also sent to the browser as text, so
+ * Moves the clock of this program `shift` milliseconds from the real one; it goes on from there. Also sent to the browser as text, so
  * it uses nothing from outside.
  */
 export function shiftClock(shift) {
-  const Real = Date;
+  const Real = Date.real ?? Date;
   const now = () => Real.now() + shift;
   function Shifted(...args) {
     if (!new.target) return new Real(now()).toString();
@@ -13,6 +13,7 @@ export function shiftClock(shift) {
   Shifted.now = now;
   Shifted.parse = Real.parse;
   Shifted.UTC = Real.UTC;
+  Shifted.real = Real;
   globalThis.Date = Shifted;
 }
 

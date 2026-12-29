@@ -46,7 +46,7 @@ export function fixDay(): void {
     browser.newContext = async (options) => {
       const context = await newContext(options);
       await context.addInitScript(shiftClock, shift);
-      keepCookies(context, shift);
+      keepCookies(context);
       return context;
     };
     return browser;
@@ -103,12 +103,13 @@ export function lastingCookies(
 }
 
 /** Cookies set by answers to `context.request` (and `page.request`) end on the real clock, as in the browser. */
-function keepCookies(context: BrowserContext, shift: number) {
+function keepCookies(context: BrowserContext) {
   const request = context.request;
   const fetch = request.fetch.bind(request);
   request.fetch = async (...args) => {
     const response = await fetch(...args);
-    const cookies = lastingCookies(response.headersArray(), response.url(), Date.now() - shift, shift);
+    const real = ((Date as unknown as { real?: DateConstructor }).real ?? Date).now();
+    const cookies = lastingCookies(response.headersArray(), response.url(), real, Date.now() - real);
     if (cookies.length) await context.addCookies(cookies);
     return response;
   };

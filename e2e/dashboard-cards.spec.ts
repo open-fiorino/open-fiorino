@@ -1,10 +1,14 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { joinHousehold, mbankFile, noSidewaysScroll, signUp, upload, uploadBank, xtbFile } from './helpers';
 import { test as onSeeded } from './seeded';
+import { onDay } from './on-day';
 
 const DAY = '2026-12-25';
+
+/** The story is told on 2026-12-25. */
+const test = onDay(DAY);
 const NAMES = [
   ['Jedzenie', 'shopping'],
   ['Na mieście', 'food'],

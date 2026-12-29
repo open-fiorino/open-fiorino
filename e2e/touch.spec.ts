@@ -1,6 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
 import { headerAction, joinHousehold, signUp } from './helpers';
+import { onDay } from './on-day';
 import { test as onSeeded } from './seeded';
+
+/** Dates of the tax year are checked for 2026 (apps/api/src/tax). */
+const inTaxYear = onDay('2026-12-20', onSeeded);
 
 const NAME = 'Bartłomiej-Konstanty Wielkopolski';
 
@@ -296,7 +300,7 @@ onSeeded(
   },
 );
 
-onSeeded('dates of the tax year are split by thin lines on a phone', async ({ page, open }) => {
+inTaxYear('dates of the tax year are split by thin lines on a phone', async ({ page, open }) => {
   const lines = () =>
     page
       .locator('app-terms-list li')

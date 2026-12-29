@@ -1,5 +1,5 @@
 import { type Browser, type BrowserContext, test as base } from '@playwright/test';
-import type { Role } from './helpers';
+import { type Role, testServer } from './helpers';
 import { type Ids, seedIds, viewAt } from './seed';
 
 type State = Awaited<ReturnType<BrowserContext['storageState']>>;
@@ -49,7 +49,7 @@ export const test = base.extend<{ open: (view: string) => Promise<void> }, Seede
   home: [
     async ({ browser, homeLanguage }, use, worker) => {
       const context = await browser.newContext({
-        baseURL: worker.project.use.baseURL,
+        baseURL: testServer.url ?? worker.project.use.baseURL,
         extraHTTPHeaders: { 'X-Language': homeLanguage },
       });
       const ids = await seedIds(await context.newPage());
@@ -62,7 +62,7 @@ export const test = base.extend<{ open: (view: string) => Promise<void> }, Seede
   ],
   guests: [
     async ({ browser, home }, use, worker) => {
-      const url = worker.project.use.baseURL!;
+      const url = testServer.url ?? worker.project.use.baseURL!;
       await use({
         viewer: await guest(browser, url, home, 'viewer'),
         importer: await guest(browser, url, home, 'importer'),

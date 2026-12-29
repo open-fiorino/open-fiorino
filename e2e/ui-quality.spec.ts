@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, signUp, sql, uploadBank } from './helpers';
+import { inYears, mbankFile, noSidewaysScroll, signUp, sql, uploadBank } from './helpers';
 import { contrasts } from './contrast.helpers';
 import { flaws, focusFlaws, headerFlaws } from './flaws';
 import { LONG, SCREENS } from './seed';
@@ -189,7 +189,7 @@ test('things to do hold with long names, every drawing and the state with nothin
 test('a sheet on a phone is as tall as its content, and removing a jar asks first', async ({ page }) => {
   await signUp(page);
   await page.request.post('/api/savings/jars', {
-    data: { name: 'Wakacje', target: 8000, monthly: 500, due: '2030-07', initial: 100 },
+    data: { name: 'Wakacje', target: 8000, monthly: 500, due: inYears(4, '07'), initial: 100 },
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/savings/jars');

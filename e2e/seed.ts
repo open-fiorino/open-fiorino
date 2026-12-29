@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { mbankFile, signUp, upload, uploadBank, xtbFile } from './helpers';
+import { inYears, mbankFile, signUp, upload, uploadBank, xtbFile } from './helpers';
 
 export const LONG =
   'Przedsiębiorstwo Handlowo-Usługowe Konstantynopolitańczykowianeczka i Wspólnicy sp. z o.o.';
@@ -229,7 +229,13 @@ export async function seedIds(page: Page): Promise<Ids> {
   });
   if (!methods.ok()) throw new Error(await methods.text());
   await page.request.post('/api/savings/jars', {
-    data: { name: LONG.slice(0, 40), target: 1_234_567.89, monthly: 25_000, due: '2030-12', initial: 1000 },
+    data: {
+      name: LONG.slice(0, 40),
+      target: 1_234_567.89,
+      monthly: 25_000,
+      due: inYears(4, '12'),
+      initial: 1000,
+    },
   });
   const firm = await (
     await page.request.post('/api/bank/accounts', { data: { name: LONG.slice(0, 60) } })

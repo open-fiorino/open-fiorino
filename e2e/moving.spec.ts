@@ -2,15 +2,16 @@ import AxeBuilder from '@axe-core/playwright';
 import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
 import {
   apiToken,
+  confirmIt,
+  inYears,
   joinHousehold,
   mbankFile,
+  proofRunsOut,
   setLevel,
   share,
   signUp,
   sql,
   uploadBank,
-  confirmIt,
-  proofRunsOut,
 } from './helpers';
 import { flaws } from './flaws';
 import { call } from './home';
@@ -329,7 +330,12 @@ test('the page of an invitation asks a person with an account to sign in, tells 
 }) => {
   const [jan, ola] = [await person(browser, 'Jan'), await person(browser, 'Ola')];
   await account(ola, [['2026-12-05', 'Zakupy', 'Biedronka', -50]]);
-  await call(ola.r, 'POST', '/api/savings/jars', { name: 'Rower', target: 100, monthly: 10, due: '2027-06' });
+  await call(ola.r, 'POST', '/api/savings/jars', {
+    name: 'Rower',
+    target: 100,
+    monthly: 10,
+    due: inYears(1),
+  });
   const token = await invite(jan, ola.email, 'viewer');
   const guest = await (
     await browser.newContext({ viewport: any.viewportSize(), reducedMotion: 'reduce' })

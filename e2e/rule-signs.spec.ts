@@ -1,9 +1,12 @@
-import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
+import { type APIRequestContext, type Browser, expect, type Page } from '@playwright/test';
 import { addDays } from '../apps/api/src/common/dates';
 import { headerAction, joinHousehold, noSidewaysScroll, signUp, sql, upload, xtbFile } from './helpers';
+import { onDay } from './on-day';
 import { reliefAccount } from './relief.helpers';
 
-const today = new Date().toISOString().slice(0, 10);
+/** The sign of an IKE stands in its card, which needs the limits of a year checked for 2026 (apps/api/src/tax). */
+const today = '2026-12-20';
+const test = onDay(today);
 const MONTHS = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 const shortDay = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
 const XTB = xtbFile([

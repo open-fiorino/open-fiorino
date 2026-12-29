@@ -1,8 +1,12 @@
-import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
+import { type APIRequestContext, expect, type Page } from '@playwright/test';
 import { joinHousehold, mbankFile, setLevel, signUp, upload, uploadBank, xtbFile } from './helpers';
+import { onDay } from './on-day';
 
 /** What the dashboard counts, compared with the screens it speaks for, on invented data of December 2026. */
 const DAY = '2026-12-22';
+
+/** The story is told on 2026-12-22. */
+const test = onDay(DAY);
 const SAVINGS = '22 1140 2004 0000 3002 0000 0002';
 
 const get = async (r: APIRequestContext, url: string) => {

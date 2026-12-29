@@ -1,6 +1,10 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { joinHousehold, noSidewaysScroll, signUp, upload, xtbFile } from './helpers';
 import { reliefAccount } from './relief.helpers';
+import { onDay } from './on-day';
+
+/** The story is told on 2026-12-20. */
+const test = onDay('2026-12-20');
 
 const HISTORY: Parameters<typeof xtbFile>[0] = [
   ['Deposit', null, '2024-01-02T08:00:00', 20000, 'Blik'],

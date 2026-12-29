@@ -1,13 +1,17 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { addDays, addMonths } from '../apps/api/src/common/dates';
 import { joinHousehold, noSidewaysScroll, setLevel, signUp, sql, upload, xtbFile } from './helpers';
 import { call } from './home';
+import { onDay } from './on-day';
+
+/** The rules of PIT-38 are checked up to 2026 (apps/api/src/tax), and the estimate counts on the year of the day. */
+const today = '2026-12-20';
+const test = onDay(today);
 
 /**
  * On the test server PZU.PL pays 5 zł every 10 June, DIV….PL 2 zł the same day at an approximate amount, and DIV….US
  * 0.50 USD every quarter.
  */
-const today = new Date().toISOString().slice(0, 10);
 const year = Number(today.slice(0, 4));
 /** The newest 10 June at least 60 days ago. */
 const june = addDays(`${year}-06-10`, 60) <= today ? `${year}-06-10` : `${year - 1}-06-10`;

@@ -1,6 +1,10 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { signUp } from './helpers';
 import { seed } from './seed';
+import { onDay } from './on-day';
+
+/** The story is told on 2026-12-21. */
+const test = onDay('2026-12-21');
 
 test.use({ viewport: { width: 390, height: 844 } });
 

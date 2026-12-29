@@ -1,6 +1,10 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { joinHousehold, noSidewaysScroll, setLevel, signUp } from './helpers';
 import { reliefAccount } from './relief.helpers';
+import { onDay } from './on-day';
+
+/** Limits and dates of the year are checked for 2026 (apps/api/src/tax). */
+const test = onDay('2026-12-20');
 
 const relief = async (page: Page, year = 2026) => (await page.request.get(`/api/tax/relief/${year}`)).json();
 const plain = (s: string) => s.replace(/\s/g, ' ');

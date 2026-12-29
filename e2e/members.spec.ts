@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { type Browser, expect, type Page, test } from '@playwright/test';
-import { mbankFile, noSidewaysScroll, type Role, signUp, sql, uploadBank } from './helpers';
+import { inYears, mbankFile, noSidewaysScroll, type Role, signUp, sql, uploadBank } from './helpers';
 
 const mail = () => `${randomUUID()}@example.com`;
 
@@ -328,10 +328,10 @@ test('a child sees only the envelope and jar made for them', async ({ browser, p
   });
   await page.request.put('/api/savings', { data: { jars: true } });
   await page.request.post('/api/savings/jars', {
-    data: { name: 'Remont', target: 1000, monthly: 100, due: '2030-12' },
+    data: { name: 'Remont', target: 1000, monthly: 100, due: inYears(4, '12') },
   });
   await page.request.post('/api/savings/jars', {
-    data: { name: 'Rower', target: 1600, monthly: 100, due: '2030-12', userId: kid.id },
+    data: { name: 'Rower', target: 1600, monthly: 100, due: inYears(4, '12'), userId: kid.id },
   });
   const envelopes = await (await kid.page.request.get(`/api/envelopes?month=${month}`)).json();
   expect(JSON.stringify(envelopes)).toContain('Kieszonkowe');

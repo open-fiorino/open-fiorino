@@ -7,12 +7,15 @@ import { serial, writeXlsx } from '../apps/api/src/testing/xlsx';
 
 type Cell = string | number | null;
 
+/** The server the tests talk to and its database; tests of one day have their own (`e2e/on-day.ts`). */
+export const testServer: { url?: string; database: string } = {
+  database:
+    process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
+};
+
 /** Straight to the test database, for what the app has no screen for yet. */
 export async function sql<T = Record<string, unknown>>(query: string, params: unknown[] = []): Promise<T[]> {
-  const db = new pg.Client({
-    connectionString:
-      process.env['E2E_DATABASE_URL'] ?? 'postgres://openfiorino:openfiorino@127.0.0.1:5442/openfiorino_e2e',
-  });
+  const db = new pg.Client({ connectionString: testServer.database });
   await db.connect();
   try {
     return (await db.query(query, params)).rows as T[];
@@ -20,6 +23,9 @@ export async function sql<T = Record<string, unknown>>(query: string, params: un
     await db.end();
   }
 }
+
+/** A month `years` after this one, as `YYYY-MM`: a due date or a goal that never passes, whatever the day. */
+export const inYears = (years: number, month = '06') => `${new Date().getUTCFullYear() + years}-${month}`;
 
 /** A fresh account for every test; the browser is signed in too. */
 export async function signUp(page: Page): Promise<{ email: string }> {

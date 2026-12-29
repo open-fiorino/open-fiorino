@@ -1,7 +1,11 @@
-import { type APIRequestContext, expect, type Locator, type Page, test } from '@playwright/test';
+import { type APIRequestContext, expect, type Locator, type Page } from '@playwright/test';
 import { joinHousehold, mbankFile, signUp, uploadBank } from './helpers';
+import { onDay } from './on-day';
 
 const DAY = '2026-12-20';
+
+/** The story is told on 2026-12-20. */
+const test = onDay(DAY);
 const at = (page: Page) => page.clock.setFixedTime(new Date(`${DAY}T10:00:00`));
 const said = (page: Page) => page.locator('body > [data-announcer]');
 /** The news of the crest so far are heard, so they take no row. */

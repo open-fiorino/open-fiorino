@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
 import type { Table } from '../apps/api/src/testing/access-map';
-import { apiToken, mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
+import { apiToken, inYears, mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
 
 export type Ids = Record<Table, number>;
 
@@ -180,7 +180,7 @@ export async function fillHome(page: Page, mark = 'Przykład', amount = 1000) {
     name: `${mark} słoik`,
     target: 1000,
     monthly: 100,
-    due: '2027-06',
+    due: inYears(1),
   });
   await call(r, 'POST', '/api/bills', {
     name: `${mark} prąd`,

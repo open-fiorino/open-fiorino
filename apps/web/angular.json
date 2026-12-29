@@ -78,6 +78,7 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
+            "isolate": true,
             "setupFiles": ["src/test-setup.ts"]
           }
         }

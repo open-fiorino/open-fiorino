@@ -71,13 +71,13 @@ const difference = (a: Buffer, b: Buffer) => {
 };
 
 /** Pixels of the foot of a card between `from` and `to` that are dark (`ink`) or white, as the wordmark draws them. */
-const foot = (rgb: Buffer, from: number, to: number, ink: 'dark' | 'white') => {
+const foot = (rgb: Buffer, from: number, to: number, ink: 'grey' | 'colour' | 'white') => {
   let n = 0;
   for (let y = 1240; y < 1292; y++)
     for (let x = from; x < to; x++) {
       const at = (y * 1080 + x) * 3;
       const sum = rgb[at]! + rgb[at + 1]! + rgb[at + 2]!;
-      if (ink === 'dark' ? sum < 200 : sum > 735) n++;
+      if (ink === 'white' ? sum > 735 : sum < (ink === 'grey' ? 360 : 650)) n++;
     }
   return n;
 };
@@ -144,18 +144,20 @@ test('the portfolio card is a film by default: an H.264 MP4 that starts and ends
     expect(difference(pixels(filmPath), picture)).toBeLessThan(3);
     expect(difference(pixels(filmPath, 161), picture)).toBeLessThan(3);
 
-    // The card ends with the wordmark at the right edge, also while the chart is drawn, and no typed name before it.
+    // The card ends with the circle and the address at the right edge, also while the chart is drawn.
     for (const card of [picture, pixels(filmPath, 60)]) {
-      expect(foot(card, 840, 1008, 'dark')).toBeGreaterThan(300);
-      expect(foot(card, 1008, 1080, 'dark')).toBe(0);
-      expect(foot(card, 560, 820, 'dark')).toBe(0);
+      expect(foot(card, 730, 1008, 'grey')).toBeGreaterThan(300);
+      expect(foot(card, 660, 730, 'colour')).toBeGreaterThan(30);
+      expect(foot(card, 1010, 1080, 'grey')).toBe(0);
+      expect(foot(card, 560, 650, 'colour')).toBe(0);
     }
     await dialog.getByRole('button', { name: 'Neon' }).click();
     const neon = page.waitForEvent('download');
     await share.click();
     const neonPicture = pixels(await save(await neon, dir));
-    expect(foot(neonPicture, 840, 1008, 'white')).toBeGreaterThan(300);
-    expect(foot(neonPicture, 560, 820, 'white')).toBe(0);
+    expect(foot(neonPicture, 730, 1008, 'white')).toBeGreaterThan(300);
+    expect(foot(neonPicture, 660, 730, 'white')).toBeGreaterThan(30);
+    expect(foot(neonPicture, 560, 650, 'white')).toBe(0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
+import { addDays } from '../apps/api/src/common/dates';
 import { mbankFile, signUp, sql, upload, uploadBank, xtbFile } from './helpers';
 
 /** Names in the main menu: the open pillar and the person on a computer, the bar and "More" on a phone. */
@@ -222,8 +223,9 @@ test('payments work with debts off, without installments, and offer saving when 
   await page.request.post('/api/loans', {
     data: { name: 'Auto', amount: 40000, firstDue: '2025-01-05', months: 60, rate: 9, kind: 'equal' },
   });
-  await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50]]));
-  const soon = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
+  await uploadBank(page.request, mbankFile([[`${today.slice(0, 7)}-01`, 'BIEDRONKA', '', -50]]));
+  const soon = addDays(today, 5);
   await page.request.post('/api/bills', {
     data: { name: 'Prąd', amount: 120.5, cycle: 'monthly', anchor: soon, accountId: null },
   });

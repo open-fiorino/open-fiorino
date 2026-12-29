@@ -21,7 +21,10 @@ const settled = (page: Page) =>
 /** A home with a purchase on a bank account and shares bought in 2024 at a broker. */
 async function investor(page: Page, symbol = 'AAA.PL') {
   await signUp(page);
-  await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50, 900]]));
+  await uploadBank(
+    page.request,
+    mbankFile([[`${new Date().toISOString().slice(0, 7)}-01`, 'BIEDRONKA', '', -50, 900]]),
+  );
   const answer = await upload(
     page.request,
     xtbFile([
@@ -134,7 +137,10 @@ test('no card without brokerage accounts or with investing off; what changed onl
   browser,
 }) => {
   await signUp(page);
-  await uploadBank(page.request, mbankFile([['2026-12-01', 'BIEDRONKA', '', -50, 900]]));
+  await uploadBank(
+    page.request,
+    mbankFile([[`${new Date().toISOString().slice(0, 7)}-01`, 'BIEDRONKA', '', -50, 900]]),
+  );
   await page.goto('/dashboard');
   await expect(page.getByTestId('changes')).toBeVisible();
   await expect(page.getByTestId('changes').getByRole('listitem')).toHaveCount(1);

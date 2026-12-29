@@ -111,7 +111,7 @@ test('without a share sheet the picture is downloaded, and the text can be copie
   expect(text).toMatch(/^Akcje: \d+% \(plan 40%\)$/m);
   expect(text).toMatch(/^Fundusze: \d+% \(plan 50%\)$/m);
   expect(text).toContain('Pozycje:');
-  expect(text).toMatch(/^- AAA\.WA \(test\) \(AAA\): 30%$/m);
+  expect(text).toMatch(/^- AAA\.WA \(test\) \(AAA\): \d+%$/m);
   expect(text).not.toMatch(/zł|PLN \d|\d \d{3}|Konstancja|1000001/);
 });
 

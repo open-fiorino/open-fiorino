@@ -19,6 +19,7 @@ import {
 } from '../../ui';
 import { today } from '../../core/today';
 import { DashboardArrange } from './arrange';
+import { AccountsCard } from './accounts-card';
 import { AheadCard } from './ahead-card';
 import { ChangesCard } from './changes-card';
 import { PortfolioCard } from './portfolio-card';
@@ -70,6 +71,7 @@ const STARTS: {
 @Component({
   selector: 'app-dashboard-page',
   imports: [
+    AccountsCard,
     AheadCard,
     ChangesCard,
     PortfolioCard,
@@ -137,7 +139,7 @@ export class DashboardPage {
       .map((p) => p.card.id)
       .filter((id) =>
         id === 'ahead'
-          ? this.d()?.ahead.next.length
+          ? this.features.bills() && this.d()?.ahead.next.length
           : id === 'changes'
             ? this.changes().length
             : id === 'portfolio'

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errorText, get } from '../../core/api';
+import { Features } from '../../core/features';
 import {
   Button,
   Card,
@@ -117,6 +118,8 @@ const SHOWN = 8;
 })
 export class BankImport {
   private readonly api = inject(Api);
+  /** Without a budget the preview shows no categories; the rules still give them on saving. */
+  protected readonly budgeting = inject(Features).budgeting;
   /** After all files are done: what came of each. */
   readonly finished = output<FileOutcome[]>();
   /** A file is being read or waits for an answer. */

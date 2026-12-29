@@ -23,16 +23,18 @@
           </select>
         </ui-field>
       }
-      <ui-field [label]="'common.category' | transloco">
-        <select uiInput [ngModel]="filters().category" (ngModelChange)="set('category', $event)">
-          <option value="">{{ 'common.all' | transloco }}</option>
-          <option value="none">{{ 'transactions.withoutCategory' | transloco }}</option>
-          <option value="envelope-none">{{ 'transactions.withoutEnvelope' | transloco }}</option>
-          @for (c of categories(); track c.id) {
-            <option [value]="c.id">{{ c.name }}</option>
-          }
-        </select>
-      </ui-field>
+      @if (budgeting()) {
+        <ui-field [label]="'common.category' | transloco">
+          <select uiInput [ngModel]="filters().category" (ngModelChange)="set('category', $event)">
+            <option value="">{{ 'common.all' | transloco }}</option>
+            <option value="none">{{ 'transactions.withoutCategory' | transloco }}</option>
+            <option value="envelope-none">{{ 'transactions.withoutEnvelope' | transloco }}</option>
+            @for (c of categories(); track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select>
+        </ui-field>
+      }
       <ui-field
         [label]="'transactions.amountFrom' | transloco"
         [suffix]="'common.currency' | transloco"
@@ -123,9 +125,11 @@
               }
               <th scope="col" [uiSort]="sort" key="date" down>{{ 'common.date' | transloco }}</th>
               <th scope="col" [uiSort]="sort" key="name">{{ 'transactions.transaction' | transloco }}</th>
-              <th scope="col" [uiSort]="sort" key="category">
-                {{ 'transactions.categoryOrAccount' | transloco }}
-              </th>
+              @if (budgeting()) {
+                <th scope="col" [uiSort]="sort" key="category">
+                  {{ 'transactions.categoryOrAccount' | transloco }}
+                </th>
+              }
               @if (severalAccounts()) {
                 <th scope="col" class="extra narrow" [uiSort]="sort" key="account">
                   {{ 'common.account' | transloco }}
@@ -191,13 +195,21 @@
                   @if (severalAccounts()) {
                     <span class="sub narrow-only">{{ t.account }}</span>
                   }
-                  <span class="sub phone-only to">
-                    @if (t.personal) {
-                      <ui-pill>{{ 'transactions.monthTotalInline' | transloco }}</ui-pill>
-                    } @else {
-                      <app-destination [tx]="t" [small]="true" />
-                    }
-                  </span>
+                  @if (budgeting()) {
+                    <span class="sub phone-only to">
+                      @if (t.personal) {
+                        <ui-pill>{{ 'transactions.monthTotalInline' | transloco }}</ui-pill>
+                      } @else {
+                        <app-destination [tx]="t" [small]="true" />
+                      }
+                    </span>
+                  } @else if (t.personal) {
+                    <span class="sub to"
+                      ><ui-pill>{{ 'transactions.monthTotalInline' | transloco }}</ui-pill></span
+                    >
+                  } @else if (t.transfer) {
+                    <span class="sub to"><app-destination [tx]="t" [small]="true" /></span>
+                  }
                   <span class="sub phone-only">{{ under(t) }}</span>
                   @if (t.duplicate || t.tags.length || t.note || t.privacy) {
                     <span class="marks">
@@ -218,28 +230,30 @@
                     </span>
                   }
                 </th>
-                <td class="dest">
-                  <span class="row">
-                    @if (t.personal) {
-                      <ui-pill>{{ 'transactions.monthTotalInline' | transloco }}</ui-pill>
-                    } @else {
-                      <button
-                        class="cat"
-                        type="button"
-                        [attr.aria-label]="
-                          categoryText(t) +
-                          (t.canChange
-                            ? ('transactions.changeCategoryInline' | transloco)
-                            : ('transactions.detailsInline' | transloco)) +
-                          nameOf(t)
-                        "
-                        (click)="open(t)"
-                      >
-                        <app-destination [tx]="t" />
-                      </button>
-                    }
-                  </span>
-                </td>
+                @if (budgeting()) {
+                  <td class="dest">
+                    <span class="row">
+                      @if (t.personal) {
+                        <ui-pill>{{ 'transactions.monthTotalInline' | transloco }}</ui-pill>
+                      } @else {
+                        <button
+                          class="cat"
+                          type="button"
+                          [attr.aria-label]="
+                            categoryText(t) +
+                            (t.canChange
+                              ? ('transactions.changeCategoryInline' | transloco)
+                              : ('transactions.detailsInline' | transloco)) +
+                            nameOf(t)
+                          "
+                          (click)="open(t)"
+                        >
+                          <app-destination [tx]="t" />
+                        </button>
+                      }
+                    </span>
+                  </td>
+                }
                 @if (severalAccounts()) {
                   <td class="extra narrow account">{{ t.account }}</td>
                 }
@@ -279,7 +293,7 @@
                 @if (choosing()) {
                   <td class="select"></td>
                 }
-                <th scope="row" class="lead" colspan="3">
+                <th scope="row" class="lead" [attr.colspan]="budgeting() ? 3 : 2">
                   {{
                     account()
                       ? ('common.total' | transloco)
@@ -314,7 +328,7 @@
           <ui-empty
             scene="transactions"
             [heading]="'transactions.empty' | transloco"
-            [text]="'transactions.emptyText' | transloco"
+            [text]="(budgeting() ? 'transactions.emptyText' : 'transactions.emptyTextPlain') | transloco"
           >
             <a uiButton routerLink="/import" [queryParams]="{ from: 'bank' }">{{
               'common.uploadStatement' | transloco

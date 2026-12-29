@@ -82,7 +82,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
                     </span>
                   </span>
                   <strong>{{ p.label }}</strong>
-                  <span class="meta">{{ p.text }}</span>
+                  <span class="meta">{{
+                    p.id === 'saving' && !features.budgeting() ? ('core.savingTextPlain' | transloco) : p.text
+                  }}</span>
                 </button>
               }
             </div>
@@ -202,7 +204,7 @@ export class StartPage {
   protected readonly owner = computed(() => this.auth.user()?.role === 'owner');
   private readonly api = inject(Api);
   private readonly router = inject(Router);
-  private readonly features = inject(Features);
+  protected readonly features = inject(Features);
   protected readonly pillars = PILLARS;
   protected readonly scenes: Record<'saving' | 'investing' | 'debts', SceneName> = {
     saving: 'jars',

@@ -63,7 +63,7 @@
       <ui-card [heading]="'savings.addons' | transloco" data-testid="add-ons">
         <ul class="list">
           @for (round of [epoch()]; track round) {
-            @for (a of addOns; track a.id) {
+            @for (a of addOnsOf(m); track a.id) {
               @let id = a.id;
               <li class="opt" [attr.data-method]="a.id">
                 @if (canWrite()) {
@@ -74,7 +74,7 @@
                     [checked]="m[id]"
                     (checkedChange)="turn(id, $event)"
                   />
-                  @if (m[id] && id !== 'jars') {
+                  @if (m[id] && id !== 'jars' && id !== 'bills') {
                     <button
                       uiButton="link"
                       [small]="true"
@@ -102,7 +102,7 @@
 
     @if (m.budget === 'envelopes') {
       <app-envelope-settings />
-    } @else {
+    } @else if (m.budget === '503020') {
       <app-category-kinds />
     }
   } @else if (!store.data.error()) {
@@ -113,10 +113,7 @@
   }
 
   <ui-card [heading]="'settings.remindWhen' | transloco" data-testid="saving-reminders">
-    <app-reminder-options
-      [kinds]="['envelope', 'payment', 'statement', 'deposit', 'bank']"
-      [titled]="false"
-    />
+    <app-reminder-options [kinds]="reminders()" [titled]="false" />
   </ui-card>
 </div>
 

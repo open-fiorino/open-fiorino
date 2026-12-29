@@ -1,7 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Auth } from '../core/auth';
 import { Features } from '../core/features';
-import { featuresOf, groupOf, type NavGroup, type Pillar } from './nav';
+import { currentOf, featuresOf, groupOf, type NavGroup, type Pillar } from './nav';
 
 /** What the sheet over the bottom menu of a phone lists: a pillar first, every pillar or the rest of the menu. */
 export type Sheet = Pillar | 'pillars' | 'rest';
@@ -28,10 +28,12 @@ export class Phone {
     this.query.addEventListener('change', (e) => this.on.set(e.matches));
   }
 
-  /** The screen left in a pillar, while it is on; else the first one of the pillar. */
+  /** The screen left in a pillar, while it is on and in the menu; else the first one of the pillar. */
   open(group: NavGroup): string {
     const last = group.pillar && this.read()[group.pillar];
-    return last && featuresOf(last).every((f) => this.features.on(f)) ? last : group.items[0]!.path;
+    return last && featuresOf(last).every((f) => this.features.on(f)) && currentOf(last, group.items)
+      ? last
+      : group.items[0]!.path;
   }
 
   visit(url: string) {

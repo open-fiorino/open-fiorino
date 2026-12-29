@@ -20,6 +20,7 @@ import {
   UiInput,
 } from '../../ui';
 import { AgentTokens, type TokenScope } from './agent-tokens';
+import { Features } from '../../core/features';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -56,7 +57,9 @@ const SCOPES: Option<TokenScope>[] = [
         {{ 'settings.andHeader' | transloco }} <code>Authorization: Bearer</code>
         {{ 'settings.withToken' | transloco }}
       </p>
-      <p class="meta">{{ 'settings.agentScopes' | transloco }}</p>
+      <p class="meta">
+        {{ (budgeting() ? 'settings.agentScopes' : 'settings.agentScopesPlain') | transloco }}
+      </p>
       @if (!adding()) {
         <ui-actions
           ><button uiButton="secondary" type="button" (click)="start()">
@@ -162,6 +165,7 @@ const SCOPES: Option<TokenScope>[] = [
 export class AgentAccess {
   protected readonly sort = new Sort('-createdAt');
   private readonly api = inject(Api);
+  protected readonly budgeting = inject(Features).budgeting;
   protected readonly form = new Submit();
   protected readonly url = `${location.origin}/api/mcp`;
   protected readonly name = signal('');

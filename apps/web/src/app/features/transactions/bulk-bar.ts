@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
+import { Features } from '../../core/features';
 import { Submit } from '../../core/submit';
 import { Button, Field, Form, Icon, plural, UiInput } from '../../ui';
 import type { BankAccount, Category } from './model';
@@ -25,25 +26,42 @@ const many = (n: number) => plural(n, 'transactions.transactionCountAccusative')
         </button>
       </div>
       <form class="inline" [uiForm]="form" (submitted)="send(destination())">
-        <ui-field [label]="'transactions.categoryOrAccount' | transloco">
-          <select uiInput name="categoryId" [(ngModel)]="where">
-            <option value="">{{ 'transactions.withoutCategory' | transloco }}</option>
-            <optgroup [label]="'transactions.categories' | transloco">
-              @for (c of categories(); track c.id) {
-                <option [value]="'c:' + c.id">{{ c.name }}</option>
-              }
-            </optgroup>
-            <optgroup [label]="'transactions.myAccounts' | transloco">
-              @for (a of accounts(); track a.id) {
-                <option [value]="'a:' + a.id">{{ a.name }}</option>
-              }
-              <option value="a:out">{{ 'transactions.outsideAccountOption' | transloco }}</option>
-            </optgroup>
-          </select>
-        </ui-field>
-        <button uiButton="secondary" [busy]="form.busy()">
-          {{ 'transactions.assignCategory' | transloco }}
-        </button>
+        @if (budgeting()) {
+          <ui-field [label]="'transactions.categoryOrAccount' | transloco">
+            <select uiInput name="categoryId" [(ngModel)]="where">
+              <option value="">{{ 'transactions.withoutCategory' | transloco }}</option>
+              <optgroup [label]="'transactions.categories' | transloco">
+                @for (c of categories(); track c.id) {
+                  <option [value]="'c:' + c.id">{{ c.name }}</option>
+                }
+              </optgroup>
+              <optgroup [label]="'transactions.myAccounts' | transloco">
+                @for (a of accounts(); track a.id) {
+                  <option [value]="'a:' + a.id">{{ a.name }}</option>
+                }
+                <option value="a:out">{{ 'transactions.outsideAccountOption' | transloco }}</option>
+              </optgroup>
+            </select>
+          </ui-field>
+          <button uiButton="secondary" [busy]="form.busy()">
+            {{ 'transactions.assignCategory' | transloco }}
+          </button>
+        } @else {
+          <ui-field [label]="'transactions.transferBetween' | transloco">
+            <select uiInput name="transfer" required [(ngModel)]="where">
+              <option value="" disabled>{{ 'transactions.pickOne' | transloco }}</option>
+              <optgroup [label]="'transactions.myAccounts' | transloco">
+                @for (a of accounts(); track a.id) {
+                  <option [value]="'a:' + a.id">{{ a.name }}</option>
+                }
+                <option value="a:out">{{ 'transactions.outsideAccountOption' | transloco }}</option>
+              </optgroup>
+            </select>
+          </ui-field>
+          <button uiButton="secondary" [busy]="form.busy()">
+            {{ 'transactions.markTransfer' | transloco }}
+          </button>
+        }
       </form>
       <form class="inline" [uiForm]="tagForm" (submitted)="addTag()">
         <ui-field [label]="'transactions.tag' | transloco">
@@ -102,6 +120,8 @@ export class BulkBar {
   readonly tags = input<string[]>([]);
   readonly done = output<string>();
   readonly cleared = output<void>();
+  /** Without a budget only an own transfer can be marked: no category is chosen or taken away. */
+  protected readonly budgeting = inject(Features).budgeting;
   /** `c:<id>` a category, `a:<id>` an own account, `a:out` one outside the app, empty for no category. */
   protected readonly where = signal('');
   protected readonly tag = signal('');

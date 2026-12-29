@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { get, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Failure } from '../../core/failure';
+import { Features } from '../../core/features';
 import { tr } from '../../core/i18n';
 import { thisMonth } from '../../core/today';
 import { Header } from '../../shell/header';
@@ -59,6 +60,14 @@ import { detail, summary } from './model';
   host: { class: 'stack' },
   template: `
     <app-header [heading]="'common.accounts' | transloco">
+      @if (!budgeting()) {
+        <a
+          appMore
+          icon="transactions"
+          [label]="'accounts.allTransactions' | transloco"
+          routerLink="/transactions"
+        ></a>
+      }
       @if (canImport()) {
         <a
           appMore
@@ -223,6 +232,8 @@ import { detail, summary } from './model';
 })
 export class AccountsPage {
   protected readonly canImport = inject(Auth).canImport;
+  /** Without a budget all transactions are not in the menu, so they open from here. */
+  protected readonly budgeting = inject(Features).budgeting;
   protected readonly message = signal('');
   protected readonly list = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));
   protected readonly accounts = latest(this.list);

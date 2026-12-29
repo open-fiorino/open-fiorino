@@ -2,7 +2,8 @@ import { tr } from '../../core/i18n';
 import { longMonth, money, plural } from '../../ui';
 
 export type Budget = 'envelopes' | '503020' | 'none';
-export type AddOn = 'jars' | 'payFirst' | 'week52';
+/** `bills`: payments, an add-on only without a budget. */
+export type AddOn = 'jars' | 'payFirst' | 'week52' | 'bills';
 export type MethodId = Budget | AddOn;
 export type Kind = 'need' | 'want';
 
@@ -190,6 +191,15 @@ export const BUDGETS: (MethodInfo & { id: Budget })[] = [
     changes: [tr('savings.splitPoint1'), tr('savings.splitPoint2')],
     why: tr('savings.splitWhy'),
   },
+  {
+    id: 'none',
+    name: tr('savings.noneName'),
+    short: tr('savings.noneLead'),
+    one: tr('savings.noneHow'),
+    forWho: tr('savings.noneWhen'),
+    changes: [tr('savings.nonePoint1'), tr('savings.nonePoint2')],
+    why: tr('savings.noneWhy'),
+  },
 ];
 
 export const ADD_ONS: (MethodInfo & { id: AddOn })[] = [
@@ -222,9 +232,35 @@ export const ADD_ONS: (MethodInfo & { id: AddOn })[] = [
   },
 ];
 
-export const METHODS: MethodInfo[] = [...BUDGETS, ...ADD_ONS];
+/** Payments: part of any budget, an add-on of its own without one; never in the quiz. */
+export const BILLS: MethodInfo & { id: 'bills' } = {
+  id: 'bills',
+  name: tr('savings.billsName'),
+  short: tr('savings.billsLead'),
+  one: tr('savings.billsHow'),
+  forWho: tr('savings.billsWhen'),
+  changes: [tr('savings.billsPoint1'), tr('savings.billsPoint2')],
+  why: tr('savings.billsWhy'),
+};
+
+export const METHODS: MethodInfo[] = [...BUDGETS, ...ADD_ONS, BILLS];
 const methodName = (id: MethodId) => METHODS.find((m) => m.id === id)!.name;
-export const isBudget = (id: MethodId): id is Budget => id === 'envelopes' || id === '503020';
+export const isBudget = (id: MethodId): id is Budget => BUDGETS.some((b) => b.id === id);
+
+/** The add-ons offered on the settings: payments too, while there is no budget. */
+export const addOnsOf = (m: Pick<Methods, 'budget'>) => (m.budget === 'none' ? [...ADD_ONS, BILLS] : ADD_ONS);
+
+/** The add-ons that are on and stay on without a budget, unless unticked when switching. */
+export const keptAddOns = (m: Pick<Methods, AddOn>) => ADD_ONS.filter((a) => m[a.id]);
+
+/** The change to no budget: payments as ticked, and an unticked add-on that is on goes off. */
+export function noBudgetBody(
+  m: Pick<Methods, AddOn>,
+  keep: Partial<Record<AddOn, boolean>>,
+): Record<string, unknown> {
+  const off = keptAddOns(m).filter((a) => keep[a.id] === false);
+  return { budget: 'none', bills: !!keep.bills, ...Object.fromEntries(off.map((a) => [a.id, false])) };
+}
 
 export const PRESETS = [
   { needs: 50, wants: 30, label: '50/30/20', note: tr('savings.ratioClassic') },
@@ -238,7 +274,12 @@ export const ratioName = (r: { needs: number; wants: number }) =>
 
 /** What is switched on, in words: the budget method and the add-ons */
 export function enabled(m: Pick<Methods, 'budget' | AddOn>): string[] {
-  return [methodName(m.budget), ...ADD_ONS.filter((a) => m[a.id]).map((a) => a.name)];
+  return [
+    methodName(m.budget),
+    ...addOnsOf(m)
+      .filter((a) => m[a.id])
+      .map((a) => a.name),
+  ];
 }
 
 export interface Question {

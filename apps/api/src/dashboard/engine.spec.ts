@@ -10,6 +10,8 @@ import {
   monthEnds,
   onAccounts,
   pace,
+  toSort,
+  withPayments,
 } from './engine.js';
 
 describe('pace', () => {
@@ -327,5 +329,34 @@ describe('lowerSpending', () => {
     const spent = [...months(1000, 900), { month: '2026-11', spent: 42.5, noRate: 0 }];
     expect(lowerSpending('2026-12-28', spent, [both, euro])).toMatchObject({ spent: 942.5, less: 57.5 });
     expect(lowerSpending('2026-12-28', months(1000, 800, 1), [both, euro])).toBeNull();
+  });
+});
+
+describe('withPayments', () => {
+  const events = [
+    { date: '2026-12-24', kind: 'payment', billId: 3, loanId: null },
+    { date: '2026-12-25', kind: 'loan', billId: null, loanId: 7 },
+    { date: '2026-12-28', kind: 'income', billId: 9, loanId: null },
+  ];
+
+  it('keeps every event while payments show', () => {
+    expect(withPayments(events, true)).toEqual(events);
+  });
+
+  it('keeps only loan installments while payments are off', () => {
+    expect(withPayments(events, false).map((e) => e.kind)).toEqual(['loan']);
+  });
+});
+
+describe('toSort', () => {
+  const counts = { uncategorized: 4, noEnvelope: 2 };
+
+  it('keeps the counts with a budget', () => {
+    expect(toSort('envelopes', counts)).toEqual(counts);
+    expect(toSort('503020', counts)).toEqual(counts);
+  });
+
+  it('asks for nothing to sort without a budget', () => {
+    expect(toSort('none', counts)).toEqual({ uncategorized: 0, noEnvelope: 0 });
   });
 });

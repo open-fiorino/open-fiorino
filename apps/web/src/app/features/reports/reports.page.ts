@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { Failure } from '../../core/failure';
 import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { Features } from '../../core/features';
 import { urlState } from '../../core/url-state';
 import {
   Sort,
@@ -49,7 +50,8 @@ import {
   shareBars,
   skippedText,
   type Tab,
-  TABS,
+  tabOf,
+  tabsOf,
 } from './model';
 import { RunwayCard } from './runway-card';
 import { ShareWealth } from './share-wealth';
@@ -111,21 +113,24 @@ export class ReportsPage {
   protected readonly sharing = signal(false);
   private readonly today = today();
   private readonly view = urlState({ year: '', view: 'wealth', range: '', things: '' });
-  protected readonly tabs = TABS;
   protected readonly year = computed(() => {
     const asked = Number(this.view().year);
     const now = Number(this.today.slice(0, 4));
     return Number.isInteger(asked) && asked >= 2000 && asked <= now ? asked : now;
-  });
-  protected readonly tab = computed<Tab>(() => {
-    const t = this.view().view;
-    return TABS.some((o) => o.value === t) ? (t as Tab) : 'wealth';
   });
   protected readonly data = get<Report>(() => ({
     url: `reports/${this.year()}`,
     query: { day: this.today },
   }));
   protected readonly r = computed(() => (this.data.hasValue() ? this.data.value() : undefined));
+  private readonly features = inject(Features);
+  /** The method the report was counted with; the one of the menu until it comes. */
+  private readonly budgeting = computed(() => {
+    const budget = this.r()?.method.budget;
+    return budget ? budget !== 'none' : this.features.budgeting();
+  });
+  protected readonly tabs = computed(() => tabsOf(this.budgeting()));
+  protected readonly tab = computed<Tab>(() => tabOf(this.view().view, this.budgeting()));
   /** Nothing was ever there, so a line at zero would only look like a result. */
   protected readonly noWealth = computed(() => {
     const net = this.r()?.net;

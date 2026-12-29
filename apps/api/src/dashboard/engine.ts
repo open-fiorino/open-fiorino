@@ -1,5 +1,6 @@
 import { daysBetween, monthRange, shiftMonth } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
+import type { Budget } from '../savings/engine.js';
 
 /** Spending faster than time by more than this share of the plan counts as too fast. */
 const FAST_MARGIN = 0.05;
@@ -177,6 +178,14 @@ export function ahead<T extends { date: string; kind: string; amount: number }>(
     amount: fromGrosze(before.reduce((s, e) => s + grosze(e.amount), 0)),
   };
 }
+
+/** Events of the calendar the dashboard counts: while payments are off, only loan installments. */
+export const withPayments = <T extends { loanId: number | null }>(events: T[], bills: boolean): T[] =>
+  bills ? events : events.filter((e) => e.loanId !== null);
+
+/** Expenses to sort, for things to do: without a budget nothing asks for a category or an envelope. */
+export const toSort = (budget: Budget, counts: { uncategorized: number; noEnvelope: number }) =>
+  budget === 'none' ? { uncategorized: 0, noEnvelope: 0 } : counts;
 
 /** Less spending is good news only when it is at least this share and this amount below the month before. */
 export const LESS_SHARE = 0.05;

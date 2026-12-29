@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  paysBills,
   goalWay,
   guessKind,
   jarStatus,
@@ -222,5 +223,14 @@ describe('goalWay', () => {
 
   it('has no month while the goal is not reached', () => {
     expect(goalWay([0, 100_00], 1000, '2026-01')).toEqual({ shares: [0, 0.1], reached: null });
+  });
+});
+
+describe('paysBills', () => {
+  it('shows payments with any budget, and without one only when ticked', () => {
+    expect(paysBills({ budget: 'envelopes', bills: false })).toBe(true);
+    expect(paysBills({ budget: '503020', bills: false })).toBe(true);
+    expect(paysBills({ budget: 'none', bills: false })).toBe(false);
+    expect(paysBills({ budget: 'none', bills: true })).toBe(true);
   });
 });

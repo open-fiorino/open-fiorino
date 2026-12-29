@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { weekday } from '../../ui';
 import type { DueReminder } from '../../core/reminders';
 import {
+  accountsCard,
   arrange,
   CARDS,
+  cardLabel,
   portfolioFacts,
   wide,
   type CardDef,
@@ -541,5 +543,66 @@ describe('nextPayment', () => {
     expect(nextPayment(d, [])).toMatchObject({ date: '2027-01-02', loan: true });
     expect(nextPayment(d, ['loan'])).toBeNull();
     expect(nextPayment({ ...d, ahead: { ...d.ahead, next: [] } }, [])).toBeNull();
+  });
+});
+
+describe('accountsCard', () => {
+  const item = (id: number) => ({
+    id,
+    name: `Konto ${id}`,
+    currency: 'PLN',
+    balance: id * 100,
+    pln: id * 100,
+  });
+  const none = { budget: 'none' } as Partial<Dashboard['methods']>;
+  const nb = (x: string) => x.replace(/\s/g, ' ');
+
+  it('has the sum, the change of the month and every account up to five', () => {
+    const c = accountsCard(
+      base({ methods: none, accounts: { balance: 1500.6, change: 10.4, items: [1, 2].map(item) } }),
+    );
+    expect(nb(c.amount)).toBe('1 501 zł');
+    expect(c.pill).toEqual({ kind: 'ok', label: expect.stringMatching(/^\+10.zł w grudniu$/) });
+    expect(c.note).toBe('');
+    expect(c.shown.map((a) => a.id)).toEqual([1, 2]);
+    expect(c.more).toBe(false);
+  });
+
+  it('shows five accounts and leads to the rest', () => {
+    const c = accountsCard(base({ accounts: { items: [1, 2, 3, 4, 5, 6].map(item) } }));
+    expect(c.shown).toHaveLength(5);
+    expect(c.more).toBe(true);
+  });
+
+  it('has no pill without a known change and a quiet one when money left', () => {
+    expect(accountsCard(base({ accounts: { items: [], change: null } })).pill).toBeNull();
+    expect(accountsCard(base({ accounts: { items: [], change: -20 } })).pill?.kind).toBe('neutral');
+  });
+
+  it('says what is in jars and what was skipped', () => {
+    const jars = { saved: 5100, target: 9000 } as Dashboard['methods']['jars'];
+    expect(nb(accountsCard(base({ methods: { jars }, accounts: { items: [] } })).note)).toBe(
+      'w tym 5 100 zł w skarbonkach',
+    );
+    expect(accountsCard(base({ accounts: { items: [], skipped: 2 } })).note).toBe(
+      'bez kont, których saldo nie jest znane: 2',
+    );
+  });
+
+  it('leaves the accounts out of the changes, as the main card has them', () => {
+    const loans = { count: 1, balance: 1000, change: -10, line: [] };
+    expect(changes(base({ methods: none, loans }), () => true).map((c) => c.id)).toEqual(['loans']);
+  });
+
+  it('names the main card after the accounts without a budget', () => {
+    const card = CARDS.find((c) => c.id === 'budget')!;
+    expect(cardLabel(card, true)).toBe('Do wydania');
+    expect(cardLabel(card, false)).toBe('Na kontach');
+    expect(
+      cardLabel(
+        CARDS.find((c) => c.id === 'todo')!,
+        false,
+      ),
+    ).toBe('Do zrobienia');
   });
 });

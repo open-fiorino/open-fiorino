@@ -6,6 +6,7 @@ import {
   due,
   envelopeReminders,
   ikeReminder,
+  ofMethod,
   ownReminder,
   paymentReminders,
   pitReminder,
@@ -276,5 +277,35 @@ describe('priceReminders', () => {
       'Spółka: kurs 0,01 USD (23 grudnia 2026), czekasz na najwyżej 0,0125 USD',
     );
     expect(text({ currency: null })).toContain('100,00 zł');
+  });
+});
+
+describe('ofMethod', () => {
+  const DAY = '2026-12-22';
+  const list: Reminder[] = [
+    ...paymentReminders(
+      [
+        { date: '2026-12-24', kind: 'payment', name: 'Prąd', amount: 120.5, billId: 3, loanId: null },
+        { date: '2026-12-25', kind: 'loan', name: 'Dom', amount: 2345.67, billId: null, loanId: 7 },
+      ],
+      DAY,
+    ),
+    ...envelopeReminders([{ id: 2, name: 'Jedzenie', left: -10 }], DAY),
+    ...statementReminders([{ id: 4, name: 'Konto', lastDate: '2026-11-01' }], DAY, 30),
+  ];
+  const kinds = (budget: 'envelopes' | '503020' | 'none', bills: boolean) =>
+    ofMethod(list, { budget, bills }).map((r) => r.kind);
+
+  it('keeps everything with envelopes', () => {
+    expect(kinds('envelopes', true)).toEqual(['payment', 'loan', 'envelope', 'statement']);
+  });
+
+  it('has no envelopes over their amount without envelopes', () => {
+    expect(kinds('503020', true)).toEqual(['payment', 'loan', 'statement']);
+    expect(kinds('none', true)).toEqual(['payment', 'loan', 'statement']);
+  });
+
+  it('has no payments while they are off, but keeps loan installments', () => {
+    expect(kinds('none', false)).toEqual(['loan', 'statement']);
   });
 });

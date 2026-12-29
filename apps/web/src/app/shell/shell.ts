@@ -224,6 +224,16 @@ const pathOf = (url: string) => url.split(/[?#]/)[0]!;
           </button>
         </ui-notice>
       }
+      @if (methodOffHere(); as m) {
+        <ui-notice class="switch" data-testid="method-off">
+          <p>{{ (m === 'bills' ? 'shell.billsOff' : 'shell.budgetOff') | transloco }}</p>
+          @if (auth.canWrite()) {
+            <button uiButton="secondary" [small]="true" type="button" (click)="turnOnMethod(m)">
+              {{ (m === 'bills' ? 'shell.turnOnBills' : 'shell.turnOnEnvelopes') | transloco }}
+            </button>
+          }
+        </ui-notice>
+      }
       @for (f of proposals(); track f.id) {
         <ui-notice class="switch" kind="warning" data-testid="feature-proposal">
           <p>
@@ -781,6 +791,17 @@ export class Shell {
     const id = this.features.layout() && featuresOf(this.url()).find((f) => !this.features.on(f));
     return id ? feature(id) : null;
   });
+  /**
+   * A screen of a budget or of payments the household does not use, opened by its address: it still works and
+   * offers to switch on. Envelopes and 50/30/20 offer it on their own screens.
+   */
+  protected readonly methodOffHere = computed(() => {
+    const url = this.url();
+    if (!this.features.layout() || this.offHere() || currentOf(url, this.all())) return null;
+    const items = NAV.flatMap((g) => g.items);
+    const m = items.find((i) => i.path === currentOf(url, items))?.method;
+    return (m === 'budget' || m === 'bills') && !this.features.uses(m) ? m : null;
+  });
   protected readonly proposals = computed(() =>
     this.features.proposals().filter((f) => f.id !== this.offHere()?.id),
   );
@@ -838,6 +859,12 @@ export class Shell {
 
   protected turnOn(id: FeatureId) {
     return this.change(() => this.features.set({ [id]: true }));
+  }
+
+  protected turnOnMethod(m: 'budget' | 'bills') {
+    return this.change(() =>
+      this.features.setSaving(m === 'bills' ? { bills: true } : { budget: 'envelopes' }),
+    );
   }
 
   protected notNow(id: FeatureId) {

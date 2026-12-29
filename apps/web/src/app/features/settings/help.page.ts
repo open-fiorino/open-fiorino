@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Features } from '../../core/features';
 import { urlState } from '../../core/url-state';
 import { Card, Field, Icon, UiInput } from '../../ui';
 import { Header } from '../../shell/header';
@@ -94,5 +95,11 @@ import { TranslocoPipe } from '@jsverse/transloco';
 })
 export class HelpPage {
   protected readonly view = urlState({ question: '' });
-  protected readonly found = computed(() => searchHelp(HELP, this.view().question));
+  private readonly budgeting = inject(Features).budgeting;
+  protected readonly found = computed(() =>
+    searchHelp(
+      HELP.filter((h) => !h.budget || this.budgeting()),
+      this.view().question,
+    ),
+  );
 }

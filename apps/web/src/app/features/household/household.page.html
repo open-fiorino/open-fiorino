@@ -192,7 +192,7 @@
             </section>
           }
           <section>
-            <h3>{{ 'household.envelopesAndJars' | transloco }}</h3>
+            <h3>{{ (budgeting() ? 'household.envelopesAndJars' : 'common.jars') | transloco }}</h3>
             @for (e of pv.envelopes; track e) {
               <p class="entry">
                 <span>{{ e }}</span><span class="meta">{{ 'household.envelope' | transloco }}</span>

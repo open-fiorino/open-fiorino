@@ -10,6 +10,7 @@ import { DepositsService } from '../deposits/deposits.service.js';
 import { EnvelopesService } from '../envelopes/envelopes.service.js';
 import { AlertsService } from '../investments/alerts.service.js';
 import { LayoutService } from '../layout/layout.service.js';
+import { paysBills } from '../savings/engine.js';
 import { SavingsService } from '../savings/savings.service.js';
 import { rulesFor } from '../tax/rules.js';
 import {
@@ -20,6 +21,7 @@ import {
   ikeReminder,
   KINDS,
   type Mark,
+  ofMethod,
   ownReminder,
   PAYMENT_LEAD,
   paymentReminders,
@@ -211,20 +213,23 @@ export class RemindersService {
       mayImport(m) ? this.banks(m) : [],
     ]);
     const soon = events.filter((e) => e.date >= day && e.date <= addDays(day, PAYMENT_LEAD));
-    return [
-      ikeReminder(
-        day,
-        wrappers.map((w) => w.kind),
-      ),
-      pitReminder(day, (y) => rulesFor(y)?.deadline ?? `${y + 1}-04-30`),
-      ...paymentReminders(soon, day),
-      ...statementReminders(statements, day, OLD_STATEMENT_DAYS),
-      ...bankReminders(banks, day),
-      ...(methods.budget === 'envelopes' ? envelopeReminders(month.envelopes, day) : []),
-      ...rateReminders(fixed, day),
-      ...priceReminders(alerts, day),
-      ...depositReminders(deposits, day),
-    ].filter((r) => r !== null);
+    return ofMethod(
+      [
+        ikeReminder(
+          day,
+          wrappers.map((w) => w.kind),
+        ),
+        pitReminder(day, (y) => rulesFor(y)?.deadline ?? `${y + 1}-04-30`),
+        ...paymentReminders(soon, day),
+        ...statementReminders(statements, day, OLD_STATEMENT_DAYS),
+        ...bankReminders(banks, day),
+        ...envelopeReminders(month.envelopes, day),
+        ...rateReminders(fixed, day),
+        ...priceReminders(alerts, day),
+        ...depositReminders(deposits, day),
+      ].filter((r) => r !== null),
+      { budget: methods.budget, bills: paysBills(methods) },
+    );
   }
 }
 

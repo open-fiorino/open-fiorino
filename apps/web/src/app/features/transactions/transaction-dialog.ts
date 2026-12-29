@@ -8,10 +8,12 @@ import {
   model,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { Features } from '../../core/features';
 import { Submit } from '../../core/submit';
 import {
   Actions,
@@ -53,8 +55,8 @@ const ORIGINS = {
   bank: 'transactions.byBank',
 } as const;
 const cents = (x: number | null) => Math.round((x ?? 0) * 100);
-const whereOf = (t: Transaction) =>
-  t.transfer ? `a:${t.transferAccountId ?? 'out'}` : t.categoryId ? `c:${t.categoryId}` : '';
+const whereOf = (t: Transaction, budgeting = true) =>
+  t.transfer ? `a:${t.transferAccountId ?? 'out'}` : t.categoryId && budgeting ? `c:${t.categoryId}` : '';
 
 /**
  * Everything about one transaction in a side panel (a sheet from the bottom on phones): category or a split
@@ -126,20 +128,25 @@ const whereOf = (t: Transaction) =>
 
           @if (!canChange()) {
             <dl uiFacts>
-              <dt>{{ 'transactions.categoryOrAccount' | transloco }}</dt>
-              <dd>
-                @for (s of t.splits; track $index) {
-                  <span class="part-text"
-                    >{{ s.category }}:
-                    {{ (s.amount < 0 ? -s.amount : s.amount) | money: '' : t.currency }}</span
-                  >
-                } @empty {
-                  {{ destination(t) }}
-                  @if (!t.transfer && origin(); as text) {
-                    <span class="sub">{{ text }}</span>
+              @if (budgeting()) {
+                <dt>{{ 'transactions.categoryOrAccount' | transloco }}</dt>
+                <dd>
+                  @for (s of t.splits; track $index) {
+                    <span class="part-text"
+                      >{{ s.category }}:
+                      {{ (s.amount < 0 ? -s.amount : s.amount) | money: '' : t.currency }}</span
+                    >
+                  } @empty {
+                    {{ destination(t) }}
+                    @if (!t.transfer && origin(); as text) {
+                      <span class="sub">{{ text }}</span>
+                    }
                   }
-                }
-              </dd>
+                </dd>
+              } @else if (t.transfer) {
+                <dt>{{ 'transactions.transferBetween' | transloco }}</dt>
+                <dd>{{ destination(t) }}</dd>
+              }
               @if (t.note) {
                 <dt>{{ 'transactions.note' | transloco }}</dt>
                 <dd>{{ t.note }}</dd>
@@ -206,6 +213,21 @@ const whereOf = (t: Transaction) =>
                 </button>
               </div>
             </fieldset>
+          } @else if (!budgeting()) {
+            <ui-field
+              [label]="'transactions.transferBetween' | transloco"
+              [hint]="account() === undefined ? '' : ('transactions.transferHint' | transloco)"
+            >
+              <select uiInput name="transfer" [(ngModel)]="where">
+                <option value="">{{ 'transactions.notTransfer' | transloco }}</option>
+                <optgroup [label]="'transactions.myAccounts' | transloco">
+                  @for (a of otherAccounts(); track a.id) {
+                    <option [value]="'a:' + a.id">{{ a.name }}</option>
+                  }
+                  <option value="a:out">{{ 'transactions.outsideAccountOption' | transloco }}</option>
+                </optgroup>
+              </select>
+            </ui-field>
           } @else {
             <div class="category">
               @if (account() === undefined) {
@@ -314,7 +336,10 @@ const whereOf = (t: Transaction) =>
                     <input uiInput type="date" name="until" [min]="tomorrow" [(ngModel)]="until" />
                   </ui-field>
                   <p class="meta">
-                    {{ 'transactions.hideExplained' | transloco: { myName: myName() } }}
+                    {{
+                      (budgeting() ? 'transactions.hideExplained' : 'transactions.hideExplainedPlain')
+                        | transloco: { myName: myName() }
+                    }}
                   </p>
                 }
               }
@@ -441,6 +466,8 @@ export class TransactionDialog {
   protected readonly hiddenFrom = signal<number[]>([]);
   protected readonly until = signal('');
   private readonly auth = inject(Auth);
+  /** Without a budget only an own transfer can be chosen; the category stays as the rules set it. */
+  protected readonly budgeting = inject(Features).budgeting;
   protected readonly canChange = computed(() => !!this.tx()?.canChange);
   /** Who chose the category, so a person knows what to change when it is wrong. */
   protected readonly origin = computed(() => {
@@ -482,13 +509,14 @@ export class TransactionDialog {
     effect(() => {
       const t = this.tx();
       if (!this.open() || !t) return;
-      this.where.set(whereOf(t));
+      const budgeting = untracked(this.budgeting);
+      this.where.set(whereOf(t, budgeting));
       this.always.set(false);
       this.rule.set(t.pattern);
       this.note.set(t.note);
       this.tags.set(t.tags.join(', '));
       this.parts.set(
-        t.splits.length
+        t.splits.length && budgeting
           ? t.splits.map((s) => ({ categoryId: s.categoryId, amount: Math.abs(s.amount) }))
           : null,
       );
@@ -566,7 +594,13 @@ export class TransactionDialog {
     const body: Record<string, unknown> = {};
     const parts = this.parts();
     const sign = Math.sign(t.amount);
-    if (parts) {
+    if (!this.budgeting()) {
+      if (this.where() !== whereOf(t, false)) {
+        if (this.account() !== undefined) body['transfer'] = { accountId: this.account() };
+        // Ends the transfer and lets the rules choose the category again.
+        else body['split'] = null;
+      }
+    } else if (parts) {
       if (this.rest() !== 0) {
         this.form.fail(
           tr('transactions.partsMustSum', {

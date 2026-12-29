@@ -6,6 +6,7 @@ import {
   inject,
   linkedSignal,
   model,
+  signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -15,6 +16,7 @@ import { Submit } from '../../core/submit';
 import {
   Actions,
   Button,
+  Check,
   Dialog,
   Facts,
   Field,
@@ -31,7 +33,18 @@ import {
   UiInput,
   UiNumber,
 } from '../../ui';
-import { type AddOn, enabled, isBudget, METHODS, type MethodId, ratioName, weeks } from './model';
+import {
+  type AddOn,
+  BILLS,
+  enabled,
+  isBudget,
+  keptAddOns,
+  METHODS,
+  type MethodId,
+  noBudgetBody,
+  ratioName,
+  weeks,
+} from './model';
 import { SavingSettingsStore } from './settings-store';
 
 /** One method in a window: what it gives, whom it suits, a preview on the home's month, and switching it. */
@@ -40,6 +53,7 @@ import { SavingSettingsStore } from './settings-store';
   imports: [
     Actions,
     Button,
+    Check,
     Dialog,
     Facts,
     Field,
@@ -92,6 +106,12 @@ export class MethodWindow {
   protected readonly start = linkedSignal(() => this.methods()?.week52Start ?? nextMonday(this.store.day));
   protected readonly direction = linkedSignal(() => (this.methods()?.week52Down ? 'down' : 'up'));
   protected readonly quarters = computed(() => weeks(this.direction() === 'down'));
+  /** Without a budget: the add-ons on now, then payments; ticked ones stay or come on. */
+  protected readonly extras = computed(() => {
+    const m = this.methods();
+    return m ? [...keptAddOns(m), BILLS] : [];
+  });
+  protected readonly keep = signal<Partial<Record<AddOn, boolean>>>({});
   protected readonly payFirstAmount = computed(() => {
     const income = this.store.data.value()?.payFirst.income ?? 0;
     return Math.floor(Math.round(income * 100) * (this.percent() / 100)) / 100;
@@ -106,6 +126,7 @@ export class MethodWindow {
       this.payday.set(m?.payFirstDay ?? 10);
       this.start.set(m?.week52Start ?? nextMonday(this.store.day));
       this.direction.set(m?.week52Down ? 'down' : 'up');
+      this.keep.set(Object.fromEntries((m ? keptAddOns(m) : []).map((a) => [a.id, true])));
       this.form.reset();
       this.store.act.reset();
     });
@@ -115,12 +136,20 @@ export class MethodWindow {
     this.method.set(null);
   }
 
+  protected tick(id: AddOn, on: boolean) {
+    this.keep.update((k) => ({ ...k, [id]: on }));
+  }
+
   protected async turnOn() {
     const id = this.method()!;
     const name = this.info().name;
-    const ok = isBudget(id)
-      ? await this.store.change({ budget: id }, tr('savings.methodOn', { name }))
-      : await this.store.change(this.addOnBody(id), tr('savings.addonOn', { name }));
+    const m = this.methods();
+    const ok =
+      id === 'none'
+        ? !!m && (await this.store.change(noBudgetBody(m, this.keep()), tr('savings.noneOn')))
+        : isBudget(id)
+          ? await this.store.change({ budget: id }, tr('savings.methodOn', { name }))
+          : await this.store.change(this.addOnBody(id), tr('savings.addonOn', { name }));
     if (ok) this.close();
   }
 

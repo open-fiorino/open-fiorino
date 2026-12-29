@@ -54,7 +54,9 @@
       @for (c of shownCards(); track c) {
         @switch (c) {
           @case ('budget') {
-            @if (d.methods.split; as s) {
+            @if (d.methods.budget === 'none') {
+              <app-accounts-card class="main" [data]="d" />
+            } @else if (d.methods.split; as s) {
               <app-split-card class="main" [split]="s" [month]="d.budget.month" />
             } @else {
               <app-spend-card class="main" [data]="d" />

@@ -58,7 +58,7 @@
     }
   }
 
-  @if (canWrite()) {
+  @if (canWrite() && budgeting()) {
     <app-assign-panel
       [categories]="categories.value() ?? []"
       [version]="version()"
@@ -80,7 +80,10 @@
       <ui-card [heading]="'transactions.personalSpending' | transloco" class="personal">
         <ui-details [label]="'transactions.whatIsThis' | transloco">
           <p class="meta">
-            {{ 'transactions.personalExplained' | transloco }}
+            {{
+              (budgeting() ? 'transactions.personalExplained' : 'transactions.personalExplainedPlain')
+                | transloco
+            }}
             @if (canImport()) {
               {{ 'transactions.hideYourOwn' | transloco }}
             }

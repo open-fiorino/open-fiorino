@@ -5,7 +5,7 @@ The first screen after signing in (`/dashboard`). It opens with one number: how 
 ## Pillars, add-ons and layout
 
 - Pillars: saving (with payments), investing, debts (loans, businesses). Add-ons: reports, taxes, businesses. A saved layout with an add-on that no longer exists loads without it. Everyone picks their own, at the start and in Settings. Dashboard, Import, Household and Settings are always there. The last line of every screen has the version and the site of the project, from `version` and `homepage` in the root `package.json`; without `homepage` there is no link.
-- The menu has a part for each pillar (`NAV` in `shell/nav.ts`) without settings of its own: reminders are switched on the screen they are about, Saving has its settings screen `/savings` as its last entry, brokerage accounts at `/investments/accounts`, add-ons in the main Settings. It has two levels: a pillar and its screens. Views of a screen (`views`, at most four) are switched in its header, and the menu says nothing about them. An add-on with the field `pillar` disappears with the pillar. An entry with the field `method` shows only while the household uses that saving method: Envelopes or 50/30/20, and Jars when they are on. A pillar gives its screens a colour (`data-pillar`).
+- The menu has a part for each pillar (`NAV` in `shell/nav.ts`) without settings of its own: reminders are switched on the screen they are about, Saving has its settings screen `/savings` as its last entry, brokerage accounts at `/investments/accounts`, add-ons in the main Settings. It has two levels: a pillar and its screens. Views of a screen (`views`, at most four) are switched in its header, and the menu says nothing about them. An add-on with the field `pillar` disappears with the pillar. An entry with the field `method` shows only while the household uses that saving method: Envelopes or 50/30/20, Budget and Transactions with any budget, Payments with a budget or with their add-on, and Jars when they are on. An entry's `holds` makes it the current one on screens whose own entry is hidden: "Konta" on all transactions without a budget. A pillar gives its screens a colour (`data-pillar`).
 - One description in `core/features.ts` (name, sentence, icon) serves the start, Settings, the menu (`feature` in `nav.ts`) and the dashboard (`CARDS` in `dashboard/model.ts`).
 - Turning one off removes nothing. A screen of a pillar that is off opens at its address and offers to turn it on.
 - When a pillar or add-on that is off gets new data, every screen offers "Turn on" or "Not now", which waits for the next data.
@@ -28,6 +28,12 @@ Amounts are in whole złoty. What is left is rounded down, the rest to the neare
 - Up to eight envelopes in their colours; with more, the seven closest to their end and "All". Each opens on Envelopes.
 - Without envelopes: what was spent this month beside the same day of the month before.
 - With 50/30/20 the card has its three bars instead (`split-card.ts`), as that method has no envelopes.
+
+## On the accounts (`accounts-card.ts`)
+
+- Without a budget the main card is the accounts: the sum of all, as on "Konta", its change this month, and up to five accounts with their balance, each opening its screen; with more, "Wszystkie".
+- "What has changed" then leaves the accounts out, so the sum shows once; "Ahead" shows only with "Płatności" on.
+- Things to do say nothing of envelopes, money to distribute, missing categories or lower spending.
 
 ## Investments (`portfolio-card.ts`)
 

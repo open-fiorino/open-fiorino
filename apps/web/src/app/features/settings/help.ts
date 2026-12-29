@@ -4,6 +4,8 @@ import { tr } from '../../core/i18n';
 export interface Question {
   q: string;
   a: string;
+  /** About a budget: left out while the household has none. */
+  budget?: boolean;
 }
 
 /** Questions and answers of the help; they say what the app does today, so change them with it. */
@@ -23,10 +25,12 @@ export const HELP: Question[] = [
   {
     q: tr('settings.helpEnvelopeQ'),
     a: tr('settings.helpEnvelopeA'),
+    budget: true,
   },
   {
     q: tr('settings.helpOverPlanQ'),
     a: tr('settings.helpOverPlanA'),
+    budget: true,
   },
   {
     q: tr('settings.helpGiftQ'),

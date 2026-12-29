@@ -1,5 +1,6 @@
 import { addDays, monthEnd } from '../common/dates.js';
 import type { FeatureId } from '../layout/engine.js';
+import type { Budget } from '../savings/engine.js';
 import { locale, ownAmount, tr } from '../i18n/texts.js';
 
 export const KINDS = [
@@ -273,6 +274,17 @@ export function bankReminders(
       action: tr('reminders.see'),
     };
   });
+}
+
+/**
+ * Reminders the saving method of the home has room for: envelopes over their amount only with envelopes, regular
+ * payments only while payments show. Loan installments and the rest stay.
+ */
+export function ofMethod(reminders: Reminder[], methods: { budget: Budget; bills: boolean }): Reminder[] {
+  return reminders.filter(
+    (r) =>
+      (r.kind !== 'envelope' || methods.budget === 'envelopes') && (r.kind !== 'payment' || methods.bills),
+  );
 }
 
 /** Envelopes spent above their plan in `day`'s month, until the month ends. */

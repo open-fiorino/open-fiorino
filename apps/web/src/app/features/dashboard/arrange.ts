@@ -11,7 +11,7 @@ import {
 import { errorText } from '../../core/api';
 import { Features } from '../../core/features';
 import { Actions, Button, Card, Check, Icon, Notice } from '../../ui';
-import { arrange, CARDS, type CardDef, move, type Placed, toLayout } from './model';
+import { arrange, CARDS, type CardDef, cardLabel, move, type Placed, toLayout } from './model';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { tr } from '../../core/i18n';
 
@@ -107,7 +107,11 @@ export class DashboardArrange {
   readonly done = output();
   private readonly all = computed(() => arrange(CARDS, this.features.layout()?.dashboard ?? null));
   private readonly available = (c: CardDef) => this.features.on(c.feature);
-  protected readonly placed = computed(() => this.all().filter((p) => this.available(p.card)));
+  protected readonly placed = computed(() =>
+    this.all()
+      .filter((p) => this.available(p.card))
+      .map((p) => ({ ...p, card: { ...p.card, label: cardLabel(p.card, this.features.budgeting()) } })),
+  );
   protected readonly said = signal('');
   protected readonly error = signal('');
 

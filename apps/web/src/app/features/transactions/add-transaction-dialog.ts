@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api } from '../../core/api';
+import { Features } from '../../core/features';
 import { Submit } from '../../core/submit';
 import { Actions, Button, Dialog, Field, Form, type Option, Segmented, UiInput, UiNumber } from '../../ui';
 import { today } from '../../core/today';
@@ -53,14 +54,16 @@ const SIDES: Option<'expense' | 'income'>[] = [
           ><input uiInput name="description" required [(ngModel)]="description"
         /></ui-field>
         <div class="form-grid">
-          <ui-field [label]="'common.category' | transloco">
-            <select uiInput name="categoryId" [(ngModel)]="categoryId">
-              <option [ngValue]="null">{{ 'transactions.detectCategory' | transloco }}</option>
-              @for (c of categories(); track c.id) {
-                <option [ngValue]="c.id">{{ c.name }}</option>
-              }
-            </select>
-          </ui-field>
+          @if (budgeting()) {
+            <ui-field [label]="'common.category' | transloco">
+              <select uiInput name="categoryId" [(ngModel)]="categoryId">
+                <option [ngValue]="null">{{ 'transactions.detectCategory' | transloco }}</option>
+                @for (c of categories(); track c.id) {
+                  <option [ngValue]="c.id">{{ c.name }}</option>
+                }
+              </select>
+            </ui-field>
+          }
           <ui-field [label]="'common.account' | transloco">
             <select uiInput name="accountId" [(ngModel)]="accountId">
               @if (!hasCash()) {
@@ -86,6 +89,8 @@ export class AddTransactionDialog {
   readonly accounts = input<BankAccount[]>([]);
   readonly categories = input<Category[]>([]);
   readonly saved = output<string>();
+  /** Without a budget the category is found from the description, as for a statement. */
+  protected readonly budgeting = inject(Features).budgeting;
 
   protected readonly sides = SIDES;
   protected readonly side = signal<'expense' | 'income'>('expense');
@@ -114,7 +119,7 @@ export class AddTransactionDialog {
       date: this.date(),
       amount: this.side() === 'expense' ? -amount : amount,
       description: this.description(),
-      categoryId: this.categoryId(),
+      categoryId: this.budgeting() ? this.categoryId() : null,
     };
     if (!(await this.form.run(() => this.api.post('bank/transactions', body)))) return;
     this.open.set(false);

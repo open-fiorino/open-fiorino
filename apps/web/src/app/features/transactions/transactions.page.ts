@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
+import { Features } from '../../core/features';
 import { today } from '../../core/today';
 import { Header } from '../../shell/header';
 import { HeaderAction } from '../../shell/header-action';
@@ -58,6 +59,8 @@ import { TransactionList } from './transaction-list';
 export class TransactionsPage {
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly canImport = inject(Auth).canImport;
+  /** Without a budget the screen shows no categories, nor asks for any. */
+  protected readonly budgeting = inject(Features).budgeting;
   protected readonly message = signal('');
   protected readonly adding = signal(false);
   /** Raised for the "Przypisz" panel when transactions changed outside it. */
@@ -68,7 +71,9 @@ export class TransactionsPage {
   protected readonly writableAccounts = computed(() =>
     (this.accounts.value() ?? []).filter((a) => a.canChange),
   );
-  protected readonly categories = get<Category[]>(() => ({ url: 'bank/categories' }));
+  protected readonly categories = get<Category[]>(() =>
+    this.budgeting() ? { url: 'bank/categories' } : undefined,
+  );
   protected readonly personal = get<Personal>(() => ({
     url: 'bank/personal',
     query: { month: (this.list()?.filters().from || today()).slice(0, 7) },

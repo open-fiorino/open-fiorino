@@ -7,6 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { Features } from '../../core/features';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { get } from '../../core/api';
 import { Auth } from '../../core/auth';
@@ -82,7 +83,9 @@ interface Entry {
                 <a class="open" href="/api/account/export" download>{{
                   'settings.downloadData' | transloco
                 }}</a>
-                <span class="meta">{{ 'settings.downloadDataText' | transloco }}</span>
+                <span class="meta">{{
+                  (budgeting() ? 'settings.downloadDataText' : 'settings.downloadDataTextPlain') | transloco
+                }}</span>
               </span>
             </li>
           }
@@ -92,7 +95,9 @@ interface Entry {
               <button class="open" type="button" aria-haspopup="dialog" (click)="show('remove')">
                 {{ 'settings.removeAccount' | transloco }}
               </button>
-              <span class="meta">{{ 'settings.removeAccountText' | transloco }}</span>
+              <span class="meta">{{
+                (budgeting() ? 'settings.removeAccountText' : 'settings.removeAccountTextPlain') | transloco
+              }}</span>
             </span>
             <ui-icon name="right" [size]="18" />
           </li>
@@ -188,6 +193,7 @@ interface Entry {
 })
 export class AccountPage {
   protected readonly auth = inject(Auth);
+  protected readonly budgeting = inject(Features).budgeting;
   protected readonly url = urlState<{ open: string; problem: string }>({ open: '', problem: '' });
   private readonly confirm = inject(Confirm);
   private readonly sessions = get<unknown[]>(() => ({ url: 'auth/sessions' }));

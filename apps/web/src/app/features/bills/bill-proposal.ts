@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { Api } from '../../core/api';
+import { Features } from '../../core/features';
 import { Submit } from '../../core/submit';
 import { Button, DayPipe, Form, MoneyPipe, Pill } from '../../ui';
 import { cycleLabel, type Proposal } from './model';
@@ -40,7 +41,7 @@ import { tr } from '../../core/i18n';
         <p class="meta last">
           {{
             'bills.proposalSource'
-              | transloco: { account: p.account, more: p.category ? ', ' + p.category : '' }
+              | transloco: { account: p.account, more: p.category && budgeting() ? ', ' + p.category : '' }
           }}
           @for (c of p.charges; track $index; let last = $last) {
             <span class="nowrap num">{{ c.date | day }} {{ abs(c.amount) | money }}</span
@@ -109,6 +110,8 @@ export class BillProposal {
   protected readonly form = new Submit();
   readonly proposal = input.required<Proposal>();
   readonly saved = output<string>();
+  /** Without a budget the category of the charges is not named. */
+  protected readonly budgeting = inject(Features).budgeting;
 
   protected readonly cycle = computed(() => cycleLabel(this.proposal().cycle).toLowerCase());
   protected readonly abs = Math.abs;

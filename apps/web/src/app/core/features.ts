@@ -139,6 +139,12 @@ export class Features {
     }
   }
 
+  /** Changes a saving method of the household, such as the budget, and loads the menu again. */
+  async setSaving(patch: { budget?: 'envelopes'; bills?: boolean }): Promise<void> {
+    await this.api.put('savings', patch);
+    await this.load();
+  }
+
   async set(patch: Partial<Record<FeatureId, boolean>>): Promise<void> {
     this.keep(await this.api.patch<Layout>('layout/features', patch));
   }

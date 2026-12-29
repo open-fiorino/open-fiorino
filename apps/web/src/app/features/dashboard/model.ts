@@ -25,6 +25,16 @@ interface Trend {
   line: number[];
 }
 
+export interface AccountItem {
+  id: number;
+  name: string;
+  currency: string;
+  /** In the currency of the account; null when it is not known. */
+  balance: number | null;
+  /** The balance at today's rate. */
+  pln: number | null;
+}
+
 export interface Tile {
   id: number;
   name: string;
@@ -62,7 +72,7 @@ export interface Dashboard {
   methods: {
     budget: Budget;
     ratio: { needs: number; wants: number };
-    addOns: { jars: boolean; payFirst: boolean; week52: boolean };
+    addOns: { jars: boolean; payFirst: boolean; week52: boolean; bills: boolean };
     split: SplitTotals | null;
     jars: JarTotals | null;
     payFirst: (PayFirst & { percent: number; month: string }) | null;
@@ -82,7 +92,14 @@ export interface Dashboard {
     /** What leaves before it, or to the end of the month. */
     amount: number;
   };
-  accounts: Trend & { count: number; known: number; balance: number; skipped: number };
+  accounts: Trend & {
+    count: number;
+    known: number;
+    /** Bank accounts of the home, as "Konta" lists them. */
+    items: AccountItem[];
+    balance: number;
+    skipped: number;
+  };
   investments:
     | (Trend & {
         value: number;
@@ -521,7 +538,39 @@ export interface Change {
   link: string;
 }
 
-/** What the home has on accounts and owes, each once, with the change of the month. */
+/** As many accounts show on their card before "Wszystkie". */
+export const ACCOUNTS_SHOWN = 5;
+
+/** The main card without a budget: the sum of the accounts, what this month changed, and the accounts themselves. */
+export function accountsCard(d: Dashboard) {
+  const a = d.accounts;
+  const jars = d.methods.jars?.saved ?? 0;
+  return {
+    amount: whole(a.balance),
+    pill:
+      a.change === null
+        ? null
+        : {
+            kind: Math.round(a.change) > 0 ? ('ok' as const) : ('neutral' as const),
+            label: tr('dashboard.accountsChange', {
+              amount: money(Math.round(a.change), { digits: 0, sign: true }),
+              month: inMonthNamed(monthIndex(d.budget.month)),
+            }),
+          },
+    note: jars
+      ? tr('dashboard.inJars', { amount: whole(jars) })
+      : a.skipped
+        ? tr('dashboard.skipped', { count: a.skipped })
+        : '',
+    shown: a.items.slice(0, ACCOUNTS_SHOWN),
+    more: a.items.length > ACCOUNTS_SHOWN,
+  };
+}
+
+/**
+ * What the home has on accounts and owes, each once, with the change of the month. Without a budget the main card
+ * has the accounts already.
+ */
 export function changes(d: Dashboard, on: (f: FeatureId) => boolean): Change[] {
   const row = (x: Omit<Change, 'good' | 'change' | 'line'>, t: Trend, less = false): Change => ({
     ...x,
@@ -532,7 +581,7 @@ export function changes(d: Dashboard, on: (f: FeatureId) => boolean): Change[] {
   const { accounts: a, deposits: dep, loans: l } = d;
   const jars = d.methods.jars?.saved ?? 0;
   const out: Change[] = [];
-  if (a.known)
+  if (a.known && d.methods.budget !== 'none')
     out.push(
       row(
         {
@@ -656,6 +705,10 @@ export const CARDS: CardDef[] = [
     place: 'across',
   },
 ];
+/** The name of a card in "Customize": without a budget the main card holds the accounts. */
+export const cardLabel = (c: CardDef, budgeting: boolean) =>
+  c.id === 'budget' && !budgeting ? tr('dashboard.onAccounts') : c.label;
+
 /** Cards that became one, "What has changed". */
 const JOINED = ['investments', 'loans', 'savings', 'accounts'];
 

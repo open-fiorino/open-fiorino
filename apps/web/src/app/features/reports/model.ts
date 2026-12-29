@@ -24,6 +24,16 @@ export const TABS: Option<Tab>[] = [
   { value: 'year', label: tr('reports.tabYear') },
 ];
 
+/** The tabs of a household: without a budget there are no categories. */
+export function tabsOf(budgeting: boolean): Option<Tab>[] {
+  return budgeting ? TABS : TABS.filter((t) => t.value !== 'categories');
+}
+
+/** The tab asked for in the address when the household has it, else the wealth. */
+export function tabOf(asked: string, budgeting: boolean): Tab {
+  return tabsOf(budgeting).find((t) => t.value === asked)?.value ?? 'wealth';
+}
+
 export interface NetPoint {
   date: string;
   bank: number | null;

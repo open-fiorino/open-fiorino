@@ -15,6 +15,7 @@ import { Failure } from '../../core/failure';
 import { get, getPage, latest } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { debounce } from '../../core/debounce';
+import { Features } from '../../core/features';
 import { today } from '../../core/today';
 import { urlState } from '../../core/url-state';
 import {
@@ -161,6 +162,8 @@ export class TransactionList {
   protected readonly sort = new Sort('-date');
   protected readonly canWrite = inject(Auth).canWrite;
   protected readonly canImport = inject(Auth).canImport;
+  /** Without a budget categories stay out of the list, its filters and its windows. */
+  protected readonly budgeting = inject(Features).budgeting;
   protected readonly kinds = KINDS;
   protected readonly size = 50;
   /** Filters and search words, also from links such as spending without an envelope or the app-wide search. */
@@ -172,11 +175,12 @@ export class TransactionList {
   });
   readonly filters = computed(
     () =>
-      Object.fromEntries(
-        FILTER_KEYS.map((k) => [k, k === 'account' && this.account() ? '' : this.state()[k]]),
-      ) as typeof EMPTY,
+      Object.fromEntries(FILTER_KEYS.map((k) => [k, this.ignored(k) ? '' : this.state()[k]])) as typeof EMPTY,
     { equal: (a, b) => FILTER_KEYS.every((k) => a[k] === b[k]) },
   );
+  private ignored(k: FilterKey): boolean {
+    return (k === 'account' && !!this.account()) || (k === 'category' && !this.budgeting());
+  }
   protected readonly active = computed(() => Object.values(this.filters()).filter(Boolean).length);
   /** Opens by itself when filters come from the address, e.g. after the back button. */
   protected readonly advanced = linkedSignal<number, boolean>({
@@ -262,7 +266,7 @@ export class TransactionList {
   );
   protected readonly columns = computed(
     () =>
-      4 +
+      (this.budgeting() ? 4 : 3) +
       (this.choosing() ? 1 : 0) +
       (this.severalAccounts() ? 1 : 0) +
       (this.foreign() ? 1 : 0) +

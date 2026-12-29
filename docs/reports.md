@@ -51,6 +51,7 @@ A report counts accounts and loans seen in full. "Balance only" accounts, accoun
 ## Categories
 
 - Average monthly spending of the finished months, against the same months a year before, only when statements cover all of them.
+- A household without a budget has no such tab; income and spending show spending as one sum.
 
 ## Loans
 

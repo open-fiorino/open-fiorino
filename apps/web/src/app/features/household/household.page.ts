@@ -13,6 +13,7 @@ import { Api, get } from '../../core/api';
 import { Auth, type Role } from '../../core/auth';
 import { Confirm } from '../../core/confirm';
 import { Failure } from '../../core/failure';
+import { Features } from '../../core/features';
 import { attempt, type Note, Submit } from '../../core/submit';
 import { urlState } from '../../core/url-state';
 import {
@@ -90,6 +91,8 @@ import { HeaderAction } from '../../shell/header-action';
 export class HouseholdPage {
   private readonly api = inject(Api);
   private readonly auth = inject(Auth);
+  /** Without a budget the preview shows jars only. */
+  protected readonly budgeting = inject(Features).budgeting;
   private readonly invite = viewChild.required(InviteDialog);
   protected readonly state = urlState({ preview: '' });
   protected readonly overview = get<Overview>(() => ({ url: 'household' }));

@@ -33,7 +33,7 @@ import { tr } from '../core/i18n';
   template: `
     <ui-dialog [heading]="'shell.searchHeading' | transloco" [(open)]="open">
       <div class="search">
-        <ui-field [label]="'shell.searchHint' | transloco">
+        <ui-field [label]="(features.budgeting() ? 'shell.searchHint' : 'shell.searchHintPlain') | transloco">
           <input
             uiInput
             type="text"
@@ -188,7 +188,7 @@ export class Search {
   /** Screens of the menu, already without the pillars and add-ons that are off. */
   readonly screens = input.required<NavItem[]>();
   private readonly router = inject(Router);
-  private readonly features = inject(Features);
+  protected readonly features = inject(Features);
   protected readonly minimum = MIN_QUERY;
 
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { behind, enabled, ratioName, recommend, weeks } from './model';
+import { addOnsOf, behind, enabled, keptAddOns, noBudgetBody, ratioName, recommend, weeks } from './model';
 
 describe('recommend', () => {
   it('picks the method with most points', () => {
@@ -15,11 +15,39 @@ describe('recommend', () => {
 describe('names', () => {
   it('names the split and what is switched on', () => {
     expect(ratioName({ needs: 60, wants: 25 })).toBe('60/25/15');
-    expect(enabled({ budget: '503020', jars: true, payFirst: false, week52: true })).toEqual([
+    expect(enabled({ budget: '503020', jars: true, payFirst: false, week52: true, bills: true })).toEqual([
       '50/30/20',
       'Skarbonki celowe',
       'Wyzwanie 52 tygodni',
     ]);
+    expect(enabled({ budget: 'none', jars: false, payFirst: false, week52: false, bills: true })).toEqual([
+      'Bez budżetu',
+      'Płatności',
+    ]);
+  });
+});
+
+describe('no budget', () => {
+  const on = { jars: true, payFirst: false, week52: true, bills: false };
+  it('offers payments as an add-on only without a budget', () => {
+    expect(addOnsOf({ budget: 'envelopes' }).map((a) => a.id)).toEqual(['jars', 'payFirst', 'week52']);
+    expect(addOnsOf({ budget: 'none' }).map((a) => a.id)).toEqual(['jars', 'payFirst', 'week52', 'bills']);
+  });
+  it('keeps the add-ons that are on', () => {
+    expect(keptAddOns(on).map((a) => a.id)).toEqual(['jars', 'week52']);
+  });
+  it('switches off only what was unticked, and payments as ticked', () => {
+    expect(noBudgetBody(on, { jars: true, week52: true })).toEqual({ budget: 'none', bills: false });
+    expect(noBudgetBody(on, { jars: false, week52: true, payFirst: false, bills: true })).toEqual({
+      budget: 'none',
+      bills: true,
+      jars: false,
+    });
+  });
+  it('never recommends no budget or payments', () => {
+    for (const a of [0, 1, 2])
+      for (const b of [0, 1, 2])
+        for (const c of [0, 1, 2]) expect(['none', 'bills']).not.toContain(recommend([a, b, c]));
   });
 });
 

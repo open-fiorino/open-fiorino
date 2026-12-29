@@ -24,6 +24,8 @@ import {
   monthEnds,
   pace,
   onAccounts,
+  toSort,
+  withPayments,
 } from './engine.js';
 
 export const DashboardQuery = z.object({
@@ -52,11 +54,11 @@ export class DashboardService {
 
   /**
    * Good news of spending for things to do: the last whole month clearly below the one before, from home accounts
-   * seen in full. Null without the pillar of saving, or once closed for that month.
+   * seen in full. Null without the pillar of saving or a budget, or once closed for that month.
    */
   async lower(m: Member, day = today()) {
-    const layout = await this.layout.get(m);
-    if (!layout.features.saving.on) return { lower: null };
+    const [layout, methods] = await Promise.all([this.layout.get(m), this.savings.methods(m.householdId)]);
+    if (!layout.features.saving.on || methods.budget === 'none') return { lower: null };
     const month = shiftMonth(day.slice(0, 7), -1);
     const before = shiftMonth(month, -1);
     const closed = await this.db.one(
@@ -167,12 +169,14 @@ export class DashboardService {
       },
       methods,
       /** The next payments, and what they take before the next income. */
-      ahead: ahead(coming, day),
+      ahead: ahead(withPayments(coming, methods.addOns.bills), day),
       /** What changed this month, each with the amount of today and a line of twelve months. */
       accounts: {
         /** All accounts, also of brokers, and the bank ones whose balance counts. */
         count: accounts.length + portfolio.accounts.length,
         known: kept.length,
+        /** Bank accounts of the home, as "Konta" lists them; `pln` is the balance at today's rate. */
+        items: accounts.map(({ id, name, currency, balance, pln }) => ({ id, name, currency, balance, pln })),
         ...onAccounts(accounts),
         ...accountsTrend(
           kept.map((a) => ({ id: a.id, balance: a.balance!, rate: a.rate! })),
@@ -209,8 +213,10 @@ export class DashboardService {
         : null,
       recent: recent.items,
       todo: {
-        uncategorized: uncategorized.count,
-        noEnvelope: month.envelopes.length ? month.unassigned.count : 0,
+        ...toSort(methods.budget, {
+          uncategorized: uncategorized.count,
+          noEnvelope: month.envelopes.length ? month.unassigned.count : 0,
+        }),
         noPrices: noPrices.map((h) => h.symbol),
       },
     };

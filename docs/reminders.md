@@ -18,7 +18,7 @@ Reminders are personal and stay in the app: no mail and no push, which a home se
 | Own | the chosen day | closing | none, always | `bell` |
 | IKE and IKZE limits | 14 days before 31 December, when the person has their own IKE or IKZE | 31 December | investing | `limits` |
 | Yearly return (PIT) | 14 days before the date for the previous year (`tax/rules.ts`, 30 April by default) | the date | investing | `taxes` |
-| Regular payments | 3 days before the date from Payments | the date | saving | `payments` |
+| Regular payments | 3 days before the date from Payments; without a budget only with "Płatności" on | the date | saving | `payments` |
 | Envelope over its amount | when more is spent than it has (envelopes method) | end of the month or money moved to it | saving | `envelope` |
 | Loan installments | 3 days before | the date | debts | `loans` |
 | End of a fixed rate | 60 days before the end of the period | the end | debts | `loans` |

@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { get, latest } from '../../core/api';
 import { Failure } from '../../core/failure';
+import { Features } from '../../core/features';
 import { tr } from '../../core/i18n';
 import { thisMonth } from '../../core/today';
 import { Header } from '../../shell/header';
@@ -195,8 +196,9 @@ export class AccountPage {
   protected readonly accounts = get<BankAccount[]>(() => ({ url: 'bank/accounts' }));
   /** Only the list of a whole account asks for them. */
   private readonly whole = computed(() => this.a()?.level === 'full');
+  private readonly budgeting = inject(Features).budgeting;
   protected readonly categories = get<Category[]>(() =>
-    this.whole() ? { url: 'bank/categories' } : undefined,
+    this.whole() && this.budgeting() ? { url: 'bank/categories' } : undefined,
   );
   protected readonly personal = get<Personal>(() =>
     this.whole() ? { url: 'bank/personal', query: { month: thisMonth() } } : undefined,

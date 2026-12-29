@@ -297,7 +297,7 @@ export class HouseholdService {
 
   /**
    * What another person sees, for the household's owner. Only accounts the owner sees too are listed,
-   * so the preview never tells what that person keeps hidden from the owner.
+   * so the preview never tells what that person keeps hidden from the owner. Without a budget it lists no envelopes.
    */
   async preview(user: User, id: number) {
     const person = await this.db.one<Member & { name: string }>(
@@ -327,7 +327,9 @@ export class HouseholdService {
       }));
     const [envelopes, jars] = await Promise.all([
       this.db.query<{ name: string }>(
-        `SELECT name FROM envelopes e WHERE household_id = $1 AND ${seesPersonal('e.user_id', person)} ORDER BY name`,
+        `SELECT name FROM envelopes e WHERE household_id = $1 AND ${seesPersonal('e.user_id', person)}
+           AND NOT EXISTS (SELECT 1 FROM saving_methods s WHERE s.household_id = $1 AND s.budget = 'none')
+         ORDER BY name`,
         [user.householdId],
       ),
       this.db.query<{ name: string }>(

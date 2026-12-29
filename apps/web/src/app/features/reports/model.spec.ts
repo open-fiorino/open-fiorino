@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { categoryRows, flowBars, growthBars, loanBars, monthRange, type Report, skippedText } from './model';
+import {
+  categoryRows,
+  flowBars,
+  growthBars,
+  loanBars,
+  monthRange,
+  type Report,
+  skippedText,
+  tabOf,
+  tabsOf,
+  TABS,
+} from './model';
 
 describe('flowBars', () => {
   it('keeps months without statements empty and hatches the month in progress', () => {
@@ -109,5 +120,27 @@ describe('texts', () => {
     expect(skippedText({ balanceOnly: 0, otherCurrency: 0, noBalance: 0, noRate: 0, duplicates: 2 })).toBe(
       'Raport pomija możliwe duplikaty, o których jeszcze nie zdecydowano (2).',
     );
+  });
+});
+
+describe('tabsOf', () => {
+  it('keeps every tab with a budget', () => {
+    expect(tabsOf(true)).toEqual(TABS);
+  });
+
+  it('leaves the categories out without a budget', () => {
+    expect(tabsOf(false).map((t) => t.value)).toEqual(['flow', 'wealth', 'loans', 'year']);
+  });
+});
+
+describe('tabOf', () => {
+  it('opens the tab of the address when the household has it', () => {
+    expect(tabOf('categories', true)).toBe('categories');
+    expect(tabOf('flow', false)).toBe('flow');
+  });
+
+  it('opens the wealth for a tab it lacks or does not know', () => {
+    expect(tabOf('categories', false)).toBe('wealth');
+    expect(tabOf('', true)).toBe('wealth');
   });
 });

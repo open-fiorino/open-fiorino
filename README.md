@@ -91,7 +91,7 @@ Open <http://localhost:4400>. No file at hand? Upload [this one, with invented t
 - Dashboard: how much is left to spend this month and at what pace, things to do, payments ahead, and what changed on accounts, in investments and in loans.
 - Accounts: all bank accounts with their balances and the month on one screen; each account with its balance over time and the balance after every transaction.
 - Bank statements (CSV from nine banks, MT940 or any CSV): transactions with categories, "always so" rules and transfers between your own accounts recognized.
-- Transactions straight from a bank every day, read-only, with your own free key of Enable Banking. Off until you add it; needs `OPENFIORINO_SECRET_KEY` and an address with HTTPS ([docs/bank-sync.md](docs/bank-sync.md)). Not tried with a real bank yet.
+- Transactions straight from a bank every day, read-only, with your own key of Enable Banking. Off until you add it; needs `OPENFIORINO_SECRET_KEY` and an address with HTTPS ([docs/bank-sync.md](docs/bank-sync.md)). Not tried with a real bank yet.
 - Statements from a mailbox: OpenFiorino reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `OPENFIORINO_SECRET_KEY`.
 - Budget of the month: the pace of spending, categories against the usual, payees, and where money came from and went.
 - Envelopes: income divided among coloured envelopes, regular payments and jars, moving money by dragging, amounts proposed from a 3-month average, and shops that go to their envelope by themselves.

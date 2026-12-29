@@ -320,7 +320,7 @@
   "bankSync.goesTo": "Transactions go to",
   "bankSync.heading": "Connect a bank",
   "bankSync.howKey": "The Enable Banking key",
-  "bankSync.howKeyNote": "This mode reads your own accounts, for private use only. The key file stays encrypted on the server and never comes back from it.",
+  "bankSync.howKeyNote": "Enable Banking allows private, non-commercial use with your own accounts; check their terms and any cost when you sign up. The key file stays encrypted on the server and never comes back from it.",
   "bankSync.key": "The Enable Banking key",
   "bankSync.keyHint": "The .pem file downloaded when the application was made",
   "bankSync.keyStep1": "Create an account at Enable Banking and add a “Production” application. Generate the key in the browser and paste the return address from this screen.",

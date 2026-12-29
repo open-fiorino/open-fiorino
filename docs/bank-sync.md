@@ -10,7 +10,7 @@ A person can connect their own bank accounts through [Enable Banking](https://en
 |---|---|
 | `OPENFIORINO_SECRET_KEY` | it seals the person's key; without it the option says why it is off |
 | `PUBLIC_URL` with HTTPS | the bank sends the person back to it. It need not be open to the internet: only the browser of the person goes there, so an address inside a VPN such as Tailscale is enough |
-| an own application at Enable Banking | the free, restricted mode reads only accounts linked in its panel beforehand, for private use ([linked accounts](https://enablebanking.com/docs/api/linked-accounts/)) |
+| an own application at Enable Banking | its restricted mode reads only accounts linked in its panel beforehand, for individual, non-commercial use ([linked accounts](https://enablebanking.com/docs/api/linked-accounts/)). Check its terms and any cost when you sign up |
 
 Everyone at home has a key of their own, like a mailbox: the restricted mode is for one's own accounts. Nobody else at home sees the connection; the transactions are seen like any others on their account.
 

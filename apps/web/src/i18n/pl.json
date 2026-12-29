@@ -324,7 +324,7 @@
   "bankSync.goesTo": "Transakcje trafią na",
   "bankSync.heading": "Połącz z bankiem",
   "bankSync.howKey": "Klucz Enable Banking",
-  "bankSync.howKeyNote": "Własne konta w tym trybie odczytasz tylko do użytku prywatnego. Plik klucza zostaje na serwerze zaszyfrowany i nigdy stąd nie wraca.",
+  "bankSync.howKeyNote": "Enable Banking dopuszcza prywatny, niekomercyjny użytek z własnymi kontami; warunki i ewentualne koszty sprawdź u nich przy rejestracji. Plik klucza zostaje na serwerze zaszyfrowany i nigdy stąd nie wraca.",
   "bankSync.key": "Klucz Enable Banking",
   "bankSync.keyHint": "Plik .pem pobrany przy tworzeniu aplikacji",
   "bankSync.keyStep1": "Załóż konto w Enable Banking i dodaj aplikację „Production”. Klucz wygeneruj w przeglądarce, a jako adres powrotu wklej ten z tego ekranu.",

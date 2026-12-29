@@ -13,6 +13,9 @@ The first version. It speaks Polish and English and knows Polish banks, brokers 
   ![A statement becomes envelopes, and one of them opens to show its purchases](docs/changes/envelopes.webp)
 
 - **Accounts and transactions:** all accounts on one screen, statements of nine banks, MT940 or any CSV, categories with "always so" rules, transfers between your own accounts told apart from spending.
+
+  ![Two accounts with their balances, and one of them opened with its balance day by day and its transactions](docs/changes/accounts.webp)
+
 - **Transactions straight from a bank** with your own Enable Banking key, with a click or once a day. Nothing is asked before you add the key and agree at the bank. Not tried with a real bank yet.
 - **Term deposits** with interest, tax and a reminder of the end.
 - **Payments:** regular ones found in statements, a calendar of 30 days, a forecast of the balance and a warning when a price goes up.
@@ -20,6 +23,9 @@ The first version. It speaks Polish and English and knows Polish banks, brokers 
 ### Investing
 
 - **Profit and loss day by day,** with every purchase and sale on the chart, in percent and money, also after inflation and beside the market.
+
+  ![A chart of the gain of an invented portfolio at real prices, with purchases and sales below the line](docs/changes/gain.webp)
+
 - **Files of XTB, Bossa and Interactive Brokers,** or any CSV. IKE, IKZE, OKI and PPK accounts, and Polish treasury bonds valued from the public tables.
 - **Dividends, the mix against your own plan, goals and price alerts.**
 - **PIT-38** with purchases by FIFO, NBP rates and losses of past years, and the limits of IKE and IKZE.
@@ -27,6 +33,9 @@ The first version. It speaks Polish and English and knows Polish banks, brokers 
 ### Debts and net wealth
 
 - **Loans:** schedule, overpayments, changing rates, an annex, a payoff plan for all of them, and whether to overpay or save.
+
+  ![What is left of a loan, then the calculator: an amount typed in and the interest it saves](docs/changes/loan.webp)
+
 - **Homes, cars and other things** count in net wealth, with prices of flats sold nearby from the public register when that is switched on.
 
 ### Home and safety
@@ -39,5 +48,6 @@ The first version. It speaks Polish and English and knows Polish banks, brokers 
 
 ### For whoever runs it
 
+- **Installed and updated from a ready image** in a few steps, on ordinary computers and 64-bit ARM: [how](README.md#installation).
 - One container and PostgreSQL 18, about 100 MB of memory together, on a computer or a NAS.
 - Amounts and transactions stay on your server unless you turn on a feature that passes them on: [what leaves the server](SECURITY.md#what-leaves-the-server).

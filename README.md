@@ -17,7 +17,7 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-![The gain of an invented portfolio day by day, with purchases and sales below the line](docs/changes/gain.webp)
+![A broker's file becomes the gain day by day, then dividends by month](docs/changes/investments.webp)
 
 You upload a statement from your bank or a file from your broker. OpenFiorino sorts it out and answers the questions a household really has: how much is left this month, are my investments up or down, and when will the loan end.
 
@@ -29,7 +29,7 @@ You upload a statement from your bank or a file from your broker. OpenFiorino so
 
 ### Shows what is left this month
 
-![A bank statement becomes envelopes, and one of them opens to show its purchases](docs/changes/envelopes.webp)
+![A statement becomes envelopes, and one of them opens to show its purchases](docs/changes/envelopes.webp)
 
 - Envelopes made ready from your own spending; you only correct the amounts.
 - Shops find their category by themselves, and you fix a wrong one once.
@@ -43,7 +43,7 @@ You upload a statement from your bank or a file from your broker. OpenFiorino so
 
 ### Keeps all accounts together
 
-![Two accounts with their balances, and one of them opened with its balance day by day and its transactions](docs/changes/accounts.webp)
+![All accounts on one screen, then one of them with its balance over time and its transactions](docs/changes/accounts.webp)
 
 - Statements of nine banks, or any CSV; uploading one again doubles nothing.
 - A transfer between your own accounts is not counted as spending.
@@ -51,7 +51,7 @@ You upload a statement from your bank or a file from your broker. OpenFiorino so
 
 ### Tells when the loan ends, and whether to overpay
 
-![What is left of a loan, then the calculator: an amount typed in and the interest it saves](docs/changes/loan.webp)
+![What is left of a loan, then the interest saved by overpaying 800 zł a month](docs/changes/loan.webp)
 
 - The whole schedule, with overpayments, changes of the rate and an annex.
 - "Overpay or save?" compares the interest saved with deposits and bonds after tax.

@@ -20,7 +20,7 @@ The first version. It speaks Polish and English and knows Polish banks, brokers 
 
 - **Accounts and transactions:** all accounts on one screen, statements of nine banks, MT940 or any CSV, categories with "always so" rules, transfers between your own accounts told apart from spending.
 
-  ![Two accounts with their balances, and one of them opened with its balance day by day and its transactions](docs/changes/accounts.webp)
+  ![All accounts on one screen, then one of them with its balance over time and its transactions](docs/changes/accounts.webp)
 
 - **Transactions straight from a bank** with your own Enable Banking key, with a click or once a day. Nothing is asked before you add the key and agree at the bank. Not tried with a real bank yet.
 - **Term deposits** with interest, tax and a reminder of the end.
@@ -30,7 +30,7 @@ The first version. It speaks Polish and English and knows Polish banks, brokers 
 
 - **Profit and loss day by day,** with every purchase and sale on the chart, in percent and money, also after inflation and beside the market.
 
-  ![A chart of the gain of an invented portfolio at real prices, with purchases and sales below the line](docs/changes/gain.webp)
+  ![A broker's file becomes the gain day by day, then dividends by month](docs/changes/investments.webp)
 
 - **Files of XTB, Bossa and Interactive Brokers,** or any CSV. IKE, IKZE, OKI and PPK accounts, and Polish treasury bonds valued from the public tables.
 - **Dividends, the mix against your own plan, goals and price alerts.**
@@ -40,7 +40,7 @@ The first version. It speaks Polish and English and knows Polish banks, brokers 
 
 - **Loans:** schedule, overpayments, changing rates, an annex, a payoff plan for all of them, and whether to overpay or save.
 
-  ![What is left of a loan, then the calculator: an amount typed in and the interest it saves](docs/changes/loan.webp)
+  ![What is left of a loan, then the interest saved by overpaying 800 zł a month](docs/changes/loan.webp)
 
 - **Homes, cars and other things** count in net wealth, with prices of flats sold nearby from the public register when that is switched on.
 

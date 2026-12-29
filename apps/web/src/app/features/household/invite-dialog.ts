@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, model, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { Role } from '../../core/auth';
+import { Features } from '../../core/features';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import {
@@ -65,7 +66,9 @@ import { TranslocoPipe } from '@jsverse/transloco';
           @if (role() === 'viewer') {
             <ui-check
               [label]="'household.childAccount' | transloco"
-              [hint]="'household.childAccountHint' | transloco"
+              [hint]="
+                (budgeting() ? 'household.childAccountHint' : 'household.childAccountHintPlain') | transloco
+              "
               [(checked)]="child"
             />
           }
@@ -90,6 +93,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 })
 export class InviteDialog {
   private readonly api = inject(Api);
+  protected readonly budgeting = inject(Features).budgeting;
   readonly open = model(false);
   readonly invited = output();
   protected readonly profile = get<ProfileSettings>(() => (this.open() ? { url: 'profile' } : undefined));

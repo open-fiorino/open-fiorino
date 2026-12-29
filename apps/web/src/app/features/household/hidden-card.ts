@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Features } from '../../core/features';
 import { Api, get, getPage } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { attempt, type Note, Submit } from '../../core/submit';
@@ -197,7 +198,7 @@ const REVEAL = [
         }
       }
 
-      @if (writer() && rule.value()) {
+      @if (writer() && budgeting() && rule.value()) {
         <h3>{{ 'household.hideNew' | transloco }}</h3>
         @if (ruleSaved(); as m) {
           <ui-notice kind="success">{{ m }}</ui-notice>
@@ -303,6 +304,8 @@ export class HiddenCard {
   private readonly api = inject(Api);
   private readonly auth = inject(Auth);
   protected readonly writer = this.auth.canImport;
+  /** Hiding by a category needs categories, which show only with a budget. */
+  protected readonly budgeting = inject(Features).budgeting;
   protected readonly myName = computed(() => this.auth.user()?.name ?? '');
   protected readonly month = longMonth;
   protected readonly reveals = REVEAL;

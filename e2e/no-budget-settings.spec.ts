@@ -80,6 +80,7 @@ test('without a budget nothing is lost: undo and going back to envelopes bring i
 
   window = await pickNone(page);
   await window.getByRole('button', { name: 'Tak, włącz Bez budżetu' }).click();
+  await expect(page.getByText('Budżet wyłączony.', { exact: false })).toBeVisible();
   await expect(page.getByRole('radio', { name: /^Bez budżetu/ })).toBeChecked();
   expect(await methods(page)).toMatchObject({ budget: 'none', bills: false, jars: true, week52: true });
 

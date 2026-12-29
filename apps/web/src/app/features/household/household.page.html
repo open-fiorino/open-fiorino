@@ -61,7 +61,13 @@
                   <dd>{{ sees(p) }}</dd>
                 }
                 <dt>{{ 'household.can' | transloco }}</dt>
-                <dd>{{ roleCan[p.role] }}</dd>
+                <dd>
+                  {{
+                    p.role === 'child' && !budgeting()
+                      ? ('household.childCanPlain' | transloco)
+                      : roleCan[p.role]
+                  }}
+                </dd>
               </dl>
             </div>
             @if (owner()) {

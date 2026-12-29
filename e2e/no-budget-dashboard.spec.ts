@@ -18,11 +18,12 @@ const EVERYDAY = mbankFile(
   number(1),
   'codzienne.csv',
 );
-/** Interest in both months, and 1250 zł now. */
+/** Interest in both months and today, so the statement is fresh, and 1250 zł now. */
 const SAVINGS = mbankFile(
   [
-    [`${last}-10`, 'Odsetki', 'Bank Przykład', 100, 1250],
-    [`${before}-10`, 'Odsetki', 'Bank Przykład', 100, 1150],
+    [today, 'Odsetki', 'Bank Przykład', 10, 1250],
+    [`${last}-10`, 'Odsetki', 'Bank Przykład', 100, 1240],
+    [`${before}-10`, 'Odsetki', 'Bank Przykład', 100, 1140],
   ],
   number(2),
   'oszczednosci.csv',

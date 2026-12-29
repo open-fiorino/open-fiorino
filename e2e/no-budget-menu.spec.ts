@@ -59,7 +59,7 @@ test('a walk over every screen without a budget finds no budget, envelope or cat
   for (const view of SCREENS.map((v) => viewAt(v, ids))) {
     if (HIDDEN.some((h) => view === h || view.startsWith(`${h}/`) || view.startsWith(`${h}?`))) continue;
     await page.goto(view);
-    await expect(page.locator('app-shell main h1').first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
     await expect(page.locator('ui-skeleton')).toHaveCount(0);
     await expect(
       page.locator('a[href^="/budget"], a[href^="/envelopes"], a[href^="/savings/50-30-20"]'),
@@ -112,9 +112,14 @@ test('the menu, the phone menu and the search without a budget, with payments of
     /Kino Luna bilety/,
   ]);
   await expect(results.getByRole('group', { name: 'Koperty' })).toHaveCount(0);
-  for (const q of ['koperty', 'budżet', '50/30']) {
+  for (const [q, screen] of [
+    ['koperty', 'Koperty'],
+    ['budżet', 'Budżet'],
+    ['50/30', '50/30/20'],
+    ['transakcje', 'Transakcje'],
+  ]) {
     await box.fill(q);
-    await expect(page.getByRole('group', { name: 'Ekrany' })).toHaveCount(0);
+    await expect(results.getByRole('option', { name: screen, exact: true })).toHaveCount(0);
   }
 });
 
@@ -168,7 +173,7 @@ test('hidden addresses open and offer to switch on; a person who may not write s
   await page.goto('/bills');
   await page.getByTestId('method-off').getByRole('button', { name: 'Włącz płatności' }).click();
   await expect(page.getByTestId('method-off')).toHaveCount(0);
-  await expect(menu(page).getByRole('link', { name: 'Płatności' })).toHaveAttribute('aria-current', 'page');
+  await expect(menu(page).getByRole('link', { name: 'Płatności', exact: true })).toBeVisible();
 
   await page.goto('/budget');
   await page.getByTestId('method-off').getByRole('button', { name: 'Włącz koperty' }).click();

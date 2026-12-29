@@ -36,6 +36,34 @@ for (const view of SCREENS) {
   });
 }
 
+test('every bank and broker on Import in English: its files and the window with steps have no Polish', async ({
+  page,
+  open,
+}) => {
+  const sources: { id: string }[] = await (await page.request.get('/api/imports/sources')).json();
+  expect(sources.length).toBeGreaterThan(5);
+  const found: string[] = [];
+  const read = async (where: string) => {
+    const text = await page.evaluate(() => document.body.innerText);
+    found.push(...polishIn(text, HOME).map((w) => `${where}: ${w}`));
+  };
+  for (const { id } of sources) {
+    await open(`/import?source=${id}`);
+    const helps = page.locator('app-file-steps').getByRole('button', { name: /^How do I do it/ });
+    await expect(helps.first()).toBeVisible();
+    await read(id);
+    for (let i = 0; i < (await helps.count()); i++) {
+      await helps.nth(i).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('listitem').first()).toBeVisible();
+      found.push(...polishIn(await dialog.innerText(), HOME).map((w) => `${id} steps: ${w}`));
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+    }
+  }
+  expect(found).toEqual([]);
+});
+
 plain(
   'the sign-in screen in English holds at 1440 and 390 px and has no Polish text',
   async ({ browser, baseURL }) => {

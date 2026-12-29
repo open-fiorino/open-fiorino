@@ -3,6 +3,8 @@ import type { AddressInfo } from 'node:net';
 import { BadRequestException } from '@nestjs/common';
 import { strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
+import { INTEGRATIONS } from '@openfiorino/integrations';
+import { inLanguage } from '../i18n/texts.js';
 import { answer } from './files.js';
 import { MAX_ROWS } from './file-limits.js';
 import { readSent } from './reader.js';
@@ -40,6 +42,10 @@ describe('readSent', () => {
     await expect(read('crash')).rejects.toThrow('Nie udało się odczytać');
   });
 
+  it('reads in the language of the request', async () => {
+    expect(await inLanguage('en', () => read('language'))).toEqual({ language: 'en' });
+  });
+
   it('reads two files at a time; the third one waits and is then read', async () => {
     const files = await Promise.all([read('a'), read('b'), read('c')]);
     const [, , third] = files.toSorted((x, y) => x.started - y.started);
@@ -59,6 +65,22 @@ describe('answer', () => {
     expect(answer({ task: 'broker', file: csv('a;b'), options: { adapter: 'xtb' } })).toHaveProperty(
       'error.message',
     );
+  });
+
+  it('answers in the language of the request', () => {
+    const steps = INTEGRATIONS.find((i) => i.id === 'bossa')!.texts.en.kinds.financial!.steps.join(' ');
+    const job = { task: 'broker', options: { adapter: 'bossa:financial' }, language: 'en' } as const;
+    expect(answer({ ...job, file: csv('data;tytuł operacji;szczegóły;kwota\n;;;\n') })).toEqual({
+      error: { message: 'The file “Financial history” has the right layout but contains no transactions.' },
+    });
+    expect(answer({ ...job, file: csv('a;b;c\n1;2;3\n') })).toEqual({
+      error: {
+        message: `This doesn't look like “Bossa (DM BOŚ): Financial history”. How to download the right file: ${steps}`,
+      },
+    });
+    expect(answer({ task: 'broker', file: csv('Dzień;Ile\n1;2\n'), language: 'en' })).toMatchObject({
+      read: { message: "I don't recognise the layout of this file. Point to the columns yourself." },
+    });
   });
 
   it('asks about a layout nobody knows', () => {

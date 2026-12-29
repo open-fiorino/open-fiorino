@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { problem } from '../i18n/texts.js';
+import { language, problem } from '../i18n/texts.js';
 import { inChild, LIMITS } from './child.js';
 import type { Answer, Job, Options, Read, SentFile, Task } from './files.js';
 
@@ -12,7 +12,12 @@ export async function readSent<T extends Task>(
   options?: Options<T>,
   how: { worker?: URL; limits?: typeof LIMITS } = {},
 ): Promise<Read<T>> {
-  const job: Job<T> = { task, file: { name: file.name, data: new Uint8Array(file.data) }, options };
+  const job: Job<T> = {
+    task,
+    file: { name: file.name, data: new Uint8Array(file.data) },
+    options,
+    language: language(),
+  };
   const r = await inChild<Answer<T>>(how.worker ?? WORKER, job, how.limits ?? LIMITS);
   if (r.kind === 'too-slow' || r.kind === 'too-big')
     throw new BadRequestException(problem('common.fileTooHard'));

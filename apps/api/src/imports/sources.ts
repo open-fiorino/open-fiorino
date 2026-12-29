@@ -4,6 +4,8 @@ import { brokerOf } from '../investments/brokers.js';
 import { loanIn } from '../loans/history.js';
 import { RawFile } from './adapters/adapter.js';
 import { ADAPTERS, detect } from './adapters/index.js';
+import { textsOf } from './adapters/integration.js';
+import { locale } from '../i18n/texts.js';
 
 export interface Source {
   id: string;
@@ -32,16 +34,16 @@ export function sources(): Source[] {
   }
   const banks = INTEGRATIONS.filter((i) => i.kinds.some((k) => k.target !== 'broker')).map((i) => ({
     id: i.id,
-    name: i.texts.pl.name,
+    name: textsOf(i).name,
     kinds: i.kinds.map((k) => ({
-      ...i.texts.pl.kinds[k.id]!,
+      ...textsOf(i).kinds[k.id]!,
       id: `${i.id}:${k.id}`,
       target: k.target,
       accept: k.accept.join(','),
       checked: k.checked,
     })),
   }));
-  return [...brokers.values(), ...banks].sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+  return [...brokers.values(), ...banks].sort((a, b) => a.name.localeCompare(b.name, locale()));
 }
 
 /** Whether a bank or a broker wrote the file; null when neither is known. */

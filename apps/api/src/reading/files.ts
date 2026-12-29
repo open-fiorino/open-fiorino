@@ -14,7 +14,7 @@ import {
 import { adaptersById, ADAPTERS, detect } from '../imports/adapters/index.js';
 import { type BrokerMapping, brokerGrid, parseMapped } from '../imports/adapters/mapped.js';
 import { recognise } from '../imports/sources.js';
-import { problem, type TextKey, tr } from '../i18n/texts.js';
+import { inLanguage, type Language, problem, type TextKey, tr } from '../i18n/texts.js';
 import { brokerOf } from '../investments/brokers.js';
 import { type LoanHistory, loanIn } from '../loans/history.js';
 import { checkFile, FileError } from './file-limits.js';
@@ -135,17 +135,21 @@ export interface Job<T extends Task = Task> {
   task: T;
   file: SentFile;
   options?: Options<T>;
+  /** A process of its own does not share the language of the request. */
+  language?: Language;
 }
 export type Answer<T extends Task = Task> = { read: Read<T> } | { error: { message: string; code?: string } };
 
 /** Checks the size of a file and answers the task; a file that cannot be read is an answer too. */
 export function answer<T extends Task>(job: Job<T>): Answer<T> {
-  try {
-    checkFile(job.file.data);
-    const run = TASKS[job.task] as (file: SentFile, options: unknown) => Read<T>;
-    return { read: run(job.file, job.options ?? {}) };
-  } catch (e) {
-    if (!(e instanceof FileError)) throw e;
-    return { error: { message: e.message, ...(e.code ? { code: e.code } : {}) } };
-  }
+  return inLanguage(job.language ?? 'pl', () => {
+    try {
+      checkFile(job.file.data);
+      const run = TASKS[job.task] as (file: SentFile, options: unknown) => Read<T>;
+      return { read: run(job.file, job.options ?? {}) };
+    } catch (e) {
+      if (!(e instanceof FileError)) throw e;
+      return { error: { message: e.message, ...(e.code ? { code: e.code } : {}) } };
+    }
+  });
 }

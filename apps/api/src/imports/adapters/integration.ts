@@ -7,7 +7,7 @@ import {
   type ReadFile,
 } from '@openfiorino/integrations';
 import { round2 } from '../../common/money.js';
-import { tr } from '../../i18n/texts.js';
+import { language, tr } from '../../i18n/texts.js';
 import type { BrokerId } from '../../investments/brokers.js';
 import { catalystName } from '../../prices/catalyst.js';
 import { readCsv } from '../sheets.js';
@@ -198,15 +198,23 @@ export function toBrokerFile(p: Parsed): BrokerFile {
   };
 }
 
+/** Texts of an integration in the language of the work in progress. */
+export const textsOf = (integration: Integration) => integration.texts[language()];
+
 /** One kind of file of an integration behind the interface of the import. */
 export function adapterOf(integration: Integration, kind: FileKind): BrokerAdapter {
-  const texts = integration.texts.pl.kinds[kind.id];
+  const texts = () => textsOf(integration).kinds[kind.id]!;
   return {
     id: `${integration.id}:${kind.id}`,
     integration: integration.id,
     broker: integration.broker as BrokerId,
-    name: `${integration.texts.pl.name}: ${texts.name}`,
-    kind: { id: kind.id, name: texts.name, brings: texts.brings, steps: texts.steps, looks: texts.looks },
+    get name() {
+      return `${textsOf(integration).name}: ${texts().name}`;
+    },
+    get kind() {
+      const { name, brings, steps, looks } = texts();
+      return { id: kind.id, name, brings, steps, looks };
+    },
     checked: kind.checked,
     accept: kind.accept.join(','),
     detect(file) {
@@ -220,10 +228,11 @@ export function adapterOf(integration: Integration, kind: FileKind): BrokerAdapt
       const input = readFile(file);
       const parsed = kind.parse(input);
       if (!parsed.operations.length) {
+        const { name, steps } = texts();
         throw new BrokerFormatError(
           tr(kind.detect(input) ? 'imports.emptyFile' : 'imports.notThisFile', {
-            name: texts.name,
-            steps: texts.steps.join(' '),
+            name,
+            steps: steps.join(' '),
           }),
         );
       }

@@ -121,6 +121,8 @@ export const inMonthNamed = (i: number) => tr('ui.monthsIn').split(', ')[i]!;
 export const monthsOf = () => months('ui.monthsOf');
 /** `sty` from `2026-01` or a full date, for axes. */
 export const shortMonth = (iso: string) => shortMonths()[Number(iso.slice(5, 7)) - 1];
+/** `31 gru` */
+export const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))} ${shortMonth(iso)}`;
 /** `styczeń` from `2026-01` or a full date, without the year. */
 export const monthName = (iso: string) => months('ui.monthsLong')[Number(iso.slice(5, 7)) - 1];
 

@@ -817,7 +817,6 @@
   "dashboard.planUsed": "Wszystko w kopertach jest wydane",
   "dashboard.poolCanHelp": "{{amount}} czeka na podział, możesz z nich dołożyć",
   "dashboard.reminders": "Przypomnienia",
-  "dashboard.remindOn": "{{amount}}, przypomnimy {{day}}",
   "dashboard.restoreDefault": "Przywróć układ domyślny",
   "dashboard.restored": "Przywrócony układ domyślny.",
   "dashboard.sameAsBefore": "Tyle samo co {{month}} o tej porze",

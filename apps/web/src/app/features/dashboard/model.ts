@@ -3,13 +3,13 @@ import type { DueReminder } from '../../core/reminders';
 import {
   capital,
   day,
+  dayMonth,
   dayOfMonth,
   type IconName,
   inMonthNamed,
   longMonth,
   money,
   monthsOf,
-  type PictureOf,
   percent,
   plural,
 } from '../../ui';
@@ -211,12 +211,8 @@ export interface Todo {
   note?: string;
   /** The second line says something is wrong. */
   bad?: boolean;
-  /** A leaf of the calendar with this day. */
-  leaf?: string;
-  /** The tile of an envelope. */
-  tile?: Tile;
-  /** A square with an icon. */
-  icon?: IconName;
+  /** The icon of the screen it is about. */
+  icon: IconName;
   /** The colour of the drawing, when the link does not give it; null is neutral. */
   pillar?: Pillar | null;
   action?: string;
@@ -252,10 +248,10 @@ export function daysLeft(date: string, today: string): string | null {
   return tr('dashboard.inDays', { days: plural(n, 'common.dayCount') });
 }
 
-/** The second line of a reminder: its amount, the days left and its own words. */
+/** The second line of a reminder: its amount or else its day, the days left and its own words. */
 const lineOf = (r: DueReminder, today: string) => {
   const parts = [
-    r.amount === null ? null : money(r.amount),
+    r.amount !== null ? money(r.amount) : r.date !== null ? dayMonth(r.date) : null,
     r.date === null ? null : daysLeft(r.date, today),
     r.note,
   ].filter((p) => p !== null);
@@ -275,11 +271,18 @@ const PILLARS: Record<DueReminder['kind'], Pillar | null> = {
   loan: 'debts',
   rate: 'debts',
 };
-const ICONS: Partial<Record<DueReminder['kind'], IconName>> = {
+const ICONS: Record<DueReminder['kind'], IconName> = {
+  own: 'bell',
+  ike: 'limits',
+  pit: 'taxes',
+  price: 'shares',
+  payment: 'payments',
   statement: 'file',
   bank: 'bank',
-  price: 'shares',
   envelope: 'envelope',
+  deposit: 'deposit',
+  loan: 'loans',
+  rate: 'loans',
 };
 
 /** A reminder as a row: ended here when it is paid or done, else it leads to its screen. */
@@ -288,8 +291,7 @@ export function reminderRow(r: DueReminder, today: string): Todo {
     key: r.key,
     text: r.title,
     note: lineOf(r, today),
-    leaf: r.date ?? undefined,
-    icon: r.date ? undefined : (ICONS[r.kind] ?? 'bell'),
+    icon: ICONS[r.kind],
     pillar: PILLARS[r.kind],
     reminders: [r.key],
   };
@@ -324,9 +326,9 @@ export interface Good {
   key: string;
   title: string;
   line: string;
-  picture?: PictureOf;
-  /** Heights of the bars of the month before and of the last one, 0 to 1. */
-  bars?: [number, number];
+  icon: IconName;
+  /** The colour of the icon; null is neutral. */
+  pillar: Pillar | null;
   link: string;
   query?: Record<string, string>;
 }
@@ -344,7 +346,8 @@ export function goodThings(
       key: 'badges',
       title: news.title,
       line: news.line,
-      picture: news.picture,
+      icon: 'badge',
+      pillar: news.pillar,
       link: '/crest',
       query: news.open ? { open: news.open } : undefined,
     });
@@ -357,7 +360,8 @@ export function goodThings(
         amount: whole(lower.less),
       }),
       line: tr('dashboard.lessThan', { month: inMonthNamed(monthIndex(lower.before)) }),
-      bars: [1, lower.spent / lower.previous],
+      icon: 'chart',
+      pillar: 'saving',
       link: '/transactions',
       query: { from: `${lower.month}-01`, to: `${lower.month}-${daysOf(lower.month)}`, kind: 'expense' },
     });
@@ -370,7 +374,8 @@ export function goodThings(
       key: closest.key,
       title: tr('badges.nearRule', { name: RULES[id].name }),
       line: stateText(closest.rule),
-      picture: { kind: 'rule', name: id },
+      icon: 'target',
+      pillar: pillarOf(place.link),
       link: place.link,
       query: place.query,
     });
@@ -405,7 +410,7 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
       text: tiles.map((e) => e.name).join(', '),
       note: tr('dashboard.tooMuchBy', { amount: missing(tiles.reduce((s, e) => s + e.left, 0)) }),
       bad: true,
-      tile: one,
+      icon: 'envelope',
       action: tr('dashboard.moreAction'),
       link: '/envelopes',
       query: tiles.length === 1 ? { envelope: String(one!.id) } : undefined,
@@ -495,17 +500,13 @@ export function todos(d: Dashboard, due: DueReminder[], canWrite: boolean): Todo
 /** Payments and installments come as reminders this many days ahead, as on the server. */
 const PAYMENT_LEAD = 3;
 
-/**
- * With nothing to do: the next confirmed payment whose reminder is still to come, and the day it comes; `off` are
- * the kinds of reminders switched off.
- */
+/** With nothing to do: the next confirmed payment whose reminder is still to come; `off` are the kinds of reminders switched off. */
 export function nextPayment(d: Dashboard, off: readonly string[]) {
   const next = d.ahead.next.find(
     (p) => daysBetween(d.day, p.date) > PAYMENT_LEAD && !off.includes(p.loanId === null ? 'payment' : 'loan'),
   );
   if (!next) return null;
-  const at = new Date(Date.parse(`${next.date}T00:00:00Z`) - PAYMENT_LEAD * DAY).toISOString().slice(0, 10);
-  return { ...next, remindOn: at, loan: next.loanId !== null };
+  return { ...next, loan: next.loanId !== null };
 }
 
 export interface Change {

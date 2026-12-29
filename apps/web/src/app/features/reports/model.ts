@@ -8,6 +8,7 @@ import {
   type Option,
   percent,
   day,
+  dayMonth,
   shortMonth,
   envelopeColor,
 } from '../../ui';
@@ -152,8 +153,6 @@ export interface Report {
   };
 }
 
-/** `31 gru` */
-export const dayMonth = (iso: string) => `${Number(iso.slice(8, 10))} ${shortMonth(iso)}`;
 /** `styczeń–listopad` within one year; one month alone when they are equal. */
 export const monthRange = (from: string, to: string) =>
   from === to ? monthName(from) : `${monthName(from)}–${monthName(to)}`;

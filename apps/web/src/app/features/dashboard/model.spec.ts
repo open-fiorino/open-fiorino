@@ -176,11 +176,10 @@ describe('todos', () => {
       'Bez aktualnych cen: AAA, BBB',
     ]);
     const [over] = todos(base(x), reminders, true);
-    // The tile of the one most over, the names of all.
     expect(over).toMatchObject({
       note: 'Za dużo o 109\u00a0zł',
       bad: true,
-      tile: { id: 3 },
+      icon: 'envelope',
       action: 'Więcej',
       reminders: ['envelope:1', 'envelope:3'],
     });
@@ -215,12 +214,12 @@ describe('todos', () => {
       ],
       true,
     );
-    const look = rows.map((t) => [t.text, t.note?.replace(/\s/g, ' '), t.leaf ?? t.icon, t.action, t.pillar]);
+    const look = rows.map((t) => [t.text, t.note?.replace(/\s/g, ' '), t.icon, t.action, t.pillar]);
     expect(look).toEqual([
-      ['Prąd', '186,40 zł, za 3 dni', '2026-12-28', 'Zapłacone', 'saving'],
-      ['Rata: Dom', '2 345,00 zł, jutro', '2026-12-26', 'Zapłacone', 'debts'],
-      ['Oddać książki', undefined, '2026-12-24', 'Zrobione', null],
-      ['Ostatnie dni na IKE', 'Za 6 dni', '2026-12-31', 'Więcej', 'investing'],
+      ['Prąd', '186,40 zł, za 3 dni', 'payments', 'Zapłacone', 'saving'],
+      ['Rata: Dom', '2 345,00 zł, jutro', 'loans', 'Zapłacone', 'debts'],
+      ['Oddać książki', '24 gru', 'bell', 'Zrobione', null],
+      ['Ostatnie dni na IKE', '31 gru, za 6 dni', 'limits', 'Więcej', 'investing'],
       ['Wyciąg: Wspólne', 'Ostatni z 2 listopada', 'file', 'Wgraj', 'saving'],
       ['Bank: mBank', undefined, 'bank', 'Odnów', 'saving'],
       ['Spółka', 'Kurs 101 zł', 'shares', 'Więcej', 'investing'],
@@ -265,9 +264,9 @@ describe('todos', () => {
     expect(texts({ budget: { pool: null } })).toEqual([]);
   });
 
-  it('gives a thing without a day a square with an icon', () => {
+  it('gives a thing without a day the icon of its screen and no second line', () => {
     const [row] = todos(base(), [{ ...due('x:1', 'pit', '2026-12-25'), link: null }], true);
-    expect(row).toMatchObject({ icon: 'bell', pillar: 'investing', action: 'Więcej', link: undefined });
+    expect(row).toMatchObject({ icon: 'taxes', pillar: 'investing', action: 'Więcej', link: undefined, note: undefined });
   });
 });
 
@@ -455,7 +454,7 @@ describe('one good thing at the bottom of things to do', () => {
   const news = {
     title: 'Pierwsza inwestycja',
     line: 'Nowe osiągnięcie',
-    picture: { kind: 'rule', name: 'patience' },
+    pillar: 'investing',
     open: 'firstPurchase-1',
   } as const;
   const lower = {
@@ -483,6 +482,8 @@ describe('one good thing at the bottom of things to do', () => {
   it('opens the crest at the news', () => {
     expect(goodThings(news, null, null)[0]).toMatchObject({
       key: 'badges',
+      icon: 'badge',
+      pillar: 'investing',
       title: 'Pierwsza inwestycja',
       line: 'Nowe osiągnięcie',
       link: '/crest',
@@ -490,24 +491,26 @@ describe('one good thing at the bottom of things to do', () => {
     });
   });
 
-  it('says how much less the last month was, with two bars, and opens its spending', () => {
+  it('says how much less the last month was, with the chart of saving, and opens its spending', () => {
     const [g] = goodThings(null, lower, null);
     expect(g!.title.replace(/\s/g, ' ')).toBe('W listopadzie 412 zł mniej');
     expect(g).toMatchObject({
       key: 'spending:2026-11',
+      icon: 'chart',
+      pillar: 'saving',
       line: 'Wydaliście mniej niż w październiku',
       link: '/transactions',
       query: { from: '2026-11-01', to: '2026-11-30', kind: 'expense' },
     });
-    expect(g!.bars![1]).toBeCloseTo(2588 / 3000);
   });
 
-  it('shows the closest rule pale with what is missing, leading to its screen', () => {
+  it('shows the closest rule with a target in the colour of its screen, what is missing, and leads there', () => {
     const [g] = goodThings(null, null, closest);
     expect(g).toMatchObject({
       key: 'rule:spread-risk',
       title: 'Blisko zasady: Rozłożone ryzyko',
-      picture: { kind: 'rule', name: 'spreadRisk' },
+      icon: 'target',
+      pillar: 'investing',
       link: '/investments/assets',
       query: { view: 'mix' },
     });
@@ -524,12 +527,12 @@ describe('nextPayment', () => {
     billId: loanId === null ? 1 : null,
     loanId,
   });
-  it('is the first payment whose reminder is still to come, with the day it comes', () => {
+  it('is the first payment whose reminder is still to come', () => {
     const d = {
       ...base(),
       ahead: { next: [next('2026-12-27'), next('2027-01-02', 4)], income: null, amount: 0 },
     };
-    expect(nextPayment(d, [])).toMatchObject({ date: '2027-01-02', remindOn: '2026-12-30', loan: true });
+    expect(nextPayment(d, [])).toMatchObject({ date: '2027-01-02', loan: true });
     expect(nextPayment(d, ['loan'])).toBeNull();
     expect(nextPayment({ ...d, ahead: { ...d.ahead, next: [] } }, [])).toBeNull();
   });

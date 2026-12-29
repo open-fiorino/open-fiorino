@@ -234,12 +234,13 @@ describe('news of the crest at the bottom of things to do', () => {
     expect(newsRow(news([{ kind: 'rule', id: 'futureAccount', level: 1, home: false }]))).toEqual({
       title: 'Konto na przyszłość',
       line: 'Spełniona zasada',
-      picture: { kind: 'rule', name: 'futureAccount' },
+      pillar: 'investing',
       open: 'futureAccount',
     });
     expect(newsRow(news([{ kind: 'moment', id: 'firstPurchase', level: 1, home: false }]))).toMatchObject({
       title: 'Pierwsza inwestycja',
       line: 'Nowe osiągnięcie',
+      pillar: null,
       open: 'firstPurchase-1',
     });
   });
@@ -255,7 +256,7 @@ describe('news of the crest at the bottom of things to do', () => {
     expect(row).toEqual({
       title: 'Nowe w herbie: 2',
       line: 'Zasady i ważne chwile',
-      picture: { kind: 'rule', name: 'patience' },
+      pillar: null,
       open: null,
     });
   });

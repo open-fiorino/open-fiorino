@@ -18,7 +18,7 @@ import { tr } from '../../core/i18n';
 import { Reminders } from '../../core/reminders';
 import { today } from '../../core/today';
 import { featuresOf } from '../../shell/nav';
-import { Announcer, Button, Card, DayLeaf, dayOfMonth, Icon, money, Notice, Picture, Scene } from '../../ui';
+import { Announcer, Button, Card, dayOfMonth, Icon, money, Notice, Scene } from '../../ui';
 import { type News, newsRow } from '../badges/model';
 import { BadgeSigns } from '../badges/signs';
 import {
@@ -32,19 +32,19 @@ import {
   type Todo,
   todos,
 } from './model';
-import { tickAndFold, TodoRow } from './todo-row';
+import { tickAndFold, TodoMark, TodoRow } from './todo-row';
 
 /** The month of "Pay yourself first" or the week of the 52 weeks a step was ticked for. */
 type Step = { month?: string; week?: number };
 
 /**
- * Things to do in one list: three of them, the rest on demand. Each row has a drawing and one button; what is paid
+ * Things to do in one list: three of them, the rest on demand. Each row has an icon and one button; what is paid
  * or done here gets a tick, folds away and can be brought back with "Cofnij" until the next action. Below them
  * stands one good thing at a time, which is not a thing to do.
  */
 @Component({
   selector: 'app-todo-card',
-  imports: [Button, Card, DayLeaf, Icon, Notice, Picture, RouterLink, Scene, TodoRow, TranslocoPipe],
+  imports: [Button, Card, Icon, Notice, RouterLink, Scene, TodoMark, TodoRow, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[hidden]': 'quiet() && !list().length && !undo() && !good()' },
   template: `
@@ -96,12 +96,10 @@ type Step = { month?: string; week?: number };
         </div>
         @if (next(); as n) {
           <div class="next" data-testid="next-payment" [attr.data-pillar]="n.loan ? 'debts' : 'saving'">
-            <ui-day-leaf [date]="n.date" />
+            <app-todo-mark [icon]="n.loan ? 'loans' : 'payments'" />
             <span class="text">
               <strong>{{ 'dashboard.nextPayment' | transloco: { name: n.name } }}</strong>
-              <span class="meta num">{{
-                'dashboard.remindOn' | transloco: { amount: amount(n.amount), day: dayOf(n.remindOn) }
-              }}</span>
+              <span class="meta num">{{ amount(n.amount) }}, {{ dayOf(n.date) }}</span>
             </span>
           </div>
         }
@@ -123,15 +121,7 @@ type Step = { month?: string; week?: number };
       @if (good(); as g) {
         <div class="good" data-testid="good" [attr.data-kind]="g.kind">
           <a class="go" [routerLink]="g.link" [queryParams]="g.query" (click)="openGood(g)">
-            <span class="art" aria-hidden="true" [class.pale]="g.kind === 'rule'">
-              @if (g.bars; as b) {
-                <span class="bars"
-                  ><i [style.height.%]="b[0] * 100"></i><i [style.height.%]="b[1] * 100"></i
-                ></span>
-              } @else if (g.picture) {
-                <ui-picture [of]="g.picture" [drawn]="g.kind === 'news'" />
-              }
-            </span>
+            <app-todo-mark [icon]="g.icon" [attr.data-pillar]="g.pillar ?? ''" />
             <span class="text">
               <strong>{{ g.title }}</strong>
               <span class="meta num">{{ g.line }}</span>
@@ -244,28 +234,6 @@ type Step = { month?: string; week?: number };
     }
     .go .text > * {
       white-space: normal;
-    }
-    .art {
-      flex: none;
-      width: 48px;
-    }
-    .pale ui-picture {
-      opacity: 0.38;
-    }
-    .bars {
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      gap: 6px;
-      height: 44px;
-    }
-    .bars i {
-      width: 14px;
-      border-radius: var(--radius-xs) var(--radius-xs) 2px 2px;
-      background: var(--field);
-    }
-    .bars i + i {
-      background: var(--up);
     }
     .x {
       display: grid;

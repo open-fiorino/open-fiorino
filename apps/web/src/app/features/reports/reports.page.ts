@@ -35,11 +35,11 @@ import {
   Field,
   UiInput,
   Check,
+  dayMonth,
 } from '../../ui';
 import { today } from '../../core/today';
 import {
   categoryRows,
-  dayMonth,
   flowBars,
   growthBars,
   loanBars,

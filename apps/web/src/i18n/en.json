@@ -805,7 +805,6 @@
   "dashboard.planUsed": "Everything in the envelopes is spent",
   "dashboard.poolCanHelp": "{{amount}} is waiting to be distributed, you can top up from it",
   "dashboard.reminders": "Reminders",
-  "dashboard.remindOn": "{{amount}}, reminder on {{day}}",
   "dashboard.restoreDefault": "Restore default layout",
   "dashboard.restored": "Default layout restored.",
   "dashboard.sameAsBefore": "The same as {{month}} at this point",

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output, type WritableSignal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Button, DayLeaf, Envelope, Icon, Tick } from '../../ui';
+import { Button, Icon, type IconName, Tick } from '../../ui';
 import type { Todo } from './model';
 
 /** How long the tick shows before the row folds, and how long it folds, in milliseconds. */
@@ -9,7 +9,7 @@ const TICKED = 750;
 const FOLDS = 300;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-/** The tick on the drawing of an ended row, then its fold; neither when motion is reduced. */
+/** The tick on the icon of an ended row, then its fold; neither when motion is reduced. */
 export async function tickAndFold(
   key: string,
   ticked: WritableSignal<string>,
@@ -25,37 +25,49 @@ export async function tickAndFold(
   folding.set('');
 }
 
-/** One thing to do: its drawing, one or two lines and one button. */
+/** The icon of a thing to do, or of a good thing, in the accent of its pillar; a tick over it once it is ended. */
+@Component({
+  selector: 'app-todo-mark',
+  imports: [Icon, Tick],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { 'aria-hidden': 'true', '[attr.data-icon]': 'icon()' },
+  template: `<ui-icon [name]="icon()" [size]="28" />
+    @if (ticked()) {
+      <ui-tick data-testid="tick" />
+    }`,
+  styles: `
+    :host {
+      position: relative;
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 32px;
+      height: 44px;
+      color: var(--accent);
+    }
+    ui-tick {
+      position: absolute;
+      inset: 0;
+      background: var(--card);
+    }
+  `,
+})
+export class TodoMark {
+  readonly icon = input.required<IconName>();
+  readonly ticked = input(false);
+}
+
+/** One thing to do: its icon, one or two lines and one button. */
 @Component({
   selector: 'app-todo-row',
-  imports: [Button, DayLeaf, Envelope, Icon, RouterLink, Tick, TranslocoPipe],
+  imports: [Button, RouterLink, TodoMark, TranslocoPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.gone]': 'gone()' },
   template: `
     @let t = todo();
     <div class="fold">
       <div class="row">
-        <span class="mark" aria-hidden="true">
-          @if (t.tile) {
-            <ui-envelope
-              tiny
-              [name]="t.tile.name"
-              [value]="''"
-              [note]="''"
-              [icon]="t.tile.icon"
-              [color]="t.tile.color"
-              [over]="t.tile.over"
-              [level]="1"
-            />
-          } @else if (t.leaf) {
-            <ui-day-leaf [date]="t.leaf" />
-          } @else {
-            <span class="square"><ui-icon [name]="t.icon ?? 'bell'" [size]="24" /></span>
-          }
-          @if (ticked()) {
-            <ui-tick data-testid="tick" />
-          }
-        </span>
+        <app-todo-mark [icon]="t.icon" [ticked]="ticked()" />
         <span class="text">
           <strong [title]="t.text">{{ t.text }}</strong>
           @if (t.note) {
@@ -104,25 +116,6 @@ export async function tickAndFold(
       gap: 12px;
       min-height: 44px;
       padding: 10px 0;
-    }
-    .mark {
-      position: relative;
-      flex: none;
-      width: 48px;
-    }
-    .square {
-      display: grid;
-      place-items: center;
-      width: 48px;
-      height: 52px;
-      border-radius: var(--radius-s);
-      background: var(--accent-soft);
-      color: var(--accent);
-    }
-    ui-tick {
-      position: absolute;
-      inset: 0;
-      background: var(--card);
     }
     .text {
       display: flex;

@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   selector: 'ui-tick',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true' },
-  template: `<svg width="44" height="44" viewBox="0 0 44 44">
+  template: `<svg width="32" height="32" viewBox="0 0 44 44">
     <path pathLength="1" d="M31 8C21 2 6 8 5 22S16 41 26 39S41 25 37 14" />
     <path pathLength="1" d="M14 22C17 25 19 28 20 31C23 23 28 16 34 11" />
   </svg>`,

@@ -1,8 +1,9 @@
 import { tr } from '../../core/i18n';
-import type { BadgeArtName } from '../../ui/drawing/badges';
+import { type BadgeArtName, BADGES, type Pillar } from '../../ui/drawing/badges';
 import type { StreakArt } from '../../ui/drawing/streaks';
 import { capital, day, money, percent, type PictureOf, plural, span } from '../../ui';
 import { momentName, STREAK_TEXTS } from './texts';
+import { pillarOf } from '../../shell/nav';
 
 /** A moment the server can give; each has its drawing. */
 export type MomentId = BadgeArtName;
@@ -264,7 +265,8 @@ export interface News {
 export interface NewsRow {
   title: string;
   line: string;
-  picture: PictureOf;
+  /** The pillar of the one rule or moment; null for several or a moment without one. */
+  pillar: Pillar | null;
   /** Where the strip leads: "Mój herb" at that rule or moment, opened. */
   open: string | null;
 }
@@ -274,20 +276,23 @@ export function newsRow(n: News | null | undefined): NewsRow | null {
   if (!n?.items.length) return null;
   const all = [...new Map(n.items.map((b) => [b.id, b])).values()].reverse();
   const b = all[0]!;
-  const picture: PictureOf =
-    b.kind === 'rule' ? { kind: 'rule', name: b.id } : { kind: 'badge', name: b.id, level: b.level };
   if (n.first)
-    return { title: tr('badges.crestReady'), line: tr('badges.crestReadyLine'), picture, open: null };
+    return { title: tr('badges.crestReady'), line: tr('badges.crestReadyLine'), pillar: null, open: null };
   if (all.length > 1)
     return {
       title: tr('badges.newMany', { count: all.length }),
       line: tr('badges.newManyLine'),
-      picture,
+      pillar: null,
       open: null,
     };
   return b.kind === 'rule'
-    ? { title: RULES[b.id].name, line: tr('badges.newRule'), picture, open: b.id }
-    : { title: momentName(b), line: tr('badges.newMoment'), picture, open: `${b.id}-${b.level}` };
+    ? { title: RULES[b.id].name, line: tr('badges.newRule'), pillar: pillarOf(RULE_PLACES[b.id].link), open: b.id }
+    : {
+        title: momentName(b),
+        line: tr('badges.newMoment'),
+        pillar: BADGES[b.id].pillar,
+        open: `${b.id}-${b.level}`,
+      };
 }
 
 /** The screen each rule is about, where its sign stands, and the word of its button. */

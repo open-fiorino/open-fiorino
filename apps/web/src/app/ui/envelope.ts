@@ -196,17 +196,6 @@ export const envelopeDark = (n: number | null | undefined) => tone(n, '-dark');
       height: 27px;
       margin-top: 11px;
     }
-    :host(.tiny) .level {
-      position: absolute;
-      inset: auto 0 0;
-      width: auto;
-      height: 5px;
-      margin: 0;
-      border-radius: 0;
-    }
-    :host(.tiny) .level i {
-      border-radius: 0;
-    }
     @media (min-width: 961px) {
       :host(.small) {
         padding: 0 6px 12px;

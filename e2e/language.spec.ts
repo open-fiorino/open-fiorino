@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, expect, type Playwright, test } from '@playwright/test';
 import pg from 'pg';
-import { apiToken, mcp } from './helpers';
+import { apiToken, mcp, withEnvelopes } from './helpers';
 
 const EN = { 'X-Language': 'en' };
 const PL = { 'X-Language': 'pl' };
@@ -14,6 +14,7 @@ async function person(playwright: Playwright, baseURL: string, headers: Record<s
     data: { email, password: 'correct-horse', name: 'Ola' },
   });
   expect(signUp.ok()).toBe(true);
+  await withEnvelopes(r);
   return r;
 }
 

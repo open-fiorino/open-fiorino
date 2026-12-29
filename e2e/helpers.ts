@@ -40,11 +40,14 @@ export async function signUp(
     data: { email, password: 'correct-horse', name: 'Test' },
   });
   expect(r.ok()).toBe(true);
-  if (budget === 'envelopes') {
-    const saved = await page.request.put('/api/savings', { data: { budget } });
-    expect(saved.ok(), await saved.text()).toBe(true);
-  }
+  if (budget === 'envelopes') await withEnvelopes(page.request);
   return { email };
+}
+
+/** Envelopes for the home of a person signed up straight through the server, as homes had before. */
+export async function withEnvelopes(request: APIRequestContext) {
+  const saved = await request.put('/api/savings', { data: { budget: 'envelopes' } });
+  expect(saved.ok(), await saved.text()).toBe(true);
 }
 
 /** The first account of the test server, made by `admin.setup.ts`. */

@@ -95,7 +95,7 @@ Open <http://localhost:4400>. No file at hand? Upload [this one, with invented t
 - Statements from a mailbox: OpenFiorino reads one folder over IMAP, read-only, and imports CSV, MT940 and XLSX attachments and trade confirmations in PDF (the XTB layout for now), also with a password from the vault. Needs `OPENFIORINO_SECRET_KEY`.
 - Budget of the month: the pace of spending, categories against the usual, payees, and where money came from and went.
 - Envelopes: income divided among coloured envelopes, regular payments and jars, moving money by dragging, amounts proposed from a 3-month average, and shops that go to their envelope by themselves.
-- Saving: envelopes or 50/30/20 as the budget, plus jars for goals (the way to a goal can be shared as a picture), "pay yourself first" and the 52-week challenge, with a preview on your own data before turning one on.
+- Saving: accounts and their sum first; envelopes or 50/30/20 as a budget when wanted (a new home starts without one), plus jars for goals (the way to a goal can be shared as a picture), "pay yourself first" and the 52-week challenge, with a preview on your own data before turning one on.
 - Bills and payments: regular payments found in statements or added by hand, a 30-day calendar, a balance forecast, warnings about higher prices.
 - Sole traders (JDG): how much can safely be paid out, the reserve for taxes and ZUS on the scale, linear tax and lump sum, due dates and leases. The business account stays outside the household budget.
 

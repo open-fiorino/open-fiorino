@@ -721,7 +721,7 @@
   "core.reportsText": "A yearly summary of wealth, income, spending and loans.",
   "core.savedThenFailed": "Saved, but we could not show the result. Refresh the page.",
   "core.savingName": "Saving",
-  "core.savingText": "Accounts and their balances, spending from statements, regular payments and jars; a budget in envelopes if you want one.",
+  "core.savingText": "Accounts and their balances, spending from statements, regular payments and jars, and a budget if you want one.",
   "core.taxName": "Taxes",
   "core.taxText": "PIT-38 (the form for capital gains) from brokerage accounts, counted at NBP rates.",
   "core.toDashboard": "Back to Dashboard",

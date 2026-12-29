@@ -18,7 +18,9 @@ Everything Saving lets set is on this one screen; its other screens have no sett
 
 ## Budget method and add-ons
 
-- Budget: envelopes, 50/30/20 or none, one at a time. Envelopes by default.
+- Budget: envelopes, 50/30/20 or none, one at a time.
+- A new home starts with none. At the start, choosing Saving shows "Planuj też budżet w kopertach", unticked; ticked, the home begins with envelopes. Only the one person of a home that has no budget sees the box; a person who joins changes nothing.
+- Homes from before this choice existed keep envelopes, also those that never opened the settings (migration `new_homes_without_budget`). Moving to another home changes the way of neither.
 - Add-ons go with any budget: jars, "pay yourself first", 52 weeks.
 - Changing the method removes nothing. Envelopes and their amounts stay in the database and look the same after a return.
 

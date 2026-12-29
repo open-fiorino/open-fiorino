@@ -8,6 +8,7 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 
 - **Save without a budget:** pick "No budget" in the settings of Saving and see only your accounts and how much is on them together, without envelopes and categories. Payments become an add-on you can tick. Nothing is deleted: picking envelopes or 50/30/20 again brings everything back, with new transactions already in their categories.
 - **Loan installments stay on the dashboard without a budget:** the card "Ahead" shows the coming installments while Payments are off, each opening its loan.
+- **A new home starts with its accounts only:** a budget in envelopes is one box under Saving at the start, or later in the settings of Saving. Homes from before keep the way of budgeting they had.
 
 ## 0.2.0 (2026-12-29)
 

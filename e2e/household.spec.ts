@@ -15,6 +15,7 @@ import {
   sql,
   upload,
   uploadBank,
+  withEnvelopes,
   xtbFile,
 } from './helpers';
 
@@ -61,6 +62,7 @@ async function person(browser: Browser, name: string, role: Role, householdId?: 
     data: { email: `${randomUUID()}@example.com`, password: 'correct-horse', name },
   });
   expect(r.ok()).toBe(true);
+  await withEnvelopes(page.request);
   const me = await r.json();
   if (householdId) await joinHousehold(page, householdId, role);
   return { name, role, page, id: me.id, householdId: householdId ?? me.householdId };

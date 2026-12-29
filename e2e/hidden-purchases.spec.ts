@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { type APIRequestContext, type Browser, expect, type Page, test } from '@playwright/test';
-import { apiToken, joinHousehold, mcp, sql } from './helpers';
+import { apiToken, joinHousehold, mcp, sql, withEnvelopes } from './helpers';
 
 /**
  * Ola hides two gifts bought last month from Jan. Jan sees them only as "Wydatki osobiste: Ola":
@@ -30,6 +30,7 @@ async function person(browser: Browser, name: string): Promise<Person> {
     data: { email: `${randomUUID()}@example.com`, password: 'correct-horse', name },
   });
   expect(r.ok()).toBe(true);
+  await withEnvelopes(page.request);
   const me = await r.json();
   return { page, id: me.id, householdId: me.householdId };
 }

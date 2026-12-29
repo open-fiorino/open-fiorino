@@ -156,7 +156,9 @@ export class DashboardPage {
   });
   protected readonly starts = computed(() =>
     STARTS.filter((s) => this.features.on(s.feature)).map((s) =>
-      s.feature === 'saving' && !this.features.budgeting() ? { ...s, text: tr('dashboard.startBankPlain') } : s,
+      s.feature === 'saving' && !this.features.budgeting()
+        ? { ...s, text: tr('dashboard.startBankPlain') }
+        : s,
     ),
   );
 }

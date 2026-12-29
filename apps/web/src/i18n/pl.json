@@ -733,7 +733,7 @@
   "core.reportsText": "Roczne podsumowanie majątku, wpływów, wydatków i kredytów.",
   "core.savedThenFailed": "Zapisane, ale nie udało się pokazać wyniku. Odśwież stronę.",
   "core.savingName": "Oszczędzanie",
-  "core.savingText": "Konta i ich salda, wydatki z wyciągów, stałe płatności i skarbonki; jeśli chcesz, także budżet w kopertach.",
+  "core.savingText": "Konta i ich salda, wydatki z wyciągów, stałe płatności i skarbonki, a jeśli chcesz, także budżet.",
   "core.taxName": "Podatki",
   "core.taxText": "PIT-38 z rachunków maklerskich, liczony po kursach NBP.",
   "core.toDashboard": "Wróć na Pulpit",

@@ -91,7 +91,7 @@ export function numberProblem(el: HTMLInputElement): string {
     '(blur)': 'focused.set(false); touched()',
     // While amounts are hidden the text is a blur until the field gets the focus.
     '[style.color]': "veiled() ? 'transparent' : null",
-    '[style.text-shadow]': "veiled() ? '0 0 9px var(--text)' : null",
+    '[style.text-shadow]': "veiled() ? '0 0 var(--amount-blur) var(--text)' : null",
   },
 })
 export class UiNumber implements ControlValueAccessor {

@@ -1,5 +1,21 @@
 @import '@fontsource-variable/geist/wght.css';
 
+/* `•` drawn as blurred digits, so a hidden amount keeps the look of the text around it; see docs/design.md. */
+@font-face {
+  font-family: 'Hidden amount';
+  src: url('/fonts/hidden-amount-400.woff2') format('woff2') tech(color-COLRv1);
+  font-weight: 100 500;
+  font-display: block;
+  unicode-range: U+2022;
+}
+@font-face {
+  font-family: 'Hidden amount';
+  src: url('/fonts/hidden-amount-600.woff2') format('woff2') tech(color-COLRv1);
+  font-weight: 501 900;
+  font-display: block;
+  unicode-range: U+2022;
+}
+
 :root {
   --bg: #f8fafd;
   --card: #fff;
@@ -10,6 +26,8 @@
   --control: #6f7f95;
   --field: #c3d2e3;
   --text: #061b31;
+  /* What the font of hidden amounts blurs by, for fields that blur their own text. */
+  --amount-blur: 0.46em;
   --text-2: #50617a;
   --context: #9aa9bc;
   /* Icons beside sentences. */
@@ -212,9 +230,14 @@ body {
   color: var(--text);
   overflow-wrap: break-word;
   font:
-    400 1rem/1.5 'Geist Variable',
+    400 1rem/1.5 'Hidden amount',
+    'Geist Variable',
     system-ui,
     sans-serif;
+}
+/* The list of a select is drawn by the system, so its hidden amounts keep the mark. */
+option {
+  font-family: 'Geist Variable', system-ui, sans-serif;
 }
 h1,
 h2,

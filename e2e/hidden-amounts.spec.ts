@@ -340,3 +340,51 @@ for (const view of ['/dashboard', '/investments', '/budget'])
     }
     expect(found).toEqual([]);
   });
+
+/** The amount of a seeded transaction in the table of transactions. */
+const amountOf = (page: Page, name: string) =>
+  page.getByRole('row').filter({ hasText: name }).first().locator('ui-amount');
+const blurFont = (page: Page) =>
+  page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].some((f) => f.family.includes('Hidden amount') && f.status === 'loaded');
+  });
+
+test('amounts of different length are blurred digits of one width while hidden', async ({ page, open }) => {
+  await open('/transactions');
+  const width = async (name: string) => (await amountOf(page, name).boundingBox())!.width;
+  expect(Math.abs((await width('NETFLIX')) - (await width('BIEDRONKA')))).toBeGreaterThan(5);
+  await band(page).click();
+  await expect(amountOf(page, 'NETFLIX')).toContainText(MARK);
+  expect(await blurFont(page)).toBe(true);
+  expect(Math.abs((await width('NETFLIX')) - (await width('BIEDRONKA')))).toBeLessThan(0.5);
+  // The blur takes the colour of the amount: a loss stays red.
+  const colour = await amountOf(page, 'NETFLIX')
+    .locator('strong')
+    .evaluate((e) => getComputedStyle(e).color);
+  expect(colour).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+test('a copied amount and its name for screen readers give the mark, not stand-in digits', async ({
+  page,
+  open,
+}) => {
+  await hidden(page);
+  await open('/transactions');
+  const amount = amountOf(page, 'NETFLIX');
+  await expect(amount).toContainText(MARK);
+  await amount.locator('strong').selectText();
+  const copied = await page.evaluate(() => getSelection()!.toString());
+  expect(copied).toContain(MARK);
+  expect(copied).not.toMatch(/\d/);
+  const spoken = await amount.ariaSnapshot();
+  expect(spoken).toContain(MARK);
+  expect(spoken).not.toMatch(/\d/);
+  // Only the font draws the stand-in digits: no text, attribute or generated content holds them.
+  const generated = await amount.evaluate((el) =>
+    [el, ...el.querySelectorAll('*')].flatMap((e) =>
+      ['::before', '::after'].map((p) => getComputedStyle(e, p).content),
+    ),
+  );
+  expect(generated.filter((c) => /\d/.test(c))).toEqual([]);
+});

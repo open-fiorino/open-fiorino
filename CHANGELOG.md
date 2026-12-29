@@ -20,7 +20,7 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 
 ### Home and safety
 
-- **Hide every amount with the eye on the band,** to show a screen or a chart to others: amounts become `••• zł`, while percentages, dates and quotes stay. The choice stays on this device.
+- **Hide every amount with the eye on the band,** to show a screen or a chart to others: amounts look blurred, all of one width, while percentages, dates and quotes stay. The choice stays on this device.
 
 ### For whoever runs it
 

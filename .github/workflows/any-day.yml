@@ -1,0 +1,62 @@
+# Once a week the browser tests on a random day instead of the fixed one, so faults of dates still show. It never
+# stops a merge.
+name: any day
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'A day as YYYY-MM-DD; empty for a random one'
+        required: false
+permissions:
+  contents: read
+jobs:
+  day:
+    runs-on: ubuntu-24.04
+    outputs:
+      day: ${{ steps.pick.outputs.day }}
+    steps:
+      - id: pick
+        env:
+          ASKED: ${{ inputs.day }}
+        run: |
+          day="${ASKED:-$(date -u -d "+$(( (RANDOM << 15 | RANDOM) % 1461 )) days" +%F)}"
+          echo "The browser tests run on $day." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+
+  browser:
+    needs: day
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    env:
+      E2E_DAY: ${{ needs.day.outputs.day }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - name: Install the client of PostgreSQL 18 and ffmpeg
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18 ffmpeg
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run build
+      - run: npm run db
+      - run: npm run e2e -- --workers=2 --shard=${{ matrix.part }}/3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: test-results-${{ needs.day.outputs.day }}-${{ matrix.part }}
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore

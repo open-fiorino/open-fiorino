@@ -22,7 +22,7 @@ test('a click pins the bubble of a chart: larger, with every trade, until it is 
   await expect(page.getByText('Kliknij dzień', { exact: false })).toHaveCount(0);
   const bubble = page.locator('app-result-chart ui-readout');
   const box = (await chart.boundingBox())!;
-  const at = (share: number) => ({ x: Math.max(6, box.width * share), y: box.height / 2 });
+  const at = (share: number) => ({ x: Math.max(1, box.width * share), y: box.height / 2 });
 
   await chart.hover({ position: at(0) });
   await expect(bubble).toContainText('jeszcze 2');

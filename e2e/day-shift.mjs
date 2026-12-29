@@ -14,6 +14,7 @@ export function shiftClock(shift) {
   Shifted.parse = Real.parse;
   Shifted.UTC = Real.UTC;
   Shifted.real = Real;
+  Shifted.shift = shift;
   globalThis.Date = Shifted;
 }
 

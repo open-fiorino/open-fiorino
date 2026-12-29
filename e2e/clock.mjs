@@ -12,7 +12,7 @@ if (process.env.E2E_CLOCK_SHIFT && Number.isFinite(shift)) {
   const query = Client.prototype.query;
   Client.prototype.query = function (config, ...rest) {
     // The shift of the moment: tests of one day move the clock again (`e2e/on-day.ts`).
-    const now = Date.now() - Date.real.now();
+    const now = Date.shift;
     if (typeof config === 'string') return query.call(this, shiftSql(config, now), ...rest);
     if (config && typeof config.text === 'string') config.text = shiftSql(config.text, now);
     return query.call(this, config, ...rest);

@@ -32,6 +32,8 @@ header {
   border-radius: 50%;
   background: var(--glass);
   color: var(--on-neon);
+  /* The band lies in the scroll padding of the page; without this a click would scroll the page to its top. */
+  scroll-margin-block: -200px;
 }
 .amounts:hover {
   background: var(--glass-hover);

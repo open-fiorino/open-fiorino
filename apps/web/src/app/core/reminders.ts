@@ -1,4 +1,5 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { shownAnswer } from './amounts';
 import { Api } from './api';
 import type { FeatureId } from './features';
 import { today } from './today';
@@ -100,7 +101,8 @@ export interface RemindersState {
 @Injectable({ providedIn: 'root' })
 export class Reminders {
   private readonly api = inject(Api);
-  readonly state = signal<RemindersState | null>(null);
+  private readonly answer = signal<RemindersState | null>(null);
+  readonly state = computed(() => shownAnswer(this.answer()));
   /** Why the last reading failed, for `app-failure`. */
   readonly error = signal<unknown>(undefined);
   readonly reload = () => this.load(true);
@@ -111,7 +113,7 @@ export class Reminders {
     if (!force && Date.now() - this.loadedAt < 30_000) return;
     this.loadedAt = Date.now();
     try {
-      this.state.set(await this.api.get<RemindersState>('reminders', { day: today() }));
+      this.answer.set(await this.api.get<RemindersState>('reminders', { day: today() }));
       this.error.set(undefined);
     } catch (e) {
       this.loadedAt = 0;
@@ -153,7 +155,7 @@ export class Reminders {
   }
 
   forget(): void {
-    this.state.set(null);
+    this.answer.set(null);
     this.loadedAt = 0;
   }
 }

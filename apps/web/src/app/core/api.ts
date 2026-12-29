@@ -85,7 +85,7 @@ export class Api {
   get<T>(url: string, query: Query = {}): Promise<T> {
     return firstValueFrom(
       this.http.get<T>(`/api/${url}`, { params: new HttpParams({ fromObject: clean(query) }) }),
-    ).then((answer) => shownAnswer(answer));
+    );
   }
   post<T>(url: string, body: unknown = {}): Promise<T> {
     // A file goes without a key: imports recognise what they already have.

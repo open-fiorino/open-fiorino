@@ -1,0 +1,276 @@
+import { readFileSync } from 'node:fs';
+import { type APIRequestContext, expect, type Page } from '@playwright/test';
+import { flaws, headerFlaws } from './flaws';
+import { noSidewaysScroll, signUp, upload, xtbFile } from './helpers';
+import { SCREENS } from './seed';
+import { test } from './seeded';
+
+const KEY = 'openfiorino.amounts';
+const HIDE = 'Ukryj kwoty';
+const MARK = '•••';
+const MONEY = /[−+-]?\d[\d   ]*(?:,\d+)?\s?(?:zł|PLN|USD|EUR)/g;
+const SHORT = /\d\s?(?:tys\.|mln)/;
+const digits = (s: string) => s.replace(/[^\d,]/g, '').replace(/,0+$/, '');
+/** Amounts of the seeded home as its screens write them, without spaces. */
+const SEEDED = ['1312,4', '123456,78', '219200', '1380000', '1725000', '1999999,99', '98765,43', '23456,78'];
+
+/** Amounts typed into the texts of the app, such as legal limits: they say nothing about the person. */
+const TEXTS = new Set(
+  ['apps/web/src/i18n/pl.json', 'apps/api/src/i18n/pl.json'].flatMap((file) =>
+    [...readFileSync(file, 'utf8').matchAll(MONEY)].map((m) => digits(m[0])),
+  ),
+);
+
+/** Quotes and prices of shares: public numbers that stay. */
+async function quotes(request: APIRequestContext): Promise<Set<string>> {
+  const out = new Set<string>();
+  const walk = (x: unknown, key = '') => {
+    if (typeof x === 'number' && /price|close/i.test(key))
+      out.add(digits(x.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
+    else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) walk(v, k);
+  };
+  for (const url of ['/api/investments/portfolio', '/api/investments/operations?pageSize=100'])
+    walk(await (await request.get(url)).json());
+  return out;
+}
+
+/** Every text a person or a screen reader gets: text, SVG, names, titles and the title of the page. */
+const pageTexts = (page: Page) =>
+  page.evaluate(() => {
+    const out = [document.title];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode())
+      if (!walker.currentNode.parentElement?.closest('style, script'))
+        out.push(walker.currentNode.textContent!);
+    for (const el of document.querySelectorAll('*'))
+      for (const a of el.attributes)
+        if (
+          /^(aria-|title$|alt$|placeholder$|data-|content$|value$)/.test(a.name) &&
+          !(el instanceof HTMLInputElement)
+        )
+          out.push(a.value);
+    return out.filter((t) => /\d/.test(t));
+  });
+
+function leaks(texts: string[], allowed: Set<string>): string[] {
+  return texts.filter((t) => {
+    const flat = t.replace(/[\s  ]/g, '');
+    return (
+      SHORT.test(t) ||
+      SEEDED.some((s) => flat.includes(s)) ||
+      [...t.matchAll(MONEY)].some((m) => !allowed.has(digits(m[0])))
+    );
+  });
+}
+
+const hidden = (page: Page) => page.addInitScript((key) => localStorage.setItem(key, 'hidden'), KEY);
+const band = (page: Page) => page.getByRole('button', { name: HIDE });
+
+for (const view of SCREENS) {
+  test(`${view} shows no amount of the home while amounts are hidden`, async ({ page, open }) => {
+    const allowed = new Set([...TEXTS, ...(await quotes(page.request))]);
+    await hidden(page);
+    await open(view);
+    if (view !== '/start') await expect(band(page)).toHaveAttribute('aria-pressed', 'true');
+    expect(leaks(await pageTexts(page), allowed)).toEqual([]);
+  });
+}
+
+test('percentages and public quotes stay while amounts are hidden', async ({ page, open }) => {
+  const prices = [...(await quotes(page.request))];
+  await hidden(page);
+  await open('/investments/assets');
+  const texts = (await pageTexts(page)).join('\n');
+  expect(texts).toMatch(/[+−]?\d+,\d%/);
+  expect(prices.some((p) => texts.replace(/[\s ]/g, '').includes(`${p}zł`))).toBe(true);
+  await expect(page.getByText(/•••\s*zł/).first()).toBeVisible();
+  await open('/dashboard');
+  expect((await pageTexts(page)).join('\n')).toMatch(/\d+,\d%/);
+});
+
+test('hidden amounts stay hidden after a reload without a frame of them, and only on this device', async ({
+  page,
+  open,
+  browser,
+  home,
+}) => {
+  await open('/dashboard');
+  const shown = [...new Set((await pageTexts(page)).flatMap((t) => [...t.matchAll(MONEY)].map((m) => m[0])))]
+    .filter((m) => !TEXTS.has(digits(m)) && digits(m) !== '0')
+    .slice(0, 12);
+  expect(shown.length).toBeGreaterThan(2);
+  await band(page).click();
+  await expect(band(page)).toHaveAttribute('aria-pressed', 'true');
+  await page.addInitScript((amounts) => {
+    const seen: string[] = [];
+    (window as unknown as { seen: string[] }).seen = seen;
+    const look = (text: string | null) => {
+      for (const a of amounts) if (text?.includes(a)) seen.push(a);
+    };
+    new MutationObserver((changes) => {
+      for (const c of changes) {
+        if (c.type === 'attributes') look((c.target as Element).getAttribute(c.attributeName!));
+        else if (c.type === 'characterData') look(c.target.textContent);
+        else for (const n of c.addedNodes) look(n.textContent);
+      }
+      look(document.title);
+    }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+  }, shown);
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await expect(band(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(MARK).first()).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([]);
+
+  const other = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    storageState: home.state,
+  });
+  const there = await other.newPage();
+  await there.goto('/dashboard');
+  await expect(there.getByRole('button', { name: HIDE })).toHaveAttribute('aria-pressed', 'false');
+  await expect(there.getByText(shown[0]!).first()).toBeVisible();
+  await other.close();
+
+  await band(page).click();
+  await expect(page.getByText(shown[0]!).first()).toBeVisible();
+});
+
+test('toggling keeps what is typed in a form and the place on the page', async ({ page, open }) => {
+  await open('/loans/new');
+  const name = page.getByLabel('Nazwa', { exact: true });
+  await name.fill('Kredyt na dom Oli');
+  const amount = page.getByLabel('Kwota kredytu');
+  await amount.fill('350000');
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  const place = async () => (await amount.boundingBox())!.y;
+  const at = await place();
+  await band(page).click();
+  await expect(band(page)).toHaveAttribute('aria-pressed', 'true');
+  expect(Math.abs((await place()) - at)).toBeLessThan(2);
+  await expect(name).toHaveValue('Kredyt na dom Oli');
+  await expect(amount).toHaveValue('350000');
+  await band(page).click();
+  await expect(band(page)).toHaveAttribute('aria-pressed', 'false');
+  expect(Math.abs((await place()) - at)).toBeLessThan(2);
+  await expect(name).toHaveValue('Kredyt na dom Oli');
+});
+
+/** Each kind of chart with axes or bubbles, on a screen of the seeded home. */
+const CHARTS: [view: string, chart: string][] = [
+  ['/investments', 'ui-time-chart'],
+  ['/reports', 'ui-bar-chart'],
+  ['/dashboard', 'ui-pace-chart'],
+  ['/budget', 'ui-sankey'],
+  ['/investments/assets?view=map', 'ui-treemap'],
+  ['/loans/plan', 'ui-compare-bars'],
+  ['/budget/spending', 'ui-ring'],
+];
+
+test('axes and bubbles of every kind of chart show the mark', async ({ page, open }) => {
+  const allowed = new Set([...TEXTS, ...(await quotes(page.request))]);
+  await hidden(page);
+  const found: string[] = [];
+  for (const [view, kind] of CHARTS) {
+    await open(view);
+    const chart = page.locator(kind).first();
+    await chart.scrollIntoViewIfNeeded();
+    const box = await chart.boundingBox();
+    if (box) await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.4);
+    await page.waitForTimeout(150);
+    const texts = await chart.evaluate((el) => {
+      const out = [el.textContent ?? ''];
+      for (const e of [el, ...el.querySelectorAll('*')])
+        for (const a of e.attributes) if (/^(aria-|title$)/.test(a.name)) out.push(a.value);
+      return out;
+    });
+    const all = texts.join(' ');
+    if (!all.includes(MARK)) found.push(`${view} ${kind}: no mark`);
+    for (const t of leaks(texts, allowed)) found.push(`${view} ${kind}: ${t.slice(0, 120)}`);
+  }
+  expect(found).toEqual([]);
+});
+
+test('a reminder and a notice with an amount from the server show the mark', async ({ page }) => {
+  await signUp(page);
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  await page.request.post('/api/bills', {
+    data: { name: 'Prąd', kind: 'payment', amount: 4321.09, cycle: 'monthly', anchor: tomorrow },
+  });
+  await upload(
+    page.request,
+    xtbFile([
+      ['Stock purchase', 'CCC.PL', '2026-01-05T10:00:00', -500, 'OPEN BUY 5 @ 100.00'],
+      ['Stock sale', 'CCC.PL', '2026-03-02T10:00:00', 1200, 'CLOSE BUY 8 @ 150.00'],
+    ]),
+  );
+  await page.goto('/dashboard');
+  const reminder = page.locator('app-todo-row').filter({ hasText: 'Prąd' });
+  await expect(reminder).toContainText('4 321,09');
+  await band(page).click();
+  await expect(reminder).toContainText(/•••\szł/);
+  await expect(page.getByText('4 321,09')).toHaveCount(0);
+
+  await page.goto('/tax?year=2026');
+  await expect(page.getByText(`Sprzedaż ${MARK} szt. bez zakupu ${MARK} szt.`)).toBeVisible();
+  await band(page).click();
+  await expect(page.getByText('Sprzedaż 8 szt. bez zakupu 3 szt.')).toBeVisible();
+  // Programs without the app get plain sentences.
+  const plain = JSON.stringify(await (await page.request.get('/api/tax/pit38/2026')).json());
+  expect(plain).toContain('Sprzedaż 8 szt. bez zakupu 3 szt.');
+});
+
+test('a blurred field shows its value on focus and saves the right amount @phone', async ({ page }) => {
+  await signUp(page);
+  await hidden(page);
+  await page.goto('/savings?method=jars');
+  await page.getByTestId('preview').getByRole('button', { name: 'Włącz dodatek' }).click();
+  await page.goto('/savings/jars');
+  await page.locator('ui-empty').getByRole('button', { name: 'Dodaj skarbonkę' }).click();
+  const form = page.getByRole('dialog', { name: 'Nowa skarbonka' });
+  await form.getByLabel('Na co').fill('Rower');
+  const target = form.getByLabel('Cel');
+  await target.fill('2400');
+  await form.getByLabel('Już odłożone').fill('300');
+  const look = () => target.evaluate((e) => getComputedStyle(e).color);
+  expect(await look()).toBe('rgba(0, 0, 0, 0)');
+  await target.focus();
+  expect(await look()).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(target).toHaveValue('2400');
+  await form.getByRole('button', { name: 'Dodaj skarbonkę' }).click();
+  await expect(page.getByText('Skarbonka Rower dodana.')).toBeVisible();
+  await expect(page.getByTestId('jar-Rower')).toContainText(`${MARK} zł`);
+  const jars = (await (await page.request.get('/api/savings/jars')).json()).items;
+  expect(jars[0]).toMatchObject({ target: 2400, saved: 300 });
+});
+
+test('the share window offers only percentages while amounts are hidden', async ({ page, open }) => {
+  await hidden(page);
+  await open('/investments/results');
+  await page
+    .getByRole('button', { name: /^Udostępnij/ })
+    .first()
+    .click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Kwoty są ukryte, więc karta pokaże tylko procenty.')).toBeVisible();
+  await expect(dialog.getByRole('radio', { name: 'Kwoty' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Kwoty' })).toHaveCount(0);
+});
+
+for (const view of ['/dashboard', '/investments', '/budget'])
+  test(`${view} holds at 390 and 1280 px while amounts are hidden`, async ({ page, open }) => {
+    await hidden(page);
+    const found: string[] = [];
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(view);
+      found.push(
+        ...[...(await page.evaluate(flaws)), ...(await page.evaluate(headerFlaws))].map(
+          (f) => `@${width}: ${f}`,
+        ),
+      );
+      await noSidewaysScroll(page);
+    }
+    expect(found).toEqual([]);
+  });

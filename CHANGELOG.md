@@ -4,6 +4,8 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 
 ## Unreleased
 
+## 0.2.0 (2026-12-29)
+
 ### Saving
 
 - **Connecting a bank comes first on Import,** marked as recommended, once the server is ready for it.

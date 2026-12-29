@@ -92,6 +92,12 @@ describe('groups', () => {
     expect(g.map((x) => x.id)).toEqual(['instruments', 'loans']);
   });
 
+  it('leaves out envelopes without a budget, but keeps transactions', () => {
+    const g = groups('kino', ITEMS, FOUND, { ...ALL, uses: (m) => m !== 'budget' });
+    expect(g.map((x) => x.id)).not.toContain('envelopes');
+    expect(g.map((x) => x.id)).toContain('transactions');
+  });
+
   it('labels a transaction by its description, then the counterparty, then a placeholder', () => {
     const t = FOUND.transactions[0];
     const found = {

@@ -4,6 +4,7 @@ import { Access, type Member, originHidden, seesHomeBills, seesPersonal } from '
 import { Db } from '../db/db.service.js';
 import { type Choices, choose, type Counts, FEATURES, type FeatureId, later, resolve } from './engine.js';
 import { problem } from '../i18n/texts.js';
+import { type Budget, paysBills } from '../savings/engine.js';
 
 const Card = z.string().regex(/^[a-z0-9-]{1,40}$/);
 export const Dashboard = z.object({
@@ -63,14 +64,13 @@ export class LayoutService {
     return this.get(m);
   }
 
-  /** What of the saving methods has an entry in the menu: the budget in use, and jars when they are on. */
-  private async saving(m: Member): Promise<{ budget: 'envelopes' | '503020'; jars: boolean }> {
-    return (
-      (await this.db.one<{ budget: 'envelopes' | '503020'; jars: boolean }>(
-        'SELECT budget, jars FROM saving_methods WHERE household_id = $1',
-        [m.householdId],
-      )) ?? { budget: 'envelopes', jars: false }
+  /** What of the saving methods has an entry in the menu: the budget in use, jars and payments when they are on. */
+  private async saving(m: Member): Promise<{ budget: Budget; jars: boolean; bills: boolean }> {
+    const row = await this.db.one<{ budget: Budget; jars: boolean; bills: boolean }>(
+      'SELECT budget, jars, bills FROM saving_methods WHERE household_id = $1',
+      [m.householdId],
     );
+    return row ? { ...row, bills: paysBills(row) } : { budget: 'envelopes', jars: false, bills: true };
   }
 
   private async row(m: Member): Promise<Row> {

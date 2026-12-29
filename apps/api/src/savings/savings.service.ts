@@ -20,6 +20,7 @@ import {
   type Kind,
   KINDS,
   payFirst,
+  paysBills,
   type Ratio,
   shares,
   split,
@@ -39,6 +40,7 @@ export const MethodsPatch = z
     needs: percent,
     wants: percent,
     jars: z.boolean(),
+    bills: z.boolean(),
     payFirst: z.boolean(),
     payFirstPercent: z.number(says('savings.givePercent')).int(says('savings.wholePercent')).min(1).max(90),
     payFirstDay: z.number(says('savings.giveDay')).int(says('savings.giveDayOfMonth')).min(1).max(31),
@@ -60,6 +62,8 @@ export interface Methods {
   needs: number;
   wants: number;
   jars: boolean;
+  /** Payments without a budget; with one they are always there. */
+  bills: boolean;
   payFirst: boolean;
   payFirstPercent: number;
   payFirstDay: number;
@@ -75,6 +79,7 @@ const DEFAULTS: Methods = {
   needs: 50,
   wants: 30,
   jars: false,
+  bills: false,
   payFirst: false,
   payFirstPercent: 20,
   payFirstDay: 10,
@@ -90,6 +95,7 @@ const COLUMNS: Record<keyof MethodsPatch, string> = {
   needs: 'needs',
   wants: 'wants',
   jars: 'jars',
+  bills: 'bills',
   payFirst: 'pay_first',
   payFirstPercent: 'pay_first_percent',
   payFirstDay: 'pay_first_day',
@@ -98,7 +104,7 @@ const COLUMNS: Record<keyof MethodsPatch, string> = {
   week52Down: 'week52_down',
 };
 
-const SELECT = `budget, needs, wants, jars, pay_first AS "payFirst", pay_first_percent AS "payFirstPercent",
+const SELECT = `budget, needs, wants, jars, bills, pay_first AS "payFirst", pay_first_percent AS "payFirstPercent",
   pay_first_day AS "payFirstDay", to_char(pay_first_done, 'YYYY-MM') AS "payFirstDone", week52,
   week52_start AS "week52Start", week52_down AS "week52Down", week52_done AS "week52Done"`;
 
@@ -207,7 +213,12 @@ export class SavingsService {
     return {
       budget: methods.budget,
       ratio: { needs: methods.needs, wants: methods.wants },
-      addOns: { jars: methods.jars, payFirst: methods.payFirst, week52: methods.week52 },
+      addOns: {
+        jars: methods.jars,
+        payFirst: methods.payFirst,
+        week52: methods.week52,
+        bills: paysBills(methods),
+      },
       split: splitNow,
       jars: jars?.totals ?? null,
       payFirst:

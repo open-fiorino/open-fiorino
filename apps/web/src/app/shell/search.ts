@@ -204,6 +204,7 @@ export class Search {
   protected readonly results = computed(() =>
     groups(this.text(), this.screens(), this.query() ? this.last() : undefined, {
       on: (f) => this.features.on(f),
+      uses: (m) => this.features.uses(m),
     }),
   );
   protected readonly hits = computed(() => this.results().flatMap((g) => g.hits));

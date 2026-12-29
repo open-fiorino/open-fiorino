@@ -83,13 +83,16 @@ export interface DashboardLayout {
   hidden: string[];
 }
 
-/** An entry of the menu that depends on the saving method of the household, or on badges being shown. */
-export type Method = 'envelopes' | '503020' | 'jars' | 'badges';
+/**
+ * An entry of the menu that depends on the saving method of the household, or on badges being shown.
+ * `budget`: any budget, not none; `bills`: payments, part of any budget and an add-on without one.
+ */
+export type Method = 'envelopes' | '503020' | 'budget' | 'jars' | 'bills' | 'badges';
 
 export interface Layout {
   features: Record<FeatureId, FeatureState>;
   dashboard: DashboardLayout | null;
-  saving: { budget: 'envelopes' | '503020'; jars: boolean };
+  saving: { budget: 'envelopes' | '503020' | 'none'; jars: boolean; bills: boolean };
   badges: boolean;
 }
 
@@ -117,8 +120,16 @@ export class Features {
   uses(method: Method | undefined): boolean {
     if (method === 'badges') return this.layout()?.badges ?? true;
     const saving = this.layout()?.saving;
-    return !method || !saving || (method === 'jars' ? saving.jars : saving.budget === method);
+    if (!method || !saving) return true;
+    if (method === 'budget') return saving.budget !== 'none';
+    if (method === 'jars' || method === 'bills') return saving[method] ?? true;
+    return saving.budget === method;
   }
+
+  /** The household keeps a budget: envelopes or 50/30/20. */
+  readonly budgeting = computed(() => this.uses('budget'));
+  /** Payments show: with any budget, and without one when ticked. */
+  readonly bills = computed(() => this.uses('bills'));
 
   async load(): Promise<void> {
     try {

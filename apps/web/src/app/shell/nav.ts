@@ -24,6 +24,8 @@ export interface NavItem {
   live?: boolean;
   /** Query parameters kept while moving between its views, and between entries with the same list. */
   keep?: string[];
+  /** Screens it is the current entry of while their own entry is hidden, such as all transactions without a budget. */
+  holds?: string[];
 }
 
 /** Views of the screens, the first at the screen's own address; at most four. */
@@ -86,12 +88,19 @@ export const NAV: NavGroup[] = [
     pillar: 'saving',
     feature: 'saving',
     items: [
-      { path: '/accounts', label: tr('common.accounts'), icon: 'bank', feature: 'saving' },
+      {
+        path: '/accounts',
+        label: tr('common.accounts'),
+        icon: 'bank',
+        feature: 'saving',
+        holds: ['/transactions'],
+      },
       {
         path: '/budget',
         label: tr('common.budget'),
         icon: 'budget',
         feature: 'saving',
+        method: 'budget',
         views: BUDGET_VIEWS,
         keep: ['month'],
       },
@@ -108,12 +117,14 @@ export const NAV: NavGroup[] = [
         label: tr('common.transactions'),
         icon: 'transactions',
         feature: 'saving',
+        method: 'budget',
       },
       {
         path: '/bills',
         label: tr('bills.heading'),
         icon: 'payments',
         feature: 'saving',
+        method: 'bills',
         views: BILL_VIEWS,
       },
       { path: '/savings/jars', label: tr('common.jars'), icon: 'jar', feature: 'saving', method: 'jars' },
@@ -224,7 +235,9 @@ export function currentOf(url: string, items: NavItem[]): string | null {
     items
       .map((i) => i.path)
       .filter((p) => at(url, p))
-      .sort((a, b) => b.length - a.length)[0] ?? null
+      .sort((a, b) => b.length - a.length)[0] ??
+    items.find((i) => i.holds?.some((p) => at(url, p)))?.path ??
+    null
   );
 }
 

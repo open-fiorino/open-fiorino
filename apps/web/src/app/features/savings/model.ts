@@ -1,7 +1,7 @@
 import { tr } from '../../core/i18n';
 import { longMonth, money, plural } from '../../ui';
 
-export type Budget = 'envelopes' | '503020';
+export type Budget = 'envelopes' | '503020' | 'none';
 export type AddOn = 'jars' | 'payFirst' | 'week52';
 export type MethodId = Budget | AddOn;
 export type Kind = 'need' | 'want';
@@ -11,6 +11,8 @@ export interface Methods {
   needs: number;
   wants: number;
   jars: boolean;
+  /** Payments without a budget; with one they are always there. */
+  bills: boolean;
   payFirst: boolean;
   payFirstPercent: number;
   payFirstDay: number;

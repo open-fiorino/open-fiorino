@@ -1,4 +1,4 @@
-import type { FeatureId } from '../core/features';
+import type { FeatureId, Method } from '../core/features';
 import { day, money, plain } from '../ui';
 import type { NavItem } from './nav';
 import { tr } from '../core/i18n';
@@ -35,6 +35,8 @@ export interface HitGroup {
   heading: string;
   /** The pillar of the screen it leads to; hidden like that screen while it is off. */
   feature?: FeatureId;
+  /** The saving method its screen needs; hidden while the household does not use it. */
+  method?: Method;
   hits: Hit[];
 }
 
@@ -63,7 +65,7 @@ export function groups(
   q: string,
   items: NavItem[],
   found: Found | undefined,
-  { on }: { on: (f: FeatureId) => boolean },
+  { on, uses = () => true }: { on: (f: FeatureId) => boolean; uses?: (m: Method) => boolean },
 ): HitGroup[] {
   const text = q.trim();
   const out: HitGroup[] = [
@@ -110,6 +112,7 @@ export function groups(
       {
         id: 'envelopes',
         feature: 'saving',
+        method: 'budget',
         heading: tr('common.envelopes'),
         hits: found.envelopes.map((e) => ({
           id: `e-${e.id}`,
@@ -154,5 +157,5 @@ export function groups(
       },
     );
   }
-  return out.filter((g) => g.hits.length && (!g.feature || on(g.feature)));
+  return out.filter((g) => g.hits.length && (!g.feature || on(g.feature)) && (!g.method || uses(g.method)));
 }

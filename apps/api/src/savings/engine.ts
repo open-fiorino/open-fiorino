@@ -1,10 +1,13 @@
 import { shiftMonth } from '../common/dates.js';
 import { fromGrosze, grosze } from '../common/money.js';
 
-export const BUDGETS = ['envelopes', '503020'] as const;
+export const BUDGETS = ['envelopes', '503020', 'none'] as const;
 export type Budget = (typeof BUDGETS)[number];
 export const KINDS = ['need', 'want'] as const;
 export type Kind = (typeof KINDS)[number];
+
+/** Payments are a part of any budget; without one they are an add-on. */
+export const paysBills = (m: { budget: Budget; bills: boolean }) => m.budget !== 'none' || m.bills;
 
 /** Months from `a` to `b` (`YYYY-MM`); negative when `b` is earlier. */
 export function monthsBetween(a: string, b: string): number {

@@ -10,23 +10,25 @@ Find your task:
 
 ## Installing the app for a person
 
-Steps and a table of problems: [README.md](README.md#installation). In short:
+Steps and a table of problems: [README.md](README.md#installation). In short, in an empty folder:
 
 ```bash
 docker compose version              # must be 2 or newer
-docker compose up -d                # the first start builds the app: up to several minutes
+curl -fsSLO https://github.com/open-fiorino/open-fiorino/releases/latest/download/compose.yml
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env     # once, before the first start
+docker compose up -d
 curl -s http://localhost:4400/api/health   # {"ok":true} when it is ready
 ```
 
 Then the person opens <http://localhost:4400> and creates the first account.
 
-- Check for 2 GB of free memory: the first start builds the app and is killed with less.
+- Look first whether the app is already there: `docker volume ls | grep openfiorino`. If it is, update it instead; a new password would not fit its database.
 - Ask before you start: only this computer, or the whole home network? The second needs `.env` with `OPENFIORINO_BIND=0.0.0.0` and `PUBLIC_URL`.
-- Set `POSTGRES_PASSWORD` before the first start or not at all: the database keeps the first one.
+- Never change `POSTGRES_PASSWORD` after the first start: the database keeps the first one.
 - Let the person type their own password in the browser. Do not create the account for them and do not ask for the password.
 - Never open the port to the internet. For access from outside use a VPN or a proxy with HTTPS ([SECURITY.md](SECURITY.md#what-depends-on-you)).
 - Never run `docker compose down -v`, `docker volume rm` or `openfiorino restore` unless the person asked for it and knows it deletes data.
-- The app copies its database every day and before an update into the volume `backups` (`openfiorino backups` lists them). Keep a copy on another disk too: `docker compose exec -T app openfiorino backup > openfiorino.dump`. Update: `git pull && docker compose up -d --build`.
+- The app copies its database every day and before an update into the volume `backups` (`openfiorino backups` lists them). Keep a copy on another disk too: `docker compose exec -T app openfiorino backup > openfiorino.dump`. Update: read the lines **To do:** in [CHANGELOG.md](CHANGELOG.md), then `docker compose pull && docker compose up -d`. Going back: [docs/image.md](docs/image.md#going-back).
 - Problems: `docker compose ps`, then `docker compose logs app --tail 50`.
 - Optional features (mailbox, connections with banks, bond tables, WIBOR, the register of property prices) are off. Each is one setting in [.env.example](.env.example); say what leaves the server before you turn one on ([SECURITY.md](SECURITY.md#what-leaves-the-server)).
 

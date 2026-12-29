@@ -2,74 +2,30 @@
 
 The app is one image and one PostgreSQL 18 database. The image holds everything it needs, so the machine that runs it needs neither the code nor Node.
 
-## Making it
+How to install and update it, step by step: [README.md](../README.md#installation). Here is the rest.
+
+## Where it is
+
+| What | Where |
+|---|---|
+| the newest version | `ghcr.io/open-fiorino/openfiorino:latest` |
+| a chosen version | `ghcr.io/open-fiorino/openfiorino:0.1.0` |
+| all versions | the [registry of the repository](https://github.com/open-fiorino/open-fiorino/pkgs/container/openfiorino) |
+| `compose.yml` and `env.example` of each version | its [release](https://github.com/open-fiorino/open-fiorino/releases) |
+
+It is made for amd64 and arm64, and downloading needs no account. The standard labels tell the version and the commit, and so does the app:
 
 ```bash
-npm run image      # openfiorino:<version of package.json>
+docker compose exec app openfiorino version
 ```
 
-It refuses when something is not committed and when the version is already made from another commit, so a version always means the same code. The standard labels of the image tell both, and so does the app:
+`compose.yml` of a release takes `latest`, or the version written in `.env` as `OPENFIORINO_VERSION`.
 
-```bash
-docker image inspect --format '{{json .Config.Labels}}' openfiorino:0.1.0
-docker run --rm openfiorino:0.1.0 openfiorino version
-```
-
-Published versions are in the [registry of the repository](https://github.com/open-fiorino/open-fiorino/pkgs/container/openfiorino), for amd64 and arm64. In the `compose.yml` below write `ghcr.io/open-fiorino/openfiorino:0.1.0` as the image; then nothing has to be built.
-
-To move the image to another machine without a registry: `docker save openfiorino:0.1.0 | ssh nas docker load`.
-
-## Running it
-
-In an empty folder make `compose.yml`:
-
-```yaml
-name: openfiorino
-services:
-  app:
-    image: openfiorino:0.1.0
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    env_file: .env
-    environment:
-      DATABASE_URL: postgres://openfiorino:${POSTGRES_PASSWORD}@db:5432/openfiorino
-    ports: ['127.0.0.1:4400:4400']
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ['no-new-privileges:true']
-    mem_limit: 800m
-    volumes: ['backups:/backups']
-  db:
-    image: postgres:18-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: openfiorino
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: openfiorino
-    volumes: ['db:/var/lib/postgresql']
-    healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'openfiorino', '-h', '127.0.0.1']
-      interval: 5s
-      retries: 30
-volumes:
-  db:
-  backups:
-```
-
-and `.env` beside it:
-
-```bash
-POSTGRES_PASSWORD=<letters and digits, chosen once>
-PUBLIC_URL=http://localhost:4400
-```
-
-Then `docker compose up -d` and open the address. The first account closes sign-up for others.
+To move the image to a machine without internet: `docker save ghcr.io/open-fiorino/openfiorino:0.1.0 | ssh nas docker load`.
 
 ## Settings
 
-All of them are variables of the environment. [.env.example](../.env.example) describes those people change: who may sign up and how they sign in, the provider, the mailbox, outside rates. A line there may be left out or empty for its default, apart from `SIGN_IN_METHODS`, which may not be empty. `OPENFIORINO_BIND`, `OPENFIORINO_PORT` and `POSTGRES_PASSWORD` there belong to the `compose.yml` of the code, not to the app.
+All of them are variables of the environment. [.env.example](../.env.example) describes those people change: who may sign up and how they sign in, the provider, the mailbox, outside rates. A line there may be left out or empty for its default, apart from `SIGN_IN_METHODS`, which may not be empty. `OPENFIORINO_BIND`, `OPENFIORINO_PORT` and `POSTGRES_PASSWORD` there belong to `compose.yml`, not to the app.
 
 | Only for the image | Meaning |
 |---|---|
@@ -93,23 +49,57 @@ A setting that cannot work stops the start with one sentence in `docker compose 
 
 ## Updating
 
-1. Put the new version in `compose.yml` and run `docker compose up -d`.
-2. Before migrations change the database the app copies it into `/backups`; when that copy fails it does not start and changes nothing. `docker compose logs app` names the copy and the migrations.
-3. The app brings the database up to date before it starts to listen.
+`docker compose pull && docker compose up -d`. What happens then:
 
-A `compose.yml` without the volume `backups` gets no copy: make one by hand first, `docker compose exec -T app openfiorino backup > before.dump`.
+1. Before migrations change the database the app copies it into `/backups`; when that copy fails it does not start and changes nothing. `docker compose logs app` names the copy and the migrations.
+2. The app brings the database up to date before it starts to listen. A migration that fails leaves the database as it was before that migration, and the app does not start.
+
+A `compose.yml` of your own without the volume `backups` gets no copy: make one by hand first, `docker compose exec -T app openfiorino backup > before.dump`.
 
 An installation from before the name OpenFiorino moves differently: [administration.md](administration.md#moving-from-bilans).
 
-Migrations go only forward. An older app refuses a newer database and changes nothing in it. To go back, put the earlier version in `compose.yml` and restore the copy made before the update (`openfiorino backups` names it):
+## Going back
+
+Migrations go only forward: an older app refuses a newer database and changes nothing in it. So the database goes back with the app, to the copy made before the update. **What was typed in after the update is lost.**
+
+1. Find the copy, the newest one with the reason `before update`. When the update made none, it did not change the database: leave out `restore` in step 3.
+
+   ```bash
+   docker compose exec app openfiorino backups
+   ```
+
+2. Put the earlier version in `.env`:
+
+   ```bash
+   OPENFIORINO_VERSION=0.1.0
+   ```
+
+3. Bring the copy in and start:
+
+   ```bash
+   docker compose stop app
+   docker compose pull app
+   docker compose run --rm app openfiorino restore <name> --yes
+   docker compose up -d
+   ```
+
+To follow the newest version again, remove the line from `.env`.
+
+## From the code to the image
+
+Both ways use the same names, so the data stay where they are:
+
+1. In the folder with the code: `docker compose down`, without `-v`.
+2. In a new folder: `compose.yml` of the [release](https://github.com/open-fiorino/open-fiorino/releases) and the `.env` from the folder with the code, if there was one. A new password would not fit the database.
+3. `docker compose up -d`. The image must not be older than the code was.
+
+## Making it
 
 ```bash
-docker compose stop app
-docker compose run --rm app openfiorino restore <name> --yes    # or: run --rm -T app openfiorino restore --yes < before.dump
-docker compose up -d
+npm run image      # openfiorino:<version of package.json>
 ```
 
-A migration that fails leaves the database as it was before that migration, and the app does not start.
+It refuses when something is not committed and when the version is already made from another commit, so a version always means the same code. How a version is published: [CONTRIBUTING.md](../CONTRIBUTING.md#releasing-a-version).
 
 ## What may change between versions
 
@@ -119,6 +109,6 @@ The version is `major.minor.patch`. While it begins with 0, a new middle number 
 |---|---|
 | patch | corrections; nothing to do |
 | minor | new screens, settings with defaults, migrations |
-| major | a setting removed or with another meaning, another version of PostgreSQL, another port; what to do is written in the message of the version tag |
+| major | a setting removed or with another meaning, another version of PostgreSQL, another port; what to do is in the changelog, in lines that begin with **To do:** |
 
 Kept within a major version: names of settings, the port, the address of health, the commands and their codes at the end, and that a copy made by an earlier version can be restored.

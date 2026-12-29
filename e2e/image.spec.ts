@@ -92,15 +92,91 @@ exit 1
   }
 });
 
-/** `scripts/check-tag.mjs`, run before a tag publishes an image. */
-test('only a tag equal to the version publishes an image', () => {
-  const { version } = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
-  const check = (tag: string) => spawnSync(process.execPath, ['scripts/check-tag.mjs', tag]).status;
-  expect(check(`v${version}`)).toBe(0);
-  for (const tag of [version, `v${version}1`, 'v99.0.0', '']) expect(check(tag), tag).toBe(1);
+/** `npm run release` in a small repository of its own. */
+test('a release takes what is new in the changelog under a higher number', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'openfiorino-release-'));
+  const env = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_AUTHOR_NAME: 'Ola',
+    GIT_AUTHOR_EMAIL: 'ola@example.com',
+    GIT_COMMITTER_NAME: 'Ola',
+    GIT_COMMITTER_EMAIL: 'ola@example.com',
+  };
+  const run = (program: string, ...args: string[]) => {
+    const r = spawnSync(program, args, { cwd: dir, env, encoding: 'utf8' });
+    return { code: r.status, said: r.stdout + r.stderr };
+  };
+  const release = (what = '') => run(process.execPath, 'scripts/release.mjs', what);
+  const read = (file: string) => readFileSync(join(dir, file), 'utf8');
+  const write = (file: string, text: string) => writeFileSync(join(dir, file), text);
+  const versions = () => {
+    const lock = JSON.parse(read('package-lock.json'));
+    return [JSON.parse(read('package.json')).version, lock.version, lock.packages[''].version];
+  };
+  const add = (line: string) => {
+    write('CHANGELOG.md', read('CHANGELOG.md').replace('## Unreleased\n', `## Unreleased\n\n- ${line}\n`));
+    expect(run('git', 'commit', '-qam', 'feat: x').code).toBe(0);
+  };
+  try {
+    mkdirSync(join(dir, 'scripts'));
+    for (const f of ['release.mjs', 'changelog.mjs']) cpSync(`scripts/${f}`, join(dir, 'scripts', f));
+    write('package.json', JSON.stringify({ name: 'x', version: '0.1.0' }));
+    write('package-lock.json', JSON.stringify({ version: '0.1.0', packages: { '': { version: '0.1.0' } } }));
+    write('CHANGELOG.md', '# Changelog\n\n## Unreleased\n\n- First\n');
+    run('git', 'init', '-q');
+    run('git', 'add', '-A');
+    run('git', 'commit', '-qm', 'chore: start');
+
+    for (const wrong of ['', 'big', 'v0.2.0', '0.0.9']) expect(release(wrong).code, wrong).toBe(1);
+    write('package.json', JSON.stringify({ name: 'y', version: '0.1.0' }));
+    expect(release('0.1.0')).toMatchObject({ code: 1, said: expect.stringContaining('not committed') });
+    run('git', 'checkout', '-q', 'package.json');
+
+    // The first release takes the number there is; the second time it is taken.
+    expect(release('0.1.0')).toMatchObject({ code: 0, said: expect.stringContaining('0.1.0 is ready') });
+    expect(versions()).toEqual(['0.1.0', '0.1.0', '0.1.0']);
+    expect(read('CHANGELOG.md')).toMatch(
+      /^# Changelog\n\n## Unreleased\n\n## 0\.1\.0 \(20\d\d-\d\d-\d\d\)\n\n- First\n$/,
+    );
+    expect(run('git', 'log', '-1', '--format=%s').said.trim()).toBe('chore: version 0.1.0');
+    expect(run('git', 'status', '--porcelain').said).toBe('');
+    expect(release('minor')).toMatchObject({ code: 1, said: expect.stringContaining('nothing to release') });
+
+    add('Second');
+    expect(release('0.1.0').code).toBe(1);
+    for (const [kind, next] of [
+      ['patch', '0.1.1'],
+      ['minor', '0.2.0'],
+      ['major', '1.0.0'],
+      ['1.10.0', '1.10.0'],
+      ['1.11.0', '1.11.0'],
+    ] as const) {
+      expect(release(kind).code, kind).toBe(0);
+      expect(versions()).toEqual([next, next, next]);
+      add(`After ${next}`);
+    }
+    expect(release('1.9.0').code).toBe(1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
-/** `scripts/changelog.mjs`: the notes of a release, and a tag without them is refused. */
+test('the Compose file for people differs from ours only in the image', () => {
+  const { stdout, status } = spawnSync(process.execPath, ['scripts/compose-image.mjs'], { encoding: 'utf8' });
+  expect(status).toBe(0);
+  const lines = (text: string) => text.split('\n').filter((l) => l.trim() && !l.trim().startsWith('#'));
+  const [ours, theirs] = [lines(readFileSync('compose.yml', 'utf8')), lines(stdout)];
+  expect(ours.filter((l) => !theirs.includes(l)).map((l) => l.trim())).toEqual([
+    'build: .',
+    'image: openfiorino:latest',
+  ]);
+  expect(theirs.filter((l) => !ours.includes(l)).map((l) => l.trim())).toEqual([
+    'image: ghcr.io/open-fiorino/openfiorino:${OPENFIORINO_VERSION:-latest}',
+  ]);
+});
+
+/** `scripts/changelog.mjs`: the notes of a release; a version without them is not published. */
 test('a release has the part of the changelog about its version, with full addresses', () => {
   const dir = mkdtempSync(join(tmpdir(), 'openfiorino-changelog-'));
   try {

@@ -47,13 +47,25 @@ The rest of this document is the rules of the code.
 - A larger change, such as a new screen or a new way of doing something, gets a recording: a silent WebP loop of 8 to 15 seconds in `docs/changes`, 960 px wide, up to 1.5 MB, of the app in English with invented data. Under the line: `![What is seen](docs/changes/name.webp)`, with a description for those who cannot see it. If you cannot make one, say so in the pull request; it is added before the release.
 - `.gitattributes` keeps both lines when two changes add one at the same time.
 
-## Raising the version
+## Releasing a version
 
-1. Choose the number by [docs/image.md](docs/image.md#what-may-change-between-versions), put it in the root `package.json` and run `npm install --package-lock-only`.
-2. In `CHANGELOG.md` put `## 0.2.0 (2027-01-31)` under `## Unreleased`, above what was there.
-3. Commit these files alone: `chore: version 0.2.0`.
-4. `npm run image` builds `openfiorino:0.2.0` from that commit. It refuses a version already made from another one.
-5. To publish it, the maintainer sends a tag with the same number: `git tag v0.2.0 && git push origin v0.2.0`. GitHub builds the image for amd64 and arm64, puts it in the registry of the repository as `openfiorino:0.2.0` and moves `latest` (`.github/workflows/release.yml`). It also makes a release with the part of the changelog about that version. A tag other than the version, or a version missing from the changelog, is refused.
+For the maintainer. Choose the kind by [docs/image.md](docs/image.md#what-may-change-between-versions).
+
+1. On `main`, with nothing left to commit:
+
+   ```bash
+   npm run release -- minor      # or patch, major, or a number such as 0.2.0
+   ```
+
+   It moves "Unreleased" of the changelog under the new number, raises `package.json` and makes one commit, `chore: version 0.2.0`.
+
+2. Send it: `git push`.
+
+GitHub does the rest (`.github/workflows/release.yml`), after every check of that commit has passed: builds the image for amd64 and arm64, publishes it with the number and as `latest`, tags the commit and makes a release with the part of the changelog, `compose.yml` and `env.example`. It takes about half an hour. Look at the [runs](https://github.com/open-fiorino/open-fiorino/actions) and then at the [releases](https://github.com/open-fiorino/open-fiorino/releases).
+
+- A check failed: nothing was published. Send the fix; the version goes out with it.
+- Publishing failed: "Re-run failed jobs" on the page of the run.
+- A mistake in a published version: release the next patch. A number is never used twice.
 
 Actions in the workflows are pinned to a commit, with the version beside it; Dependabot proposes newer ones.
 

@@ -11,6 +11,7 @@
     "build": "npm run build:integrations && npm run build -w web && node scripts/compress-web.mjs && npm run build -w api",
     "start": "npm run start -w api",
     "image": "node scripts/image.mjs",
+    "release": "node scripts/release.mjs",
     "openfiorino": "node apps/api/dist/cli/main.js",
     "local": "npm run db && npm run build && npm start",
     "dev": "npm run db && npm run build:integrations && concurrently -k -n api,web \"npm:dev -w api\" \"npm:start -w web\"",

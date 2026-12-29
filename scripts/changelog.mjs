@@ -20,7 +20,7 @@ if (import.meta.main) {
   const version = process.argv[2] ?? '';
   const part = partOf(readFileSync('CHANGELOG.md', 'utf8'), version);
   if (!part) {
-    console.error(`CHANGELOG.md has nothing under "## ${version}" (CONTRIBUTING.md, "Raising the version").`);
+    console.error(`CHANGELOG.md has nothing under "## ${version}" (CONTRIBUTING.md, "Releasing a version").`);
     process.exit(1);
   }
   console.log(withFullAddresses(part, `v${version}`));

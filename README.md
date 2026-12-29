@@ -36,41 +36,55 @@ The app speaks Polish and English: it opens in the language of the browser, and 
 
 ## Installation
 
-You need:
+You need a computer or NAS with [Docker](https://docs.docker.com/get-started/get-docker/) and Docker Compose 2, and about 1.5 GB of disk. Running, the app takes about 100 MB of memory with its database. It works on ordinary computers (amd64) and on 64-bit ARM, such as a Raspberry Pi 4.
 
-- A computer or NAS with [Docker](https://docs.docker.com/get-started/get-docker/) and Docker Compose 2, and git.
-- 2 GB of free memory and about 3 GB of disk to build the app. Running, it takes about 100 MB of memory with its database.
-
-1. Get the code:
+1. Make a folder for it:
 
    ```bash
-   git clone https://github.com/open-fiorino/open-fiorino.git openfiorino
-   cd openfiorino
+   mkdir openfiorino && cd openfiorino
    ```
 
-2. Start it. The first start builds the app and takes from half a minute on a fast computer to several minutes on a NAS:
+2. Download the Compose file of the newest version:
+
+   ```bash
+   curl -fsSLO https://github.com/open-fiorino/open-fiorino/releases/latest/download/compose.yml
+   ```
+
+3. Give the database a password of its own. Do it once, before the first start:
+
+   ```bash
+   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+   ```
+
+4. Start it. Docker downloads the app and the database:
 
    ```bash
    docker compose up -d
    ```
 
-3. Open <http://localhost:4400> and create an account. It becomes the administrator and closes sign-up, so nobody else can join without you.
-4. Name your home, pick what to start with and upload the first file. Every step can be skipped.
+5. Open <http://localhost:4400> and create an account. It becomes the administrator and closes sign-up, so nobody else can join without you.
+6. Name your home, pick what to start with and upload the first file. Every step can be skipped.
 
-You invite your household with a link from the Household screen. Just looking? Upload `integrations/xtb/examples/cash.xlsx` on the Import screen: invented trades at real prices.
+You invite your household with a link from the Household screen. Just looking? Download [a file with invented trades](https://github.com/open-fiorino/open-fiorino/raw/main/integrations/xtb/examples/cash.xlsx) and upload it on the Import screen.
 
-An AI agent can install it for you: open it in this folder and ask it to follow [AGENTS.md](AGENTS.md).
+On a NAS without a terminal: make a project in its Docker app (Container Manager, Portainer), paste the [Compose file](https://github.com/open-fiorino/open-fiorino/releases/latest/download/compose.yml) and add `POSTGRES_PASSWORD` to its variables.
+
+An AI agent can install it for you: ask it to follow [AGENTS.md](https://github.com/open-fiorino/open-fiorino/blob/main/AGENTS.md).
 
 ### NAS and home network
 
 By default the app answers only on this computer. To open it to your home network:
 
-1. `cp .env.example .env`
-2. In `.env` set `OPENFIORINO_BIND=0.0.0.0` and `PUBLIC_URL=http://<address of the server>:4400`.
-3. Set your own `POSTGRES_PASSWORD` only before the first start; later see the table below.
-4. `docker compose up -d`, then open `http://<address of the server>:4400` on another device.
+1. Add two lines to `.env`:
 
-Every setting is described in [.env.example](.env.example). To run a chosen version from a ready image, without the code, see [docs/image.md](docs/image.md).
+   ```bash
+   OPENFIORINO_BIND=0.0.0.0
+   PUBLIC_URL=http://<address of the server>:4400
+   ```
+
+2. `docker compose up -d`, then open `http://<address of the server>:4400` on another device.
+
+Every setting is described in [.env.example](.env.example): add to `.env` only the lines you want to change.
 
 Do not expose the app straight to the internet. For access from outside use a VPN or a proxy with HTTPS; see [SECURITY.md](SECURITY.md).
 
@@ -79,18 +93,30 @@ Do not expose the app straight to the internet. For access from outside use a VP
 | What you see | What to do |
 |---|---|
 | The page does not open | `docker compose ps` should say `healthy` for both services; `docker compose logs app` says why not |
-| The build ends with `Killed` or code 137 | there was less than 2 GB of free memory; stop other programs and try again |
+| `no matching manifest` | the computer is neither amd64 nor 64-bit ARM; there is no image for it |
 | `port is already allocated` | set another `OPENFIORINO_PORT` in `.env` and start again |
 | `auth_failed` in the log, the app keeps restarting | `POSTGRES_PASSWORD` was changed after the first start. Put the old one back, or give the database the new one: `docker compose exec db psql -U openfiorino -c "ALTER USER openfiorino PASSWORD 'new'"`, then `docker compose restart app` |
 | It works here, not on another device | `OPENFIORINO_BIND` is still `127.0.0.1`, or a firewall blocks the port |
 | Somebody cannot sign in | `docker compose exec app openfiorino link <e-mail>` prints a one-time link ([docs/administration.md](docs/administration.md)) |
 
-To remove the app: `docker compose down`. With `-v` it also deletes all your data.
+To remove the app: `docker compose down` in its folder. With `-v` it also deletes all your data.
 
-### Update and backup
+### Update
+
+1. See in [CHANGELOG.md](CHANGELOG.md) what is new. A line that begins with **To do:** needs a step from you.
+2. In the folder of the app:
+
+   ```bash
+   docker compose pull && docker compose up -d
+   ```
+
+3. Check it: `docker compose exec app openfiorino version`. The app copies the database before it changes it, so the first start may take a little longer.
+
+To stay at one version, put it in `.env`: `OPENFIORINO_VERSION=0.1.0`. How to go back to an earlier one: [docs/image.md](docs/image.md#going-back).
+
+### Backup
 
 ```bash
-git pull && docker compose up -d --build                           # update; the app copies the database first
 docker compose exec -T app openfiorino backup > openfiorino.dump   # a copy of everything to keep elsewhere
 ```
 
@@ -101,6 +127,19 @@ An installation from before the name OpenFiorino moves by a copy and a restore: 
 To restore a copy: `docker compose stop app`, then `docker compose run --rm -T app openfiorino restore --yes < openfiorino.dump` (or `restore <name> --yes` with a name from `openfiorino backups`) and `docker compose start app`. How to make copies every night and what is not in them: [docs/administration.md](docs/administration.md#backup-and-restore).
 
 The `openfiorino` command lists accounts and helps people who cannot sign in, for example without the phone and the backup codes: [docs/administration.md](docs/administration.md).
+
+### From the code
+
+You need git, 2 GB of free memory and about 3 GB of disk, because the app is built on your computer:
+
+```bash
+git clone https://github.com/open-fiorino/open-fiorino.git openfiorino
+cd openfiorino
+docker compose up -d                        # the first start takes from half a minute to several minutes
+git pull && docker compose up -d --build    # update
+```
+
+A build that ends with `Killed` or code 137 had too little memory. Everything else is as above. To change to the image without losing anything: [docs/image.md](docs/image.md#from-the-code-to-the-image).
 
 ## Working on the code
 

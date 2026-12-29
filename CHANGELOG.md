@@ -4,6 +4,8 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 
 ## Unreleased
 
+## 0.1.0 (2026-12-29)
+
 The first version. It speaks Polish and English and knows Polish banks, brokers and taxes.
 
 ### Saving

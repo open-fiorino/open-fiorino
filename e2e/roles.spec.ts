@@ -19,7 +19,7 @@ import { test as onSeeded } from './seeded';
 const WRITE =
   /^(\+\s*)?(dodaj|zapisz|usuń|wgraj|importuj|zaimportuj|utwórz|załóż|nowa|nowy|przenieś|skopiuj|edytuj|zmień|popraw|zaproś|odbierz|przywróć|ukryj|odkryj|nadpłata|dołóż|ustal|ustaw|przypisz|przyjmij|zatwierdź|odrzuć|cofnij|podziel|wpłać|zaznacz|oznacz|wskaż|sprawdź teraz|porównaj|rozpocznij|zacznij)(?=[\s…:]|$)/i;
 const PERSONAL =
-  /^(zapisz zmiany w profilu|zmień hasło|zmień e-mail|zmień adres|utwórz klucz|nowy klucz|usuń klucz|usuń konto|wyloguj|dodaj aplikację|wyłącz|włącz|zapisz układ|przywróć domyślny|przywróć układ domyślny|wyślij|nowa rozmowa|usuń rozmowę|cofnij zgodę|dodaj przypomnienie|dodaj do kalendarza|dodaj alert|usuń alert)/i;
+  /^(zapisz zmiany w profilu|zmień hasło|zmień e-mail|zmień adres|utwórz klucz|nowy klucz|usuń klucz|usuń konto|wyloguj|dodaj aplikację|wyłącz|włącz|zapisz układ|przywróć domyślny|przywróć układ domyślny|wyślij|nowa rozmowa|usuń rozmowę|cofnij zgodę|dodaj przypomnienie|dodaj do kalendarza|dodaj alert|usuń alert|ukryj kwoty)/i;
 
 /** What an importer may do: upload, take back own uploads, keep a mailbox, own tax settings and own privacy. */
 const IMPORTER =

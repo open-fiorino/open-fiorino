@@ -174,12 +174,12 @@ import { TranslocoPipe } from '@jsverse/transloco';
       gap: 12px;
     }
     .pillar {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      row-gap: 4px;
     }
     .sources button {
-      flex: 1;
       display: flex;
       flex-direction: column;
       align-items: flex-start;

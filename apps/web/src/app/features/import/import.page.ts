@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, linkedSignal, signal, viewC
 import { Api, errorText, getPage } from '../../core/api';
 import { Auth } from '../../core/auth';
 import { Failure } from '../../core/failure';
-import { SortHead, Sort, Button, Card, DayPipe, Notice, Pagination, Table } from '../../ui';
+import { SortHead, Sort, Button, Card, DayPipe, Details, Notice, Pagination, Table } from '../../ui';
 import { SourceImport } from './source-import';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { Header } from '../../shell/header';
@@ -15,6 +15,7 @@ interface Upload {
   dateFrom: string | null;
   dateTo: string | null;
   createdAt: string;
+  warnings: string[];
   canChange: boolean;
 }
 
@@ -27,6 +28,7 @@ interface Upload {
     Button,
     Card,
     DayPipe,
+    Details,
     Notice,
     Pagination,
     SortHead,
@@ -77,6 +79,16 @@ interface Upload {
                   <tr>
                     <th scope="row" class="lead file">
                       <span [title]="u.filename">{{ u.filename }}</span>
+                      @if (u.warnings.length) {
+                        <ui-details
+                          [plain]="true"
+                          [label]="'import.fileNotes' | transloco: { count: u.warnings.length }"
+                        >
+                          @for (w of u.warnings; track $index) {
+                            <p>{{ w }}</p>
+                          }
+                        </ui-details>
+                      }
                     </th>
                     <td class="nowrap" [attr.data-label]="'import.uploadedAt' | transloco">
                       {{ u.createdAt | day }}

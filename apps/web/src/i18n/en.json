@@ -1187,6 +1187,7 @@
   "import.exists": "already there",
   "import.file": "File",
   "import.fileFormat": "File format",
+  "import.fileNotes": "Notes: {{count}}",
   "import.fileRange": "{{from}} – {{to}}",
   "import.fileStart": "Start of the file",
   "import.folder": "Folder",

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { type Params, RouterLink } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { shownText } from '../../core/amounts';
 import { tr } from '../../core/i18n';
 import { Button, Details, Icon, Notice, plural, Scene } from '../../ui';
 
@@ -133,7 +134,7 @@ export class ImportDone {
   protected readonly link = linkOf;
   protected readonly saved = computed(() => this.outcomes().flatMap((o) => o.saved ?? []));
   protected readonly failed = computed(() => this.outcomes().filter((o) => o.error));
-  protected readonly warnings = computed(() => this.saved().flatMap((s) => s.warnings));
+  protected readonly warnings = computed(() => this.saved().flatMap((s) => s.warnings.map((w) => shownText(w))));
   private readonly fresh = computed(() => this.saved().reduce((n, s) => n + s.rowsNew, 0));
   private readonly known = computed(() => this.saved().reduce((n, s) => n + s.rowsDup, 0));
   protected readonly heading = computed(() =>

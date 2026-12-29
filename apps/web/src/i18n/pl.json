@@ -1204,6 +1204,7 @@
   "import.exists": "już jest",
   "import.file": "Plik",
   "import.fileFormat": "Format pliku",
+  "import.fileNotes": "Uwagi: {{count}}",
   "import.fileRange": "{{from}} – {{to}}",
   "import.fileStart": "Początek pliku",
   "import.folder": "Folder",

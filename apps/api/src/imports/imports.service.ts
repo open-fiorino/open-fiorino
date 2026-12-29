@@ -17,7 +17,7 @@ import type { BrokerMapping } from './adapters/mapped.js';
 import type { ImportQuestion } from '../reading/files.js';
 import { readSent } from '../reading/reader.js';
 import { pairTrades, redeem, sameSecurity, type SavedTrade } from './settle.js';
-import { problem, tr } from '../i18n/texts.js';
+import { markKept, problem, tr } from '../i18n/texts.js';
 
 export const IMPORTS: ListSpec = {
   select: `i.id, i.kind, i.adapter, i.filename, i.rows_new AS "rowsNew", i.rows_dup AS "rowsDup",
@@ -95,6 +95,10 @@ class Preview extends Error {
   }
 }
 const PREVIEW_ROWS = 8;
+
+/** Notes of an import as the web app gets them: kept plain, with the sums of the file marked on the way out. */
+export const shownNotes = (notes: string[]) =>
+  notes.map((n) => markKept(n, 'imports.moneyDiffers', ['counted', 'file']));
 
 /**
  * Creates missing instruments and returns symbol -> id. The instrument is shared by the whole server, so it gets only
@@ -323,6 +327,7 @@ export class ImportsService {
       ...page,
       items: page.items.map(({ bank, broker, userId, ...u }) => ({
         ...u,
+        warnings: shownNotes(u.warnings),
         canChange: mayUndo(scope, { bank, broker, userId }),
       })),
     };
@@ -518,7 +523,7 @@ export class ImportsService {
         dateFrom: dates[0],
         dateTo: dates.at(-1)!,
         counts,
-        warnings,
+        warnings: shownNotes(warnings),
       };
       if (o.preview) throw new Preview(done);
       return done;

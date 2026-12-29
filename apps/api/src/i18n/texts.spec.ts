@@ -5,6 +5,7 @@ import {
   inLanguage,
   language,
   locale,
+  markKept,
   ownAmount,
   plural,
   problem,
@@ -18,6 +19,24 @@ describe('texts', () => {
     expect(ownAmount('12,50')).toBe('12,50');
     expect(inLanguage('pl', () => ownAmount('12,50'))).toBe('12,50');
     expect(inLanguage('pl', () => ownAmount('12,50'), true)).toBe('\uE00012,50\uE001');
+  });
+
+  it('marks the amounts of a kept sentence in any language only for the web app', () => {
+    const pl = inLanguage('pl', () =>
+      tr('imports.moneyDiffers', { counted: '1200.5', file: '-80', currency: 'PLN' }),
+    );
+    const en = inLanguage('en', () =>
+      tr('imports.moneyDiffers', { counted: '7', file: '9', currency: 'USD' }),
+    );
+    const kept = (text: string, marked: boolean) =>
+      inLanguage('en', () => markKept(text, 'imports.moneyDiffers', ['counted', 'file']), marked);
+    expect(kept(pl, true)).toBe(
+      'Suma operacji daje \uE0001200.5\uE001 PLN, a plik podaje saldo \uE000-80\uE001 PLN. Wyeksportuj historię od otwarcia rachunku.',
+    );
+    expect(kept(en, true)).toContain('\uE0007\uE001 USD');
+    expect(kept(en, true)).toContain('\uE0009\uE001 USD');
+    expect(kept(pl, false)).toBe(pl);
+    expect(kept('Plik nie podaje waluty 12.', true)).toBe('Plik nie podaje waluty 12.');
   });
 
   it('fills a text with values', () => {

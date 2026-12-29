@@ -46,7 +46,6 @@ export function percent(x: number, { sign = false, digits = 1 } = {}): string {
   const r = Number((x * 100).toFixed(digits));
   return signed(r, number(digits, digits).format(Math.abs(r)), sign) + '%';
 }
-/** A number of shares or units: with a public price it gives the amount, so it hides with them. */
 /** The axis of a public number such as a quote, shown also while amounts are hidden. */
 export const shortQuote = (x: number) => short(x, true);
 /** A number of shares or units: with a public price it gives the amount, so it hides with them. */

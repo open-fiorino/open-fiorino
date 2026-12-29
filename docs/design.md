@@ -48,14 +48,6 @@ Every signed-in screen starts with one `app-header` (`shell/header.ts`), and not
 
 - The band holds only the icon of the menu's state, the logo alone, and the title with the levels above it. The name of the home is on the household screen and in the menu of a phone, not on the band.
 - The one exception is the eye at its right end, on every screen and on a phone too: it hides every amount of the app, so a screen can be shown or captured without them. Dark glass with a white eye while amounts show, white with a crossed eye while they are hidden; its name stays "Ukryj kwoty" and `aria-pressed` says the state.
-
-### Hidden amounts
-
-- Every amount becomes the same mark, `••• zł`, whatever its size; the sign, the colour of a gain or a loss and the currency stay. Axes of charts show `•••`, the shapes stay.
-- `money`, `short` and `quantity` of `ui/format.ts` follow the choice, so a screen needs nothing of its own. A public number (a quote, a price of a share, its chart) is `quote` and `shortQuote`; percentages, dates, names, rates of exchange and interest stay as they are.
-- A number in a note copied from a file goes through `note`. A sentence of the server marks a person's amount with `ownAmount` (`i18n/texts.ts`) for the web app only; `get` and `errorText` show it or the mark. Legal limits are never marked.
-- A field of a form keeps its value, as a blur until it gets the focus. Downloads, e-mails and agents always get the amounts.
-- The choice is kept in this browser (`core/amounts.ts`), read before the first screen draws, so nothing flashes after a reload.
 - The logo stands in the middle of the room between the icon and the right edge of the whole menu (248 px), in every state of the menu. Up and down, the middle of its capital letters (the O and the F) is the middle of the band; the tail of the "p" does not count, or the letters would look too high. No amounts there: they belong to the first card, with their label.
 - On a computer the band is 64 px on every screen (`--band`). One gradient runs over the whole window. It stays while the page scrolls, and so does the menu under it. What sticks or gets the focus stops below the band.
 - On a computer the title starts at one place in every state of the menu, after the logo (`--corner`). The pillar is not named above it, the menu shows it; a screen deeper than an entry, such as a loan, has the entry above. The open view of an entry with views is named after a slash: "Budżet / Wydatki".
@@ -64,6 +56,15 @@ Every signed-in screen starts with one `app-header` (`shell/header.ts`), and not
 - What the shell says about a screen, such as an add-on that is off, stands right under the row, so the row never moves when it comes.
 - The levels come from the menu by themselves (`shell/path.ts`). The title is not repeated in them.
 - A title takes one line on a computer and at most two on a phone.
+
+### Hidden amounts
+
+- Every amount becomes the same mark, `••• zł`, whatever its size; the sign, the colour of a gain or a loss and the currency stay. Axes of charts show `•••`, the shapes stay.
+- `money`, `short` and `quantity` of `ui/format.ts` follow the choice, so a screen needs nothing of its own. A public number (a quote, a price of a share, its chart) is `quote` and `shortQuote`; percentages, dates, names, rates of exchange and interest stay as they are.
+- A number in a note copied from a file goes through `note`. A sentence of the server marks a person's amount with `ownAmount` (`i18n/texts.ts`) for the web app only; `get`, `errorText` and `shownText` show it or the mark. Legal limits are never marked.
+- Kept sentences, such as the notes of an import, stay plain in the database; `markKept` marks their amounts on the way to the web app, also in notes saved before.
+- A field of a form keeps its value, as a blur until it gets the focus. Downloads, e-mails and agents always get the amounts.
+- The choice is kept in this browser (`core/amounts.ts`), read before the first screen draws, so nothing flashes after a reload.
 
 ### The row under the band
 

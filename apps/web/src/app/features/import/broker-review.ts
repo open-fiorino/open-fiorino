@@ -7,6 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { shownText } from '../../core/amounts';
 import { tr } from '../../core/i18n';
 import {
   Actions,
@@ -78,7 +79,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
       <section>
         <h3>{{ 'import.willAdd' | transloco }}</h3>
         <p>{{ summary() }}</p>
-        @for (w of p.warnings; track w) {
+        @for (w of notes(); track w) {
           <ui-notice kind="warning">{{ w }}</ui-notice>
         }
         @if (p.unrecognizedCount) {
@@ -165,6 +166,7 @@ export class BrokerReview {
   readonly file = input.required<string>();
   readonly preview = input.required<ImportPreview>();
   readonly busy = input(false);
+  protected readonly notes = computed(() => this.preview().warnings.map((w) => shownText(w)));
   readonly error = input('');
   /** Another account changes what is new, so the file is read again for it. */
   readonly recount = output<Record<string, string>>();

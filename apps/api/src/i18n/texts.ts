@@ -55,6 +55,37 @@ export const SENT_AMOUNTS = 'x-amounts';
 export const ownAmount = (text: string): string =>
   current.getStore()?.marked ? `\uE000${text}\uE001` : text;
 
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const PARAM = /\{\{(\w+)\}\}/g;
+
+function pattern(template: string): RegExp {
+  const seen = new Set<string>();
+  const parts = template.split(/\{\{(\w+)\}\}/).map((part, i) => {
+    if (i % 2 === 0) return escape(part);
+    if (seen.has(part)) return `\\k<${part}>`;
+    seen.add(part);
+    return `(?<${part}>.*?)`;
+  });
+  return new RegExp(`^${parts.join('')}$`, 's');
+}
+
+/**
+ * A kept sentence of `key`, in any language, with its `amounts` marked as `ownAmount` does. Sentences are kept
+ * plain, because agents, e-mails and files read them too; another sentence stays as it is.
+ */
+export function markKept(text: string, key: TextKey, amounts: readonly string[]): string {
+  if (!current.getStore()?.marked) return text;
+  for (const lang of LANGUAGES) {
+    const template = TEXTS[lang][key] ?? pl[key];
+    const groups = pattern(template).exec(text)?.groups;
+    if (groups)
+      return template.replace(PARAM, (_, name: string) =>
+        amounts.includes(name) ? ownAmount(groups[name] ?? '') : (groups[name] ?? ''),
+      );
+  }
+  return text;
+}
+
 /** Changes the language of the work in progress, once it is known who asks. */
 export function useLanguage(lang: Language): void {
   const store = current.getStore();

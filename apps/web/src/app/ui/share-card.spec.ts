@@ -62,29 +62,37 @@ describe('share card', () => {
     return body;
   };
 
-  it('has no site address yet, so it ends with the logo with the name, all white on neon', () => {
-    expect(SITE_ADDRESS).toBe('');
+  it('ends every card with the circle and the address of the site, without the scheme', () => {
+    expect(SITE_ADDRESS).toBe('open-fiorino.github.io');
     draw('post', 'w planie 70%');
-    expect(texts).toEqual(['Skład', 'Udział akcji', '71%', 'w planie 70%', 'Inwestuję', '2 lata']);
-    const logo = wordmark(true, 'mono').pieces;
-    expect(inks.slice(-logo.length)).toEqual(logo.map((p) => p.color));
-    expect(new Set(inks.slice(-logo.length))).toEqual(new Set(['#ffffff']));
+    expect(texts).toEqual([
+      'Skład',
+      'Udział akcji',
+      '71%',
+      'w planie 70%',
+      'Inwestuję',
+      '2 lata',
+      SITE_ADDRESS,
+    ]);
+    expect(inks.slice(-56)).toEqual(Array(56).fill('#fff'));
   });
 
-  it('ends a light card with the dark letters and the circle in its colours', () => {
+  it('ends a light card with the address and the circle in its colours', () => {
     draw('story');
-    const logo = wordmark(true, 'dark').pieces;
-    expect(inks.slice(-logo.length)).toEqual(logo.map((p) => p.color));
+    expect(texts.at(-1)).toBe(SITE_ADDRESS);
+    expect(new Set(inks.slice(-56)).size).toBeGreaterThan(1);
   });
 
-  it('with an address shows the circle and the address instead', () => {
+  it('without an address ends with the logo with the name', () => {
     const pen = new CardPen(context, { text2: '#50617a' } as never, { left: 0, top: 0, width: 0, height: 0 });
     drawFoot(pen, 'light', 'example.com');
     expect(texts).toEqual(['example.com']);
     expect(strokes).toBe(56);
     drawFoot(pen, 'light', '');
     expect(texts).toEqual(['example.com']);
-    expect(strokes).toBe(56 + wordmark(true, 'dark').pieces.length);
+    const logo = wordmark(true, 'dark').pieces;
+    expect(strokes).toBe(56 + logo.length);
+    expect(inks.slice(-logo.length)).toEqual(logo.map((p) => p.color));
   });
 
   it('puts the circle before the address at the right edge', () => {
@@ -138,7 +146,7 @@ describe('share card', () => {
     card(2.175);
     expect(texts[2]).toBe('50%');
     card(0);
-    expect(texts.at(-1)).toBe('71%');
+    expect(texts.at(-2)).toBe('71%');
     expect(at).toEqual([expect.closeTo(0.5, 5), 1]);
   });
 });

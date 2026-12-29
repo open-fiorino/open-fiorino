@@ -47,6 +47,7 @@ The first version. It speaks Polish and English and knows Polish banks, brokers 
 - **Copies of the database** every day and before each update, brought back with one command.
 - **An AI agent of your own** through MCP, with a token that only reads or also writes.
 - **Reports** of the year, a dashboard with things to do, a crest for good habits, and pictures or short films to share, in percentages unless you switch amounts on.
+- **Shared pictures and films** end with the address of the site, open-fiorino.github.io, so people who see them can find the app.
 
 ### For whoever runs it
 

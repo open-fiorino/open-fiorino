@@ -1,8 +1,8 @@
 import { logoPieces } from './drawing/logo';
 import { WORDMARK_SHEET, wordmark } from './drawing/wordmark';
 
-/** The address of the app's site on every card; while empty the card ends with the logo with the name instead. */
-export const SITE_ADDRESS = '';
+/** The address of the app's site on every card; empty would end the card with the logo with the name instead. */
+export const SITE_ADDRESS = 'open-fiorino.github.io';
 
 export type CardLook = 'neon' | 'light';
 export type CardShape = 'post' | 'story';
@@ -188,7 +188,7 @@ export interface CardDrawing {
 
 /**
  * Draws a whole card on a canvas of any width with the proportions of `shape`: the background, the title
- * and lead in one line, the big number, the note, the panel with `body`, two facts, and the logo with the name.
+ * and lead in one line, the big number, the note, the panel with `body`, two facts, and the circle with the address of the site.
  */
 export function drawCard(
   canvas: HTMLCanvasElement,

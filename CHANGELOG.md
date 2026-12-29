@@ -10,6 +10,10 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 - **Import speaks English** to the end: names of banks, how to get each file and what is wrong with one follow your language.
 - **Fixed costs say where their amount comes from** before any regular payment is confirmed, and their window leads to adding them.
 
+### Home and safety
+
+- **Hide every amount with the eye on the band,** to show a screen or a chart to others: amounts become `••• zł`, while percentages, dates and quotes stay. The choice stays on this device.
+
 ## 0.1.0 (2026-12-29)
 
 The first version. It speaks Polish and English and knows Polish banks, brokers and taxes.

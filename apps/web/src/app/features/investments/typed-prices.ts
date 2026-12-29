@@ -23,19 +23,7 @@ interface Typed {
 /** Prices the home types in for one share: a form, and the ones typed so far to correct or remove. */
 @Component({
   selector: 'app-typed-prices',
-  imports: [
-    Actions,
-    Button,
-    DayPipe,
-    Field,
-    Form,
-    FormsModule,
-    MoneyPipe,
-    TranslocoPipe,
-    UiInput,
-    UiNumber,
-    QuotePipe,
-  ],
+  imports: [Actions, Button, DayPipe, Field, Form, FormsModule, TranslocoPipe, UiInput, UiNumber, QuotePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <form [uiForm]="form" (submitted)="save()">

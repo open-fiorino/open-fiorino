@@ -18,7 +18,18 @@ import { TranslocoPipe } from '@jsverse/transloco';
 /** Operations on the accounts; a click anywhere in a row opens its close look in the side panel. */
 @Component({
   selector: 'app-operations-table',
-  imports: [TranslocoPipe, DayPipe, Icon, MoneyPipe, PercentPipe, QuantityPipe, SortHead, Table, QuotePipe, NotePipe],
+  imports: [
+    TranslocoPipe,
+    DayPipe,
+    Icon,
+    MoneyPipe,
+    PercentPipe,
+    QuantityPipe,
+    SortHead,
+    Table,
+    QuotePipe,
+    NotePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ui-table class="compact clickable">

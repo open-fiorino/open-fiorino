@@ -13,7 +13,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, get } from '../../core/api';
 import { Submit } from '../../core/submit';
 import { today } from '../../core/today';
-import { Actions, Button, DayPipe, Field, Form, MoneyPipe, QuotePipe, UiInput, UiNumber } from '../../ui';
+import { Actions, Button, DayPipe, Field, Form, QuotePipe, UiInput, UiNumber } from '../../ui';
 
 interface Typed {
   currency: string;

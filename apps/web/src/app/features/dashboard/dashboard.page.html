@@ -69,7 +69,7 @@
             <app-todo-card class="side" [data]="d" (changed)="data.reload()" />
           }
           @case ('ahead') {
-            <app-ahead-card class="side" [ahead]="d.ahead" />
+            <app-ahead-card class="side" [ahead]="d.ahead" [bills]="features.bills()" />
           }
           @case ('changes') {
             <app-changes-card class="across" [changes]="changes()" [month]="d.budget.month" />

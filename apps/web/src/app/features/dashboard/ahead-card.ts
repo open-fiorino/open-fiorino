@@ -21,7 +21,7 @@ import { type Dashboard, whole } from './model';
             <span class="day" aria-hidden="true"
               >{{ +p.date.slice(8) }}<small>{{ shortMonth(p.date) }}</small></span
             >
-            <a class="open" routerLink="/bills"
+            <a class="open" [routerLink]="!bills() && p.loanId !== null ? ['/loans', p.loanId] : '/bills'"
               ><span class="visually-hidden">{{ dayOfMonth(p.date) }}, </span>{{ p.name }}</a
             >
             <span class="num"
@@ -82,6 +82,8 @@ import { type Dashboard, whole } from './model';
 })
 export class AheadCard {
   readonly ahead = input.required<Dashboard['ahead']>();
+  /** Without Payments the card holds only installments, each leading to its loan. */
+  readonly bills = input(true);
   protected readonly sum = computed(() => {
     const { income, amount } = this.ahead();
     if (!amount) return '';

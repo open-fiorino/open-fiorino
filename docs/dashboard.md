@@ -32,7 +32,7 @@ Amounts are in whole złoty. What is left is rounded down, the rest to the neare
 ## On the accounts (`accounts-card.ts`)
 
 - Without a budget the main card is the accounts: the sum of all, as on "Konta", its change this month, and up to five accounts with their balance, each opening its screen; with more, "Wszystkie".
-- "What has changed" then leaves the accounts out, so the sum shows once; "Ahead" shows only with "Płatności" on.
+- "What has changed" then leaves the accounts out, so the sum shows once; "Ahead" with "Płatności" off holds only loan installments (below).
 - Things to do say nothing of envelopes, money to distribute, missing categories or lower spending.
 
 ## Investments (`portfolio-card.ts`)
@@ -86,6 +86,8 @@ A strip under the list, "Jeszcze n" and "Cofnij", across the whole card on `--su
 ## Ahead (`ahead-card.ts`)
 
 The next three confirmed payments and installments of the coming 30 days, and what they take before the next known income, or to the end of the month. Without payments there is no card.
+
+- Without a budget and with "Płatności" off it holds loan installments alone, while Debts are on: each leads to its loan, nothing to Payments, and the sum is what the installments take to the end of the month. Without installments, or with Debts off, there is no card.
 
 ## What has changed (`changes-card.ts`)
 

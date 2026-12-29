@@ -139,7 +139,7 @@ export class DashboardPage {
       .map((p) => p.card.id)
       .filter((id) =>
         id === 'ahead'
-          ? this.features.bills() && this.d()?.ahead.next.length
+          ? (this.features.bills() || this.features.on('loans')) && this.d()?.ahead.next.length
           : id === 'changes'
             ? this.changes().length
             : id === 'portfolio'

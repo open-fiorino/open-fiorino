@@ -177,3 +177,69 @@ test('without a budget nothing asks for categories, envelopes or less spending; 
   await expect(page.getByTestId('todo').getByText('Prąd')).toBeVisible();
   await expect(page.getByTestId('ahead')).toBeVisible();
 });
+
+test('without a budget and payments the coming card holds loan installments alone @phone', async ({
+  page,
+}) => {
+  await home(page);
+  const r = page.request;
+  expect(
+    (
+      await r.post('/api/bills', {
+        data: { name: 'Prąd', amount: 186.4, cycle: 'monthly', anchor: addDays(today, 2), accountId: null },
+      })
+    ).ok(),
+  ).toBe(true);
+  const loan = await r.post('/api/loans', {
+    data: {
+      name: 'Dom Oli',
+      amount: 98_765,
+      firstDue: addDays(today, 5),
+      months: 120,
+      rate: 5,
+      kind: 'equal',
+    },
+  });
+  expect(loan.ok(), await loan.text()).toBe(true);
+  const loanId = ((await (await r.get('/api/loans')).json()) as { id: number; name: string }[]).find(
+    (l) => l.name === 'Dom Oli',
+  )!.id;
+
+  await page.goto('/dashboard');
+  const card = page.getByTestId('ahead');
+  await expect(card.getByRole('link', { name: /Prąd/ })).toHaveAttribute('href', '/bills');
+  await expect(card.getByRole('link', { name: /Dom Oli/ })).toHaveAttribute('href', '/bills');
+
+  await method(r, { budget: 'none' });
+  await page.reload();
+  await expect(card.getByRole('link', { name: /Dom Oli/ })).toHaveAttribute('href', `/loans/${loanId}`);
+  await expect(card.getByText('Prąd')).toHaveCount(0);
+  await expect(card.locator('a[href="/bills"]')).toHaveCount(0);
+  const d = await summary(r);
+  expect(d.ahead.income).toBeNull();
+  const shown = (d.ahead.next as { loanId: number | null }[]).every((p) => p.loanId === loanId);
+  expect(shown).toBe(true);
+
+  await card.getByRole('link', { name: /Dom Oli/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/loans/${loanId}$`));
+
+  expect((await r.patch('/api/layout/features', { data: { loans: false } })).ok()).toBe(true);
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('todo')).toBeVisible();
+  await expect(page.getByTestId('ahead')).toHaveCount(0);
+
+  await method(r, { bills: true });
+  await page.reload();
+  await expect(page.getByTestId('ahead').getByRole('link', { name: /Prąd/ })).toHaveAttribute(
+    'href',
+    '/bills',
+  );
+});
+
+test('without a budget, payments and a loan there is no coming card', async ({ page }) => {
+  await home(page);
+  await method(page.request, { budget: 'none' });
+  await page.goto('/dashboard');
+  await expect(page.getByTestId('todo')).toBeVisible();
+  await expect(page.getByTestId('ahead')).toHaveCount(0);
+});

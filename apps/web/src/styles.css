@@ -27,7 +27,7 @@
   --field: #c3d2e3;
   --text: #061b31;
   /* What the font of hidden amounts blurs by, for fields that blur their own text. */
-  --amount-blur: 0.46em;
+  --amount-blur: 0.6em;
   --text-2: #50617a;
   --context: #9aa9bc;
   /* Icons beside sentences. */

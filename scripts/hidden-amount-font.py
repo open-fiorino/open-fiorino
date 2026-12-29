@@ -21,14 +21,14 @@ OUT = ROOT / "apps/web/public/fonts"
 # Two stand-in digits per mark, so `•••` stands like a six-digit amount.
 DIGITS = "38"
 # Spread of the blur in units of a 1000-unit em: wide enough that the stand-in digits never read. Fields blur
-# their text by the same 0.46em, two sigma (`--amount-blur` in styles.css).
-SIGMA = 230
+# their text by the same 0.6em, two sigma (`--amount-blur` in styles.css).
+SIGMA = 300
 # Less spread up and down, so the blur stays inside its line.
-TALL = 0.7
+TALL = 0.75
 COPIES = 128
 ALPHA = 3.6
 # Room for the blur at both sides, so it never covers a word beside it.
-PAD = 80
+PAD = 100
 FOREGROUND = 0xFFFF
 
 

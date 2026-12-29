@@ -109,5 +109,5 @@ def build(weight: int) -> None:
     fb.font.save(OUT / f"hidden-amount-{weight}.woff2")
 
 
-for w in (400, 600):
+for w in (400, 500):
     build(w)

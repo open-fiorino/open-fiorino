@@ -365,6 +365,31 @@ test('amounts of different length are blurred digits of one width while hidden',
   expect(colour).not.toBe('rgba(0, 0, 0, 0)');
 });
 
+test('a typed password stays a row of plain dots, not blurred stand-in digits', async ({ page, open }) => {
+  await hidden(page);
+  await open('/transactions');
+  expect(await blurFont(page)).toBe(true);
+  const widths = await page.evaluate(() => {
+    const field = Object.assign(document.createElement('input'), { type: 'password', value: 'secret-word' });
+    document.querySelector('main')!.append(field);
+    const measure = (font: string) => {
+      const span = Object.assign(document.createElement('span'), { textContent: '••••••••' });
+      span.style.font = font;
+      document.body.append(span);
+      const width = span.getBoundingClientRect().width;
+      span.remove();
+      return width;
+    };
+    const style = getComputedStyle(field);
+    const own = measure(style.font);
+    const plain = measure(`${style.fontWeight} ${style.fontSize} 'Geist Variable', system-ui, sans-serif`);
+    field.remove();
+    return { own, plain, family: style.fontFamily };
+  });
+  expect(widths.family).not.toContain('Hidden amount');
+  expect(Math.abs(widths.own - widths.plain)).toBeLessThan(0.5);
+});
+
 test('a copied amount and its name for screen readers give the mark, not stand-in digits', async ({
   page,
   open,

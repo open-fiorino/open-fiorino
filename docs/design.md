@@ -61,7 +61,7 @@ Every signed-in screen starts with one `app-header` (`shell/header.ts`), and not
 
 - Every amount becomes the same mark, `••• zł`, whatever its size; the sign, the colour of a gain or a loss and the currency stay sharp. Axes of charts show the mark, the shapes stay.
 - On screen the mark looks like blurred digits: the font `Hidden amount` (`public/fonts`, made by `scripts/hidden-amount-font.py`) draws `•` as two digits blurred in the colour, size and weight of the text, in HTML and SVG alike. Its stand-in digits are never the real amount and never in the page, so copying gives `•••` and a screen reader hears the mark, not digits.
-- A browser without colour fonts (`tech(color-COLRv1)`) skips the font and shows `•••`; so do texts the page cannot style: its title, tooltips and the list of a select.
+- A browser without colour fonts (`tech(color-COLRv1)`) skips the font and shows `•••`; so do texts the page cannot style: its title, tooltips and the list of a select. A password field keeps the plain font too, since browsers draw its mask with the same dot.
 - `money`, `short` and `quantity` of `ui/format.ts` follow the choice, so a screen needs nothing of its own. A public number (a quote, a price of a share, its chart) is `quote` and `shortQuote`; percentages, dates, names, rates of exchange and interest stay as they are.
 - A number in a note copied from a file goes through `note`. A sentence of the server marks a person's amount with `ownAmount` (`i18n/texts.ts`) for the web app only; `get`, `errorText` and `shownText` show it or the mark. Legal limits are never marked.
 - Kept sentences, such as the notes of an import, stay plain in the database; `markKept` marks their amounts on the way to the web app, also in notes saved before.

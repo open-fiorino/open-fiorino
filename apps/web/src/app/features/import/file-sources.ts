@@ -6,7 +6,7 @@ import { type FileSource, formats, supported } from './broker-model';
 /** Brokers or banks to pick from, as tiles. */
 @Component({
   selector: 'app-source-tiles',
-  imports: [TranslocoPipe, Icon],
+  imports: [TranslocoPipe, Icon, Pill],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="tiles" role="group" [attr.aria-label]="'import.whereFrom' | transloco">
@@ -23,6 +23,9 @@ import { type FileSource, formats, supported } from './broker-model';
             <strong>{{ s.name }}</strong>
             @if (supported(s); as text) {
               <span class="meta">{{ text }}</span>
+            }
+            @if (s.recommended) {
+              <ui-pill kind="ok">{{ 'import.recommended' | transloco }}</ui-pill>
             }
           </span>
         </button>
@@ -73,6 +76,10 @@ import { type FileSource, formats, supported } from './broker-model';
     }
     .what .meta {
       font-size: var(--type-s);
+    }
+    .what ui-pill {
+      align-self: flex-start;
+      margin-top: 2px;
     }
   `,
 })

@@ -31,6 +31,8 @@ export interface Connection {
 export interface BankSyncInfo {
   enabled: boolean;
   https: boolean;
+  /** The way to start with: it can work on this server, and the person uses Saving. */
+  recommended: boolean;
   returnTo: string;
   appId: string | null;
   connections: Connection[];

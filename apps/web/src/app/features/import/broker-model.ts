@@ -8,6 +8,8 @@ export interface FileSource {
   name: string;
   /** In place of the first letters of the name. */
   icon?: IconName;
+  /** The way to start with, said on its tile. */
+  recommended?: boolean;
   kinds: {
     /** Sent back as `adapter`. */
     id: string;

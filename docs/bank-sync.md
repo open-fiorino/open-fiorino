@@ -16,7 +16,7 @@ Everyone at home has a key of their own, like a mailbox: the restricted mode is 
 
 ## Setting it up
 
-1. Import, "Połącz z bankiem". Copy the return address shown there: `PUBLIC_URL` followed by `/import/bank`.
+1. Import, "Połącz z bankiem" (first and marked "Polecane" when the two settings above are ready and Saving is on; otherwise after the banks, without the mark). Copy the return address shown there: `PUBLIC_URL` followed by `/import/bank`.
 2. Sign in at [enablebanking.com](https://enablebanking.com/sign-in/) and open [API applications](https://enablebanking.com/cp/applications). Add an application for **Production**.
 3. Let the browser generate the key. Paste the return address into the redirect URLs, exactly as shown. The form also asks for a description, an e-mail for data protection and addresses of a privacy policy and terms; the restricted mode does not check them.
 4. **Register**. The browser downloads the private key, a file named after the Application ID, such as `aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee.pem`.

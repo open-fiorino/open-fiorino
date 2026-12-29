@@ -14,6 +14,7 @@ import { BankService } from '../bank/bank.service.js';
 import { Access, Imports, mayImport, type Member, personal } from '../common/access.js';
 import { today } from '../common/dates.js';
 import { logLine } from '../common/log.js';
+import { LayoutService } from '../layout/layout.service.js';
 import { publicUrl } from '../common/public-url.js';
 import { Db } from '../db/db.service.js';
 import { chooseLanguage, inLanguage, language, problem, says, type TextKey, tr } from '../i18n/texts.js';
@@ -164,6 +165,7 @@ export class BankSyncService implements OnApplicationBootstrap, OnApplicationShu
     private readonly source: BankSource,
     private readonly bank: BankService,
     private readonly settings: BankSyncSettings,
+    private readonly layout: LayoutService,
   ) {}
 
   onApplicationBootstrap() {
@@ -204,10 +206,13 @@ export class BankSyncService implements OnApplicationBootstrap, OnApplicationShu
       [m.id],
     );
     const returnTo = returnAddress();
+    const https = returnTo.startsWith('https://');
     return {
       /** False without the secret key of the server: there is nothing to seal the person's key with. */
       enabled: this.secrets.enabled,
-      https: returnTo.startsWith('https://'),
+      https,
+      // Somebody who only invests has files of a broker, not a bank.
+      recommended: this.secrets.enabled && https && (await this.layout.get(m)).features.saving.on,
       returnTo,
       appId: key?.appId ?? null,
       connections: key ? await this.connections(m) : [],

@@ -1285,6 +1285,7 @@
   "import.quantity": "Quantity",
   "import.range": "Range",
   "import.readingFile": "Uploading the file…",
+  "import.recommended": "Recommended",
   "import.remarks": "Notes on the files: {{count}}",
   "import.rememberedKind": "Account type:",
   "import.removeOperations": "Remove operations ({{rowsNew}})",

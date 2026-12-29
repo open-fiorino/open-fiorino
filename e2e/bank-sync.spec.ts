@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { type Browser, expect, type Page, test } from '@playwright/test';
 import { bankTx, FakeEnableBanking } from '../apps/api/src/testing/enable-banking-server';
 import { mbankFile, noSidewaysScroll, signUp, uploadBank } from './helpers';
@@ -193,6 +194,41 @@ test('from the key to transactions, and a second fetch adds nothing @phone', asy
   }
 });
 
+test('connecting a bank is the first, recommended way on Import and in the first run @phone', async ({
+  browser,
+}, info_) => {
+  const { server, stop } = await world(`bankfirst_${info_.project.name}`);
+  try {
+    const page = await person(browser, server);
+    await page.setViewportSize(info_.project.use.viewport!);
+    const tiles = page.locator('app-source-tiles button');
+    const check = async () => {
+      await expect(tiles.first()).toHaveAccessibleName('Połącz z bankiem Polecane');
+      await expect(page.getByText('Polecane')).toHaveCount(1);
+      await noSidewaysScroll(page);
+      const { violations } = await new AxeBuilder({ page }).include('app-source-tiles').analyze();
+      expect(violations.map((v) => v.id)).toEqual([]);
+    };
+    await page.goto('/import');
+    await check();
+    await page.goto('/start');
+    await page.getByRole('button', { name: /Oszczędzanie/ }).click();
+    await page.getByRole('button', { name: 'Dalej' }).click();
+    await expect(page.getByRole('heading', { name: 'Skąd masz plik?' })).toBeVisible();
+    await check();
+    // Somebody who only invests has files of a broker, not a bank.
+    const only = await page.request.patch('/api/layout/features', {
+      data: { saving: false, investing: true },
+    });
+    expect(only.ok()).toBe(true);
+    await page.goto('/import');
+    await expect(tiles.last()).toContainText('Inny plik');
+    await expect(page.getByText('Polecane')).toHaveCount(0);
+  } finally {
+    await stop();
+  }
+});
+
 test('a file and the bank bring one payment once, whichever comes first', async ({ browser }) => {
   test.setTimeout(90_000);
   const { bank, server, stop } = await world('banktwice');
@@ -334,6 +370,19 @@ test('without HTTPS or the secret key of the server the screen says so before an
   const { bank, server, stop } = await world('banknohttps', { PUBLIC_URL: 'http://192.168.1.20:4400' });
   try {
     const page = await person(browser, server);
+    // Nothing recommends what cannot work here: it stays after the banks.
+    const unmarked = async () => {
+      await page.goto('/import');
+      const names = page.locator('app-source-tiles button strong');
+      await expect(names.last()).toHaveText('Inny plik');
+      expect((await names.allTextContents()).slice(-3)).toEqual([
+        'Połącz z bankiem',
+        'Skrzynka e-mail',
+        'Inny plik',
+      ]);
+      await expect(page.getByText('Polecane')).toHaveCount(0);
+    };
+    await unmarked();
     await page.goto(SCREEN);
     await expect(page.getByText('Banki odsyłają tylko pod adres z HTTPS')).toBeVisible();
     await expect(page.locator('app-bank-key')).toHaveCount(0);
@@ -341,6 +390,7 @@ test('without HTTPS or the secret key of the server the screen says so before an
     expect((await page.request.put('/api/bank-sync/key', { data: key })).status()).toBe(400);
     await server.halt();
     await server.resume({ PUBLIC_URL: ADDRESS, OPENFIORINO_SECRET_KEY: '' });
+    await unmarked();
     await page.goto(SCREEN);
     await expect(page.getByText('nie ustawiono klucza szyfrowania')).toBeVisible();
     await expect(page.locator('app-bank-key')).toHaveCount(0);

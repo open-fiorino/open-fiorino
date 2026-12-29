@@ -1306,6 +1306,7 @@
   "import.quantity": "Liczba sztuk",
   "import.range": "Zakres",
   "import.readingFile": "Wgrywam plik…",
+  "import.recommended": "Polecane",
   "import.remarks": "Uwagi do plików: {{count}}",
   "import.rememberedKind": "Rodzaj rachunku:",
   "import.removeOperations": "Usuń {{rowsNew}} operacji",

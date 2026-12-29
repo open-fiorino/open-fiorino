@@ -12,9 +12,10 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Api, errorText, get } from '../../core/api';
 import { tr } from '../../core/i18n';
 import { urlState } from '../../core/url-state';
-import { Button, Card, FileDrop, Icon, Notice } from '../../ui';
+import { Button, Card, FileDrop, Icon, Notice, Skeleton } from '../../ui';
 import { BankImport } from './bank-import';
 import { BankSync } from './bank-sync';
+import type { BankSyncInfo } from './bank-sync-model';
 import { BrokerImport } from './broker-import';
 import type { FileSource } from './broker-model';
 import { FileSteps, SourceTiles } from './file-sources';
@@ -47,6 +48,7 @@ export type Brought = 'broker' | 'bank' | 'loan';
     ImportDone,
     MailImport,
     Notice,
+    Skeleton,
     SourceTiles,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -105,7 +107,11 @@ export type Brought = 'broker' | 'bank' | 'loan';
         <app-file-steps [source]="s" [busy]="busy()" (files)="send($event)" (back)="open('')" />
       } @else {
         <ui-card [heading]="'import.whereFrom' | transloco">
-          <app-source-tiles [sources]="tiles()" (pick)="open($event)" />
+          @if (tiles(); as t) {
+            <app-source-tiles [sources]="t" (pick)="open($event)" />
+          } @else {
+            <ui-skeleton [block]="280" />
+          }
           <ui-file-drop
             [heading]="'import.dropAny' | transloco"
             [accept]="accept()"
@@ -196,12 +202,28 @@ export class SourceImport {
       },
     ],
   };
-  protected readonly tiles = computed<FileSource[]>(() => [
-    ...this.sources(),
-    { id: CONNECT, name: tr('bankSync.heading'), icon: 'bank', kinds: [] },
-    { id: MAIL, name: tr('import.fromMail'), icon: 'mail', kinds: [] },
-    this.other,
-  ]);
+  private readonly connecting = get<BankSyncInfo>(() => ({ url: 'bank-sync' }));
+  /** Null until it is known what there is to pick and what works on this server, so no tile changes its place. */
+  protected readonly tiles = computed<FileSource[] | null>(() => {
+    const here = [this.list, this.connecting].every((r) => r.value() || r.error());
+    if (!here) return null;
+    const info = this.connecting.value();
+    const recommended = !!info?.recommended;
+    const connect: FileSource = {
+      id: CONNECT,
+      name: tr('bankSync.heading'),
+      icon: 'bank',
+      kinds: [],
+      recommended,
+    };
+    return [
+      ...(recommended ? [connect] : []),
+      ...this.sources(),
+      ...(recommended ? [] : [connect]),
+      { id: MAIL, name: tr('import.fromMail'), icon: 'mail', kinds: [] },
+      this.other,
+    ];
+  });
   protected readonly source = computed(() =>
     [...this.sources(), this.other].find((s) => s.id === this.state().source),
   );

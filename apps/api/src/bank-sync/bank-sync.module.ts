@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { BankModule } from '../bank/bank.module.js';
+import { LayoutModule } from '../layout/layout.module.js';
 import { MailModule } from '../mail/mail.module.js';
 import { BankSyncController } from './bank-sync.controller.js';
 import { BankSyncService, BankSyncSettings } from './bank-sync.service.js';
@@ -11,7 +12,7 @@ const pretended = process.env['FAKE_BANKS'] || undefined;
 
 /** Off without `OPENFIORINO_SECRET_KEY`, and until a person gives a key of their own. `FAKE_BANKS`: a pretended provider, for tests. */
 @Module({
-  imports: [AuthModule, BankModule, MailModule],
+  imports: [AuthModule, BankModule, LayoutModule, MailModule],
   controllers: [BankSyncController],
   providers: [
     BankSyncService,

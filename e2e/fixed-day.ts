@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium } from '@playwright/test';
+import { type BrowserContext, chromium } from '@playwright/test';
 import { shiftClock } from './day-shift.mjs';
 
 /** The day the browser tests live on, unless `E2E_DAY` names another (docs/testing.md, "A fixed day"). */
@@ -46,8 +46,70 @@ export function fixDay(): void {
     browser.newContext = async (options) => {
       const context = await newContext(options);
       await context.addInitScript(shiftClock, shift);
+      keepCookies(context, shift);
       return context;
     };
     return browser;
+  };
+}
+
+type Cookie = Parameters<BrowserContext['addCookies']>[0][number];
+
+/**
+ * The cookies with an end in `set-cookie` headers of a response to `url`, ending as they would at the real time `now`
+ * (ms). Playwright counts the end on the moved clock and the browser keeps cookies on the real one.
+ */
+export function lastingCookies(
+  headers: { name: string; value: string }[],
+  url: string,
+  now: number,
+  shift: number,
+) {
+  const at = new URL(url);
+  const folder = `/${at.pathname.slice(1).split('/').slice(0, -1).join('/')}`;
+  return headers.flatMap(({ name, value }): Cookie[] => {
+    if (name.toLowerCase() !== 'set-cookie') return [];
+    const [pair = '', ...parts] = value.split(';');
+    const sign = pair.indexOf('=');
+    if (sign < 1) return [];
+    const attrs = new Map(
+      parts.map((p) => {
+        const i = p.indexOf('=');
+        return i < 0
+          ? [p.trim().toLowerCase(), '']
+          : [p.slice(0, i).trim().toLowerCase(), p.slice(i + 1).trim()];
+      }),
+    );
+    const maxAge = attrs.get('max-age');
+    const expires = attrs.get('expires');
+    const end =
+      maxAge !== undefined ? now + Number(maxAge) * 1000 : expires ? Date.parse(expires) - shift : Number.NaN;
+    if (!(end > now)) return [];
+    const path = attrs.get('path');
+    const same = attrs.get('samesite')?.toLowerCase();
+    return [
+      {
+        name: pair.slice(0, sign).trim(),
+        value: pair.slice(sign + 1).trim(),
+        domain: attrs.get('domain') || at.hostname,
+        path: path?.startsWith('/') ? path : folder,
+        expires: end / 1000,
+        httpOnly: attrs.has('httponly'),
+        secure: attrs.has('secure'),
+        ...(same && { sameSite: same === 'none' ? 'None' : same === 'strict' ? 'Strict' : 'Lax' }),
+      },
+    ];
+  });
+}
+
+/** Cookies set by answers to `context.request` (and `page.request`) end on the real clock, as in the browser. */
+function keepCookies(context: BrowserContext, shift: number) {
+  const request = context.request;
+  const fetch = request.fetch.bind(request);
+  request.fetch = async (...args) => {
+    const response = await fetch(...args);
+    const cookies = lastingCookies(response.headersArray(), response.url(), Date.now() - shift, shift);
+    if (cookies.length) await context.addCookies(cookies);
+    return response;
   };
 }

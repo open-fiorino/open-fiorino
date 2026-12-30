@@ -56,6 +56,38 @@ services:
       timeout: 3s
       retries: 30
     mem_limit: 256m
+  # Optional: the app at a private HTTPS address of Tailscale, with COMPOSE_PROFILES=tailscale (docs/tailscale.md).
+  tailscale:
+    profiles: [tailscale]
+    image: tailscale/tailscale:${TAILSCALE_VERSION:-stable}
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      TS_AUTHKEY: ${TAILSCALE_AUTHKEY:-}
+      TS_AUTH_ONCE: 'true'
+      # Waits for the sign-in by the link in its log; with the default it restarts every minute with a new link.
+      TS_BOOT_TIMEOUT: 24h
+      TS_HOSTNAME: ${TAILSCALE_NAME:-openfiorino}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SOCKET: /var/run/tailscale/tailscaled.sock
+      TS_SERVE_CONFIG: /tmp/serve/serve.json
+      # Written at start, because `configs` with `content` needs Compose 2.23.
+      SERVE: >-
+        {"TCP":{"443":{"HTTPS":true}},
+        "Web":{"$${TS_CERT_DOMAIN}:443":{"Handlers":{"/":{"Proxy":"http://app:4400"}}}},
+        "AllowFunnel":{"$${TS_CERT_DOMAIN}:443":${TAILSCALE_FUNNEL:-false}}}
+    entrypoint:
+      - sh
+      - -c
+      - mkdir -p /tmp/serve && printf %s "$$SERVE" > /tmp/serve/serve.json && exec /usr/local/bin/containerboot
+    volumes:
+      - tailscale:/var/lib/tailscale
+    read_only: true
+    tmpfs: [/tmp, /var/run/tailscale]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 128m
 volumes:
   db:
   backups:
+  tailscale:

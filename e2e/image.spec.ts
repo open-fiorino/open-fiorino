@@ -200,6 +200,61 @@ test('the Compose file for people differs from ours only in the image', () => {
   ]);
 });
 
+/** `docker compose config` of both Compose files, away from any `.env` and settings of this shell. */
+test('Tailscale comes only with its profile, private unless Funnel is asked for', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'openfiorino-compose-'));
+  try {
+    const image = spawnSync(process.execPath, ['scripts/compose-image.mjs'], { encoding: 'utf8' }).stdout;
+    const files = { ours: readFileSync('compose.yml', 'utf8'), image };
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([k]) => !/^(COMPOSE_|TAILSCALE_|OPENFIORINO_)/.test(k)),
+    );
+    for (const [name, text] of Object.entries(files)) {
+      expect(text, name).not.toMatch(/^\s*configs:/m);
+      const file = join(dir, `${name}.yml`);
+      writeFileSync(file, text);
+      const config = (extra: Record<string, string>, ...args: string[]) => {
+        const r = spawnSync('docker', ['compose', '-f', file, 'config', ...args], {
+          env: { ...env, ...extra },
+          encoding: 'utf8',
+        });
+        expect(r.status, `${name}: ${r.stderr}`).toBe(0);
+        return r.stdout;
+      };
+      const services = (extra: Record<string, string>) => config(extra, '--services').trim().split('\n').sort();
+      expect(services({}), name).toEqual(['app', 'db']);
+      expect(services({ COMPOSE_PROFILES: 'tailscale' }), name).toEqual(['app', 'db', 'tailscale']);
+
+      const tailscale = (extra: Record<string, string>) => {
+        const all = JSON.parse(config({ COMPOSE_PROFILES: 'tailscale', ...extra }, '--format', 'json')) as {
+          services: Record<string, Record<string, unknown>>;
+          volumes: Record<string, unknown>;
+        };
+        const s = all.services['tailscale']!;
+        const serve = JSON.parse(
+          String((s['environment'] as Record<string, string>)['SERVE']).replaceAll('$$', '$'),
+        ) as { AllowFunnel: Record<string, boolean>; Web: Record<string, unknown> };
+        return { all, s, serve };
+      };
+      const { all, s, serve } = tailscale({});
+      expect(serve.AllowFunnel, name).toEqual({ '${TS_CERT_DOMAIN}:443': false });
+      expect(Object.keys(serve.Web), name).toEqual(['${TS_CERT_DOMAIN}:443']);
+      expect(tailscale({ TAILSCALE_FUNNEL: 'true' }).serve.AllowFunnel, name).toEqual({
+        '${TS_CERT_DOMAIN}:443': true,
+      });
+      expect(s['cap_drop'], name).toEqual(['ALL']);
+      expect(s['read_only'], name).toBe(true);
+      expect(s['ports'], name).toBeUndefined();
+      expect(s['volumes'], name).toEqual([
+        expect.objectContaining({ type: 'volume', source: 'tailscale', target: '/var/lib/tailscale' }),
+      ]);
+      expect(Object.keys(all.volumes), name).toContain('tailscale');
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 /** `scripts/changelog.mjs`: the notes of a release; a version without them is not published. */
 test('a release has the part of the changelog about its version, with full addresses', () => {
   const dir = mkdtempSync(join(tmpdir(), 'openfiorino-changelog-'));

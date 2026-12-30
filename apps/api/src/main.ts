@@ -18,6 +18,7 @@ import { logLine } from './common/log.js';
 import { chosenSource } from './prices/choice.js';
 import { publicUrl } from './common/public-url.js';
 import { OUTSIDE, serveWeb } from './web.js';
+import { isApiPath, UNPREFIXED } from './common/api-path.js';
 import { chooseLanguage, inLanguage, SENT_AMOUNTS, SENT_LANGUAGE } from './i18n/texts.js';
 
 const WEB = fileURLToPath(new URL('../../web/dist/web/browser/', import.meta.url));
@@ -57,7 +58,7 @@ const applied = await prepare().catch((e: unknown) => {
 if (applied.length) Logger.log(logLine`migrations applied: ${applied.join(', ')}`, 'Db');
 
 const app = await NestFactory.create<NestExpressApplication>(AppModule);
-app.setGlobalPrefix('api');
+app.setGlobalPrefix('api', { exclude: [...UNPREFIXED] });
 app.enableShutdownHooks();
 app.disable('x-powered-by');
 app.set('trust proxy', trustedProxies(process.env['TRUST_PROXY']));
@@ -79,7 +80,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000');
   }
   // Financial data must not stay in the browser cache after signing out.
-  if (req.path.startsWith('/api')) res.setHeader('Cache-Control', 'no-store');
+  if (isApiPath(req.path)) res.setHeader('Cache-Control', 'no-store');
   if (OUTSIDE.test(req.path)) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   next();
 });

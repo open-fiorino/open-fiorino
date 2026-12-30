@@ -827,6 +827,24 @@ test('an agent of one user cannot see or change the budget and loans of another'
   await b.close();
 });
 
+test('at both MCP addresses the agent of one user sees nothing of another', async ({ browser, baseURL }) => {
+  const [a, b] = await Promise.all([browser.newPage(), browser.newPage()]);
+  await signUp(a);
+  await signUp(b);
+  await a.request.post('/api/bank/transactions', {
+    data: { date: '2026-12-01', amount: -10, description: 'Kawa' },
+  });
+  const token = await apiToken(b.request);
+  for (const path of ['/mcp', '/api/mcp'] as const) {
+    const { client, call } = await mcp(baseURL!, token, path);
+    expect((await call('search_bank_transactions')).data.total, path).toBe(0);
+    expect((await call('list_bank_accounts')).data, path).toEqual([]);
+    await client.close();
+  }
+  await a.close();
+  await b.close();
+});
+
 test('requests forged by another site are refused', async ({ page }) => {
   await signUp(page);
   const r = await page.request.post('/api/auth/tokens', {

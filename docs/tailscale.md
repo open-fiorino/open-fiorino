@@ -36,7 +36,7 @@ In the [admin console](https://login.tailscale.com/admin):
 
    Keep `OPENFIORINO_BIND=127.0.0.1` with `TRUST_PROXY=1`: with `0.0.0.0` a device at home that opens the port directly can fake its address in `X-Forwarded-For` and slip past the limits of sign-in.
 
-6. An AI agent connects at the address of the app followed by `/api/mcp`, such as `https://openfiorino.tail1234.ts.net/api/mcp` ([mcp.md](mcp.md)).
+6. An AI agent connects at the address of the app followed by `/mcp`, such as `https://openfiorino.tail1234.ts.net/mcp` ([mcp.md](mcp.md)).
 
 The machine keeps its name and its place in your network in the volume `tailscale`: after `docker compose up -d`, an update and a restart you do not sign in again. `docker compose down -v` deletes it with the data of the app.
 

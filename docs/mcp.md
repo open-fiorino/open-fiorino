@@ -1,13 +1,13 @@
 # AI agent (MCP)
 
-OpenFiorino has an MCP server at `/api/mcp` (Streamable HTTP). Through it an agent answers questions about finances, adds transactions (for example from screenshots of a broker's app), tidies the budget and records changes of loans.
+OpenFiorino has an MCP server at `/mcp` (Streamable HTTP). Through it an agent answers questions about finances, adds transactions (for example from screenshots of a broker's app), tidies the budget and records changes of loans. The older address `/api/mcp` still works the same, so agents connected there need no change.
 
 ## Connecting
 
 Open Twoje konto (`/settings/account`), the row "Agent AI (MCP)". Its window has the address of the server, how to connect, the list of your tokens and revoking. Create a token there and pick its scope; the app asks to confirm it is you first and shows a ready command for Claude Code:
 
 ```bash
-claude mcp add --transport http openfiorino http://localhost:4400/api/mcp --header "Authorization: Bearer TOKEN"
+claude mcp add --transport http openfiorino http://localhost:4400/mcp --header "Authorization: Bearer TOKEN"
 ```
 
 Every role, a viewer and a child too, manages only their own tokens. The row shows how many tokens are active, or that none is connected. `/settings/account?open=agent` opens the window directly.

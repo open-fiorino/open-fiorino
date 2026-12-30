@@ -209,6 +209,9 @@ export const ROUTES: Record<string, RouteAccess> = {
   'POST /api/mcp': { login: 'token', roles: 'everyone', data: 'accounts' },
   'GET /api/mcp': { login: 'token', roles: 'everyone', data: 'none' },
   'DELETE /api/mcp': { login: 'token', roles: 'everyone', data: 'none' },
+  'POST /mcp': { login: 'token', roles: 'everyone', data: 'accounts' },
+  'GET /mcp': { login: 'token', roles: 'everyone', data: 'none' },
+  'DELETE /mcp': { login: 'token', roles: 'everyone', data: 'none' },
 
   'GET /api/bank/transactions': at('accounts'),
   'GET /api/bank/transactions/totals': at('accounts'),

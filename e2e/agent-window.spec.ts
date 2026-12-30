@@ -26,7 +26,7 @@ test('from the account a key of each scope is made, used over MCP, listed and re
   await row(page).getByRole('button', { name: 'Agent AI (MCP)' }).click();
   await expect(page).toHaveURL(/\/settings\/account\?open=agent$/);
   const window = agent(page);
-  await expect(window).toContainText(`${new URL(baseURL!).origin}/api/mcp`);
+  await expect(window).toContainText(`${new URL(baseURL!).origin}/mcp`);
   await expect(window).toContainText('Authorization: Bearer');
   await noSidewaysScroll(page);
 

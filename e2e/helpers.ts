@@ -193,11 +193,11 @@ const parse = (text: string) => {
   }
 };
 
-/** A real MCP client on `/api/mcp` with an API token; `call` gives the parsed answer of a tool. */
-export async function mcp(baseURL: string, token: string) {
+/** A real MCP client with an API token, on `/mcp` or the older `/api/mcp`; `call` gives the parsed answer of a tool. */
+export async function mcp(baseURL: string, token: string, path: '/mcp' | '/api/mcp' = '/mcp') {
   const client = new Client({ name: 'test', version: '1' });
   await client.connect(
-    new StreamableHTTPClientTransport(new URL('/api/mcp', baseURL), {
+    new StreamableHTTPClientTransport(new URL(path, baseURL), {
       requestInit: { headers: { Authorization: `Bearer ${token}` } },
     }),
   );

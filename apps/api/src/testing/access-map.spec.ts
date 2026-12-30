@@ -7,6 +7,7 @@ import { z, type ZodType } from 'zod';
 import { AppModule } from '../app.module.js';
 import type { User } from '../auth/auth.service.js';
 import { ADULTS, EVERYONE, IMPORTERS, type Role } from '../common/access.js';
+import { UNPREFIXED } from '../common/api-path.js';
 import { McpTools } from '../mcp/mcp-tools.service.js';
 import { ReadTools } from '../mcp/read-tools.js';
 import { type RoleRule, ROUTES, SENT_IDS, TOOLS } from './access-map.js';
@@ -90,7 +91,10 @@ function routesOfApp(): Found[] {
     if (seen.has(module)) return;
     seen.add(module);
     for (const controller of (Reflect.getMetadata('controllers', module) ?? []) as (new () => object)[]) {
-      const base = String(Reflect.getMetadata('path', controller)).replace(/^\/|\/$/g, '');
+      const bases = [Reflect.getMetadata('path', controller) as string | string[]]
+        .flat()
+        .map((b) => b.replace(/^\/|\/$/g, ''))
+        .map((b) => (UNPREFIXED.includes(b) ? `/${b}` : `/api/${b}`));
       const proto = controller.prototype as Record<string, object>;
       for (const name of Object.getOwnPropertyNames(proto)) {
         const handler = proto[name];
@@ -98,15 +102,16 @@ function routesOfApp(): Found[] {
         if (name === 'constructor' || path === undefined) continue;
         const method = RequestMethod[meta<number>('method', handler) ?? 0];
         const tail = path.replace(/^\/|\/$/g, '');
-        out.push({
-          key: `${method} /api/${base}${tail ? `/${tail}` : ''}`,
-          login: meta<string>('auth', handler, controller) ?? 'session',
-          roles: roleRule(meta<Role[]>('roles', handler, controller)),
-          confirm: meta<string>('confirmed', handler),
-          way: meta<string>('way', handler),
-          sends: sentBy(controller, name, idFields),
-          passwords: sentBy(controller, name, passwordFields),
-        });
+        for (const base of bases)
+          out.push({
+            key: `${method} ${base}${tail ? `/${tail}` : ''}`,
+            login: meta<string>('auth', handler, controller) ?? 'session',
+            roles: roleRule(meta<Role[]>('roles', handler, controller)),
+            confirm: meta<string>('confirmed', handler),
+            way: meta<string>('way', handler),
+            sends: sentBy(controller, name, idFields),
+            passwords: sentBy(controller, name, passwordFields),
+          });
       }
     }
     for (const m of (Reflect.getMetadata('imports', module) ?? []) as object[]) walk(m);

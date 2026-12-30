@@ -167,7 +167,7 @@ export class AgentAccess {
   private readonly api = inject(Api);
   protected readonly budgeting = inject(Features).budgeting;
   protected readonly form = new Submit();
-  protected readonly url = `${location.origin}/api/mcp`;
+  protected readonly url = `${location.origin}/mcp`;
   protected readonly name = signal('');
   protected readonly scopes = SCOPES;
   protected readonly scope = signal<TokenScope>('read');

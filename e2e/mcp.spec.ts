@@ -372,3 +372,70 @@ test('a token made before the rename still opens MCP, and a new one starts with 
   }
   await expect(mcp(baseURL!, `${old}x`)).rejects.toThrow();
 });
+
+const ADDRESSES = ['/mcp', '/api/mcp'] as const;
+
+test('MCP answers at /mcp and at /api/mcp alike', async ({ page, playwright, baseURL }) => {
+  await signUp(page);
+  const writing = await apiToken(page.request);
+  const reading = await apiToken(page.request, 'read');
+  const raw = (token?: string) =>
+    playwright.request.newContext({
+      baseURL,
+      extraHTTPHeaders: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  const nobody = await raw();
+  const agent = await raw(writing);
+
+  for (const path of ADDRESSES) {
+    const { client, call } = await mcp(baseURL!, writing, path);
+    expect(
+      (await client.listTools()).tools.map((t) => t.name),
+      path,
+    ).toEqual([...READS, ...WRITES]);
+    expect((await call('create_account', { name: `XTB ${path}` })).error, path).toBe(false);
+    await client.close();
+    const reader = await mcp(baseURL!, reading, path);
+    expect(
+      (await reader.client.listTools()).tools.map((t) => t.name),
+      path,
+    ).toEqual(READS);
+    await reader.client.close();
+
+    for (const method of ['POST', 'GET']) {
+      const r = await nobody.fetch(path, { method, data: method === 'POST' ? {} : undefined });
+      expect(r.status(), `${method} ${path}`).toBe(401);
+      expect(r.headers()['content-type'], `${method} ${path}`).not.toContain('html');
+      expect(r.headers()['cache-control'], `${method} ${path}`).toBe('no-store');
+    }
+    for (const method of ['GET', 'DELETE']) {
+      const r = await agent.fetch(path, { method });
+      expect(r.status(), `${method} ${path}`).toBe(405);
+      expect(r.headers()['cache-control'], `${method} ${path}`).toBe('no-store');
+    }
+    const listed = await agent.post(path, {
+      data: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      headers: { Accept: 'application/json, text/event-stream' },
+    });
+    expect(listed.status(), path).toBe(200);
+    expect(listed.headers()['cache-control'], path).toBe('no-store');
+  }
+  const { call } = await mcp(baseURL!, writing, '/api/mcp');
+  expect((await call('list_accounts')).data.map((a: { name: string }) => a.name).sort()).toEqual([
+    'XTB /api/mcp',
+    'XTB /mcp',
+  ]);
+
+  const [{ id }] = (await (await page.request.get('/api/auth/tokens')).json()).filter(
+    (t: { scope: string }) => t.scope === 'write',
+  );
+  expect((await page.request.delete(`/api/auth/tokens/${id}`)).ok()).toBe(true);
+  for (const path of ADDRESSES) {
+    const r = await agent.post(path, { data: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+    expect(r.status(), path).toBe(401);
+    expect(r.headers()['content-type'], path).not.toContain('html');
+    await expect(mcp(baseURL!, writing, path)).rejects.toThrow();
+  }
+  await nobody.dispose();
+  await agent.dispose();
+});

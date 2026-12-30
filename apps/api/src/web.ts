@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
+import { isApiPath } from './common/api-path.js';
 
 /** The smallest first; the copies are made when the app is built (`scripts/compress-web.mjs`). */
 const ENCODINGS = [
@@ -95,7 +96,7 @@ export function serveWeb(
     // A file of an older bundle is gone: say so instead of answering with the page.
     if (/\.(js|css|map|woff2?|svg|png|jpg|webp|webmanifest|ico)$/.test(req.path))
       return void res.sendStatus(404);
-    if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+    if (req.method !== 'GET' || isApiPath(req.path)) return next();
     if (!OUTSIDE.test(req.path)) return res.sendFile(pick(req, res, 'index.html'), { root });
     // The page of a link that does not work is the same as of one that never did.
     previewOf(req).then((p) => {

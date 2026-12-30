@@ -13,6 +13,7 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 ### For whoever runs it
 
 - **Open the app on your phone outside home** at a private HTTPS address: one line in `.env` starts Tailscale beside the app, for your own devices only ([more](docs/tailscale.md)).
+- **Connect an AI agent at the shorter address** of the app followed by `/mcp`. Agents already connected at `/api/mcp` keep working; nothing has to be changed in them.
 
 ### Home and safety
 

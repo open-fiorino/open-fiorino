@@ -3,12 +3,13 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import type { Response } from 'express';
 import { type AuthedRequest, TokenAuth } from '../auth/auth.guard.js';
 import { EVERYONE, Roles } from '../common/access.js';
+import { MCP_PATHS } from '../common/api-path.js';
 import { McpTools } from './mcp-tools.service.js';
 
 /** MCP over Streamable HTTP, without sessions: every request stands on its own. */
 @TokenAuth()
 @Roles(...EVERYONE)
-@Controller('mcp')
+@Controller(MCP_PATHS)
 export class McpController {
   constructor(private readonly tools: McpTools) {}
 

@@ -12,12 +12,12 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 
 ### For whoever runs it
 
-- **Open the app on your phone outside home** at a private HTTPS address: one line in `.env` starts Tailscale beside the app, for your own devices only ([more](docs/tailscale.md)).
+- **Open the app on your phone outside home** at a private HTTPS address: one line in `.env` starts Tailscale beside the app, for your own devices only ([more](docs/tailscale.md)). **To do:** if you want it in an installation from before 0.3.0, download the new `compose.yml` first, because `docker compose pull` does not bring it. In the folder of the app, with your `.env` left as it is: `curl -fsSLO https://github.com/the-attic-lab/open-fiorino/releases/latest/download/compose.yml`.
 - **Connect an AI agent at the shorter address** of the app followed by `/mcp`. Agents already connected at `/api/mcp` keep working; nothing has to be changed in them.
 
 ### Home and safety
 
-- **Hidden amounts look blurred in Safari on an iPhone, an iPad and a Mac too,** instead of `•••`, in a dark grey on light backgrounds and a light one on dark buttons and the coloured band.
+- **Hidden amounts look blurred** instead of `•••`, all of one width, in every browser. Under the blur are stand-in digits, so nobody reads the real ones from a screenshot.
 
 ## 0.2.0 (2026-12-29)
 
@@ -30,7 +30,7 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 
 ### Home and safety
 
-- **Hide every amount with the eye on the band,** to show a screen or a chart to others: amounts look blurred, all of one width, while percentages, dates and quotes stay. The choice stays on this device.
+- **Hide every amount with the eye on the band,** to show a screen or a chart to others: amounts become `••• zł`, while percentages, dates and quotes stay. The choice stays on this device.
 
 ### For whoever runs it
 

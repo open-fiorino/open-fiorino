@@ -31,6 +31,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     :host:active {
       transform: scale(0.98);
     }
+    :host(.v-primary) {
+      font-palette: --amount-on-dark;
+    }
     :host(.small) {
       --h: 36px;
       min-height: 36px;

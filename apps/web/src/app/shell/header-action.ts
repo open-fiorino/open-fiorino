@@ -41,6 +41,7 @@ import { Icon, type IconName } from '../ui';
       border-color: var(--action);
       background: var(--action);
       color: #fff;
+      font-palette: --amount-on-dark;
     }
     :host([appMain]:hover) {
       background: var(--action-hover);

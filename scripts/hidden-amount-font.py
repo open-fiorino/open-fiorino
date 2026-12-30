@@ -35,9 +35,10 @@ ALPHA = 3.6
 # Room for the blur at both sides, so it never covers a word beside it.
 PAD = 100
 FOREGROUND = 0xFFFF
-# COLRv0 cannot make the text colour transparent, so its layers take one grey that reads on light, tinted and dark
-# backgrounds alike (`--text-2` in styles.css).
+# COLRv0 cannot make the text colour transparent, so its layers take one grey (`--text-2` in styles.css); dark buttons
+# and the neon band pick the second palette, a light grey (`--on-neon-2`), with `font-palette`.
 GREY = (0x50, 0x61, 0x7A)
+LIGHT = (0xE6, 0xDE, 0xF5)
 # The COLRv0 blur is the COLRv1 one cut into nested steps of opacity, traced on a raster of STEP units a pixel.
 LEVELS = 16
 STEP = 8
@@ -238,7 +239,7 @@ def build(weight: int) -> None:
     names = [f"step{i}" for i in range(len(steps))]
     fb = font({n: g for n, (g, _) in zip(names, steps)}, bearings=True)
     fb.font["COLR"] = buildCOLR({"bullet": [(n, i) for i, n in enumerate(names)]}, version=0)
-    fb.font["CPAL"] = buildCPAL([[(*(c / 255 for c in GREY), a) for _, a in steps]])
+    fb.font["CPAL"] = buildCPAL([[(*(c / 255 for c in tone), a) for _, a in steps] for tone in (GREY, LIGHT)])
     fb.font.save(OUT / f"hidden-amount-colrv0-{weight}.woff2")
 
 

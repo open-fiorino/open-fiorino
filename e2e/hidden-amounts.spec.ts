@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { brotliDecompressSync } from 'node:zlib';
-import { type APIRequestContext, expect, type Page } from '@playwright/test';
+import { type APIRequestContext, type Browser, expect, type Page } from '@playwright/test';
 import { flaws, headerFlaws } from './flaws';
 import { apiToken, noSidewaysScroll, signUp, sql, upload, xtbFile } from './helpers';
 import { SCREENS } from './seed';
@@ -510,7 +510,87 @@ test('a browser without COLRv1 is given a small COLRv0 font Safari can draw', as
     const first = cpal.readUInt32BE(8);
     const alphas = Array.from({ length: cpal.readUInt16BE(2) }, (_, i) => cpal[first + i * 4 + 3]!);
     expect(alphas.every((a) => a > 0 && a < 255)).toBe(true);
+    expect(cpal.readUInt16BE(4)).toBe(2);
+    const tone = (palette: number) => {
+      const at = first + cpal.readUInt16BE(12 + palette * 2) * 4;
+      return cpal[at]! + cpal[at + 1]! + cpal[at + 2]!;
+    };
+    expect(tone(1)).toBeGreaterThan(tone(0) + 300);
   }
+});
+
+/** The strongest contrast (3:1 is the floor for shapes) between the COLRv0 blur of a mark put into `host` and what is under it. */
+async function blurContrast(browser: Browser, page: Page, host: string): Promise<number> {
+  const box = await page
+    .locator(host)
+    .first()
+    .evaluate((e) => {
+      const probe = document.createElement('span');
+      probe.className = 'probe';
+      probe.textContent = '•••';
+      e.append(probe);
+      const r = probe.getBoundingClientRect();
+      return { x: r.x - 4, y: r.y, width: r.width + 8, height: r.height };
+    });
+  const shot = async (shown: boolean) => {
+    await page.evaluate(async (shown) => {
+      document.querySelector<HTMLElement>('.probe')!.style.visibility = shown ? '' : 'hidden';
+      await document.fonts.ready;
+    }, shown);
+    return (await page.screenshot({ clip: box, animations: 'disabled' })).toString('base64');
+  };
+  const [blur, under] = [await shot(true), await shot(false)];
+  await page.evaluate(() => document.querySelector('.probe')!.remove());
+  // Read in an empty page: the app's own policy lets no images in from data.
+  const reader = await browser.newPage();
+  const best = await reader.evaluate(
+    async (pngs) => {
+      const pixels = await Promise.all(
+        pngs.map(async (png) => {
+          const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+          const canvas = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+          canvas.drawImage(bitmap, 0, 0);
+          return canvas.getImageData(0, 0, bitmap.width, bitmap.height).data;
+        }),
+      );
+      const light = (c: ArrayLike<number>) => {
+        const [r, g, b] = [c[0]!, c[1]!, c[2]!].map((v) => {
+          const x = v / 255;
+          return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      let best = 1;
+      for (let i = 0; i < pixels[0]!.length; i += 4) {
+        const [a, b] = [light(pixels[0]!.subarray(i, i + 3)), light(pixels[1]!.subarray(i, i + 3))];
+        best = Math.max(best, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+      }
+      return best;
+    },
+    [blur, under],
+  );
+  await reader.close();
+  return best;
+}
+
+test('with the COLRv0 font the blur stands out on white, a dark button and the neon band', async ({
+  browser,
+  page,
+  open,
+}) => {
+  await hidden(page);
+  await open('/envelopes');
+  await forceColrV0(page);
+  await page.evaluate(() => document.fonts.ready);
+  const dark = async (host: string) => {
+    await expect(page.locator(host).first()).toHaveCSS('font-palette', '--amount-on-dark');
+    expect(await blurContrast(browser, page, host), host).toBeGreaterThan(3);
+  };
+  await dark('app-header header h1');
+  await dark('[appMain]');
+  expect(await blurContrast(browser, page, 'main h2'), 'on white').toBeGreaterThan(3);
+  await page.getByRole('button', { name: /^Hobby / }).click();
+  await dark('dialog button[uiButton].v-primary');
 });
 
 test('amounts have one width with the COLRv1 and the COLRv0 font, and only one is downloaded', async ({

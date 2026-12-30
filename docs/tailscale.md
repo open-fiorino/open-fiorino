@@ -24,7 +24,7 @@ In the [admin console](https://login.tailscale.com/admin):
 
    Instead of the link you may put a key from the console ([auth keys](https://tailscale.com/kb/1085/auth-keys)) in `TAILSCALE_AUTHKEY`. It is used only at the first start; you can remove it afterwards.
 
-4. Find the address: `docker compose exec tailscale tailscale status` lists the machine and its DNS name, such as `openfiorino.tail1234.ts.net`. The first visit may take a few seconds while the certificate is made.
+4. Find the address: `docker compose exec tailscale tailscale serve status` shows it in full, such as `https://openfiorino.tail1234.ts.net`. The first visit may take up to a minute while the certificate is made.
 5. Tell the app where it is, in `.env`, and `docker compose up -d` again:
 
    ```bash
@@ -44,7 +44,15 @@ Other settings in `.env`: `TAILSCALE_NAME` (the name of the machine, `openfiorin
 
 ## Turn it off
 
-Remove `tailscale` from `COMPOSE_PROFILES`, then `docker compose up -d --remove-orphans`. Set `PUBLIC_URL` back to the address you use now. To forget the machine remove it in the console and the volume with `docker volume rm openfiorino_tailscale`.
+1. Remove `tailscale` from `COMPOSE_PROFILES` in `.env`.
+2. `docker compose rm -sf tailscale`. Without it the container keeps running and the address stays open, with Funnel to the whole internet: Compose leaves a service of a profile that is no longer on alone.
+3. Set `PUBLIC_URL` back to the address you use now, then `docker compose up -d`.
+
+Check: `docker compose ps --all` does not list `tailscale`.
+
+To forget the machine remove it in the console and the volume with `docker volume rm openfiorino_tailscale`.
+
+To close only Funnel and keep the private address: `TAILSCALE_FUNNEL=false` in `.env`, then `docker compose up -d`.
 
 ## Funnel: open to the internet
 

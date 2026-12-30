@@ -20,8 +20,11 @@ test('every setting the app reads is described for whoever runs it', () => {
   const doc = text('docs/image.md');
   const missing = names.filter((n) => !new RegExp(`^${n}=`, 'm').test(env) && !doc.includes(`\`${n}\``));
   expect(missing, 'describe them in .env.example or docs/image.md').toEqual([]);
-  // And compose.yml passes on what .env.example offers, or the line there would do nothing.
+  // And compose.yml passes on what .env.example offers, or the line there would do nothing. Compose reads
+  // COMPOSE_PROFILES itself.
   const compose = text('compose.yml');
-  const offered = [...env.matchAll(/^([A-Z_]+)=/gm)].map((m) => m[1]!);
+  const offered = [...env.matchAll(/^([A-Z_]+)=/gm)]
+    .map((m) => m[1]!)
+    .filter((n) => n !== 'COMPOSE_PROFILES');
   expect(offered.filter((n) => !compose.includes(`\${${n}`))).toEqual([]);
 });

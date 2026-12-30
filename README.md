@@ -177,6 +177,8 @@ Every setting is described in [.env.example](.env.example): add to `.env` only t
 
 Do not expose the app straight to the internet. For access from outside use a VPN or a proxy with HTTPS; see [SECURITY.md](SECURITY.md).
 
+From outside home without a proxy: put `COMPOSE_PROFILES=tailscale` in `.env` and the app gets a private HTTPS address of [Tailscale](https://tailscale.com) for your own devices only. Sign-in, the address and the settings in the Tailscale console: [docs/tailscale.md](docs/tailscale.md).
+
 ### When something does not work
 
 | What you see | What to do |
@@ -270,6 +272,7 @@ Before the first `npm run check` get the browser for tests: `npx playwright inst
 | [docs/taxes.md](docs/taxes.md) | PIT-38 |
 | [docs/household.md](docs/household.md) | invitations, roles, who sees what, hidden purchases |
 | [docs/administration.md](docs/administration.md) | the `openfiorino` command: accounts, access given back, backup and restore |
+| [docs/tailscale.md](docs/tailscale.md) | the app at a private HTTPS address of Tailscale, also outside home |
 | [docs/sign-in.md](docs/sign-in.md) | two-step sign-in and devices |
 | [docs/search.md](docs/search.md) | search across the app |
 | [docs/mcp.md](docs/mcp.md) | connecting your own AI agent: tokens, scopes, tools |

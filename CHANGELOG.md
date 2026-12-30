@@ -10,6 +10,10 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 - **Loan installments stay on the dashboard without a budget:** the card "Ahead" shows the coming installments while Payments are off, each opening its loan.
 - **A new home starts with its accounts only:** a budget in envelopes is one box under Saving at the start, or later in the settings of Saving. Homes from before keep the way of budgeting they had.
 
+### For whoever runs it
+
+- **Open the app on your phone outside home** at a private HTTPS address: one line in `.env` starts Tailscale beside the app, for your own devices only ([more](docs/tailscale.md)).
+
 ## 0.2.0 (2026-12-29)
 
 ### Saving

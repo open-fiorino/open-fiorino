@@ -221,7 +221,8 @@ test('Tailscale comes only with its profile, private unless Funnel is asked for'
         expect(r.status, `${name}: ${r.stderr}`).toBe(0);
         return r.stdout;
       };
-      const services = (extra: Record<string, string>) => config(extra, '--services').trim().split('\n').sort();
+      const services = (extra: Record<string, string>) =>
+        config(extra, '--services').trim().split('\n').sort();
       expect(services({}), name).toEqual(['app', 'db']);
       expect(services({ COMPOSE_PROFILES: 'tailscale' }), name).toEqual(['app', 'db', 'tailscale']);
 

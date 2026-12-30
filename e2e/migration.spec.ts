@@ -261,13 +261,17 @@ test('homes from before keep their way of budgeting; a new one starts without a 
       INSERT INTO households (id, name) OVERRIDING SYSTEM VALUE VALUES (1, 'No row'), (2, 'Envelopes'), (3, 'Split');
       INSERT INTO saving_methods (household_id, budget, jars) VALUES (2, 'envelopes', true), (3, '503020', false);`);
     await db.query(readFileSync(`${MIGRATIONS}/${file}`, 'utf8'));
-    expect((await db.query('SELECT household_id, budget, jars FROM saving_methods ORDER BY 1')).rows).toEqual(
-      [
-        { household_id: '1', budget: 'envelopes', jars: false },
-        { household_id: '2', budget: 'envelopes', jars: true },
-        { household_id: '3', budget: '503020', jars: false },
-      ],
-    );
+    expect(
+      (
+        await db.query(
+          'SELECT household_id::int AS household_id, budget, jars FROM saving_methods ORDER BY 1',
+        )
+      ).rows,
+    ).toEqual([
+      { household_id: 1, budget: 'envelopes', jars: false },
+      { household_id: 2, budget: 'envelopes', jars: true },
+      { household_id: 3, budget: '503020', jars: false },
+    ]);
     await db.query(`INSERT INTO households (id, name) OVERRIDING SYSTEM VALUE VALUES (4, 'New')`);
     await db.query('INSERT INTO saving_methods (household_id) VALUES (4)');
     expect((await db.query('SELECT budget FROM saving_methods WHERE household_id = 4')).rows).toEqual([

@@ -175,6 +175,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
     }
     .pillar {
       display: grid;
+    }
+    .sources:has(ui-check) .pillar {
       grid-row: span 2;
       grid-template-rows: subgrid;
       row-gap: 4px;

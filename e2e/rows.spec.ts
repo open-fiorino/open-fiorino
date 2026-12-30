@@ -4,10 +4,8 @@ import { mbankFile, signUp, uploadBank } from './helpers';
 const soon = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
 
 /** Presses the middle of a row or a card, where no word of a link stands. */
-async function press(page: Page, row: Locator) {
-  await row.scrollIntoViewIfNeeded();
-  const b = (await row.boundingBox())!;
-  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+async function press(row: Locator) {
+  await row.click();
 }
 
 async function home(page: Page) {
@@ -35,34 +33,34 @@ test('a press in the middle of a row opens its thing @phone', async ({ page }) =
   const loan = await home(page);
   const dialog = page.getByRole('dialog');
   await page.goto('/transactions');
-  await press(page, page.getByRole('row', { name: /Pralnia/ }));
+  await press(page.getByRole('row', { name: /Pralnia/ }));
   await expect(dialog).toContainText('Pralnia Przykład');
 
   await page.goto('/accounts');
-  await press(page, page.getByRole('row', { name: /Gotówka/ }));
+  await press(page.getByRole('row', { name: /Gotówka/ }));
   await expect(page.getByRole('heading', { name: 'Gotówka w domu', level: 1 })).toBeVisible();
   await expect(page).toHaveURL(/\/accounts\/\d+$/);
 
   await page.goto('/bills/regular');
-  await press(page, page.getByRole('row', { name: /Czynsz/ }));
+  await press(page.getByRole('row', { name: /Czynsz/ }));
   await expect(dialog.getByRole('heading', { name: 'Czynsz' })).toBeVisible();
   await page.goto('/bills?view=list');
-  await press(page, page.getByRole('listitem').filter({ hasText: 'Czynsz' }));
+  await press(page.getByRole('listitem').filter({ hasText: 'Czynsz' }));
   await expect(dialog.getByRole('heading', { name: 'Czynsz' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Zamknij' }).click();
   await expect(page).toHaveURL(/\/bills\/regular$/);
 
   await page.goto('/loans');
-  await press(page, page.locator('ui-card').filter({ hasText: 'Auto' }));
+  await press(page.locator('ui-card').filter({ hasText: 'Auto' }));
   await expect(page).toHaveURL(new RegExp(`/loans/${loan}$`));
   await page.goto(`/loans/${loan}?view=schedule`);
   const year = page.getByRole('row', { name: /^2026/ });
-  await press(page, year);
+  await press(year);
   await expect(year.getByRole('button', { name: '2026' })).toHaveAttribute('aria-expanded', 'true');
 
   await page.request.put('/api/layout/dashboard', { data: { order: ['recent'], hidden: [] } });
   await page.goto('/dashboard');
-  await press(page, page.getByTestId('recent').getByRole('listitem').filter({ hasText: 'Kwiaciarnia' }));
+  await press(page.getByTestId('recent').getByRole('listitem').filter({ hasText: 'Kwiaciarnia' }));
   await expect(page).toHaveURL(/\/transactions\?.*Kwiaciarnia/);
 });
 

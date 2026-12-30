@@ -34,9 +34,13 @@ In the [admin console](https://login.tailscale.com/admin):
 
    `PUBLIC_URL` makes links of the `openfiorino` command and passkeys work at that address. `TRUST_PROXY=1` lets the limits of sign-in see each device, not only the Tailscale container. Passkeys made at another address do not work at the new one ([sign-in.md](sign-in.md)).
 
+   Keep `OPENFIORINO_BIND=127.0.0.1` with `TRUST_PROXY=1`: with `0.0.0.0` a device at home that opens the port directly can fake its address in `X-Forwarded-For` and slip past the limits of sign-in.
+
+6. An AI agent connects at the address of the app followed by `/api/mcp`, such as `https://openfiorino.tail1234.ts.net/api/mcp` ([mcp.md](mcp.md)).
+
 The machine keeps its name and its place in your network in the volume `tailscale`: after `docker compose up -d`, an update and a restart you do not sign in again. `docker compose down -v` deletes it with the data of the app.
 
-Other settings in `.env`: `TAILSCALE_NAME` (the name of the machine, `openfiorino`) and `TAILSCALE_VERSION` (the image, `stable`). Change the name before the first sign-in; later rename the machine in the console.
+Other settings in `.env`: `TAILSCALE_NAME` (the name of the machine, `openfiorino`) and `TAILSCALE_VERSION` (the image, `stable`). You may change the name at any time: after `docker compose up -d` the machine and its address are renamed without a new sign-in. Then set `PUBLIC_URL` to the new address too.
 
 ## Turn it off
 
@@ -65,7 +69,7 @@ Then the sign-in screen of the app is open to everyone: keep `SIGNUP=first` or `
 | The address does not open | The device must have the Tailscale app on and be signed in to the same network. `docker compose exec tailscale tailscale status` should show it. |
 | A warning about the certificate, or no HTTPS | MagicDNS and HTTPS must be on in the console (above); then `docker compose restart tailscale`. |
 | The address stops working after a few months | Key expiry is on for the machine: sign in by the link in the log and disable key expiry. |
-| Passkeys or links of the `openfiorino` command lead elsewhere | `PUBLIC_URL` still names the old address. |
+| Passkeys or links of the `openfiorino` command lead elsewhere | `PUBLIC_URL` still names the old address, for example after a change of `TAILSCALE_NAME`. |
 | A second machine `openfiorino-1` appeared | The volume `tailscale` was deleted; remove the old machine in the console. |
 
 How Serve works: [tailscale serve](https://tailscale.com/kb/1312/serve). The variables of the container: [Docker](https://tailscale.com/kb/1282/docker).

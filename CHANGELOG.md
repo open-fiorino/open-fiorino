@@ -13,6 +13,9 @@ What changes for people who use OpenFiorino, the newest first. Versions follow [
 ### For whoever runs it
 
 - **Open the app on your phone outside home** at a private HTTPS address: one line in `.env` starts Tailscale beside the app, for your own devices only ([more](docs/tailscale.md)).
+### Home and safety
+
+- **Hidden amounts look blurred in Safari on an iPhone, an iPad and a Mac too,** instead of `•••`, in one grey that reads on every background.
 
 ## 0.2.0 (2026-12-29)
 

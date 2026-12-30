@@ -3,14 +3,18 @@
 /* `•` drawn as blurred digits, so a hidden amount keeps the look of the text around it; see docs/design.md. */
 @font-face {
   font-family: 'Hidden amount';
-  src: url('/fonts/hidden-amount-400.woff2') format('woff2') tech(color-COLRv1);
+  src:
+    url('/fonts/hidden-amount-400.woff2') format('woff2') tech(color-COLRv1),
+    url('/fonts/hidden-amount-colrv0-400.woff2') format('woff2') tech(color-COLRv0);
   font-weight: 400;
   font-display: block;
   unicode-range: U+2022;
 }
 @font-face {
   font-family: 'Hidden amount';
-  src: url('/fonts/hidden-amount-500.woff2') format('woff2') tech(color-COLRv1);
+  src:
+    url('/fonts/hidden-amount-500.woff2') format('woff2') tech(color-COLRv1),
+    url('/fonts/hidden-amount-colrv0-500.woff2') format('woff2') tech(color-COLRv0);
   font-weight: 500 900;
   font-display: block;
   unicode-range: U+2022;
@@ -235,9 +239,11 @@ body {
     system-ui,
     sans-serif;
 }
-/* The list of a select is drawn by the system, so its hidden amounts keep the mark; a password mask is the same dot. */
+/* The list of a select is drawn by the system, so its hidden amounts keep the mark; a password mask and a masked
+   e-mail address on the pages opened from a link are the same dot. */
 option,
-input[type='password'] {
+input[type='password'],
+app-outside {
   font-family: 'Geist Variable', system-ui, sans-serif;
 }
 h1,

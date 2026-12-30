@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { brotliDecompressSync } from 'node:zlib';
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
 import { flaws, headerFlaws } from './flaws';
 import { apiToken, noSidewaysScroll, signUp, sql, upload, xtbFile } from './helpers';
@@ -412,4 +413,153 @@ test('a copied amount and its name for screen readers give the mark, not stand-i
     ),
   );
   expect(generated.filter((c) => /\d/.test(c))).toEqual([]);
+});
+
+/** The first known tags of WOFF2, by their number in a table entry. */
+const TAGS =
+  'cmap head hhea hmtx maxp name OS/2 post cvt fpgm glyf loca prep CFF VORG EBDT EBLC gasp hdmx kern LTSH PCLT VDMX vhea vmtx BASE GDEF GPOS GSUB EBSC JSTF MATH CBDT CBLC COLR CPAL SVG sbix'.split(
+    ' ',
+  );
+
+/** The tables of a WOFF2 file, unpacked: enough to see what a browser is given. */
+function woff2Tables(file: Buffer): Map<string, Buffer> {
+  let at = 48;
+  const base128 = () => {
+    let n = 0;
+    for (;;) {
+      const b = file[at++]!;
+      n = n * 128 + (b & 127);
+      if (!(b & 128)) return n;
+    }
+  };
+  const entries: [string, number][] = [];
+  for (let i = 0; i < file.readUInt16BE(12); i++) {
+    const flags = file[at++]!;
+    let tag = TAGS[flags & 63] ?? '';
+    if ((flags & 63) === 63) {
+      tag = file.toString('latin1', at, at + 4).trim();
+      at += 4;
+    }
+    const length = base128();
+    const version = flags >> 6;
+    const transformed = ['glyf', 'loca'].includes(tag) ? version === 0 : version !== 0;
+    entries.push([tag, transformed ? base128() : length]);
+  }
+  const data = brotliDecompressSync(file.subarray(at, at + file.readUInt32BE(20)));
+  const out = new Map<string, Buffer>();
+  let from = 0;
+  for (const [tag, length] of entries) {
+    out.set(tag, data.subarray(from, from + length));
+    from += length;
+  }
+  return out;
+}
+
+/** The faces of the blur font in the page's style sheets, as written. */
+const blurFaces = (page: Page) =>
+  page.evaluate(() =>
+    [...document.styleSheets]
+      .flatMap((s) => [...s.cssRules])
+      .filter((r): r is CSSFontFaceRule => r instanceof CSSFontFaceRule)
+      .filter((r) => r.style.getPropertyValue('font-family').includes('Hidden amount'))
+      .map((r) => ({
+        src: r.style.getPropertyValue('src'),
+        weight: r.style.getPropertyValue('font-weight'),
+      })),
+  );
+
+/** Forces the COLRv0 font, as Safari gets it: a later face with the same descriptors wins. */
+const forceColrV0 = (page: Page) =>
+  page.addStyleTag({
+    content: ['400', '500 900']
+      .map(
+        (w) => `@font-face { font-family: 'Hidden amount'; font-weight: ${w}; font-display: block;
+          unicode-range: U+2022; src: url('/fonts/hidden-amount-colrv0-${w.slice(0, 3)}.woff2') format('woff2'); }`,
+      )
+      .join('\n'),
+  });
+
+test('a browser without COLRv1 is given a small COLRv0 font Safari can draw', async ({ page, open }) => {
+  await open('/transactions');
+  const faces = await blurFaces(page);
+  expect(faces).toHaveLength(2);
+  for (const { src } of faces) {
+    const sources = src.split(/,\s*(?=url)/);
+    expect(sources).toHaveLength(2);
+    expect(sources[0]).toMatch(/hidden-amount-\d{3}\.woff2.*tech\(color-COLRv1\)$/i);
+    // Safari has no COLRv1 and skips the first source; a browser with neither skips both and shows the plain mark.
+    expect(sources[1]).toMatch(/hidden-amount-colrv0-\d{3}\.woff2.*tech\(color-COLRv0\)$/i);
+  }
+  for (const weight of ['400', '500']) {
+    const file = Buffer.from(
+      await (await page.request.get(`/fonts/hidden-amount-colrv0-${weight}.woff2`)).body(),
+    );
+    expect(file.length).toBeLessThan(2048);
+    const tables = woff2Tables(file);
+    expect([...tables.keys()].sort()).toEqual(
+      ['COLR', 'CPAL', 'OS/2', 'cmap', 'glyf', 'head', 'hhea', 'hmtx', 'loca', 'maxp', 'name', 'post'].sort(),
+    );
+    const colr = tables.get('COLR')!;
+    expect(colr.readUInt16BE(0)).toBe(0);
+    expect(colr.readUInt16BE(2)).toBe(1);
+    const layers = colr.readUInt16BE(12);
+    expect(layers).toBeGreaterThan(3);
+    expect(layers).toBeLessThanOrEqual(16);
+    const cpal = tables.get('CPAL')!;
+    expect(cpal.readUInt16BE(0)).toBe(0);
+    const first = cpal.readUInt32BE(8);
+    const alphas = Array.from({ length: cpal.readUInt16BE(2) }, (_, i) => cpal[first + i * 4 + 3]!);
+    expect(alphas.every((a) => a > 0 && a < 255)).toBe(true);
+  }
+});
+
+test('amounts have one width with the COLRv1 and the COLRv0 font, and only one is downloaded', async ({
+  page,
+  open,
+}) => {
+  const fonts: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/fonts/hidden-amount')) fonts.push(new URL(r.url()).pathname);
+  });
+  await hidden(page);
+  await open('/transactions');
+  await expect(amountOf(page, 'NETFLIX')).toContainText(MARK);
+  expect(await blurFont(page)).toBe(true);
+  const widths = () =>
+    Promise.all(['NETFLIX', 'BIEDRONKA'].map(async (n) => (await amountOf(page, n).boundingBox())!.width));
+  const before = await widths();
+  expect(fonts.length).toBeGreaterThan(0);
+  expect(fonts.filter((f) => f.includes('colrv0'))).toEqual([]);
+
+  await forceColrV0(page);
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.fonts].filter((f) => f.family.includes('Hidden amount') && f.status === 'loaded')
+          .length;
+      }),
+    )
+    .toBeGreaterThan(1);
+  expect(fonts.some((f) => f.includes('colrv0'))).toBe(true);
+  const after = await widths();
+  for (const [i, w] of after.entries()) expect(Math.abs(w - before[i]!)).toBeLessThan(0.5);
+});
+
+test('a masked e-mail address on an invitation stays plain dots while amounts are hidden', async ({
+  browser,
+}) => {
+  const guest = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+  const page = await guest.newPage();
+  await page.route('**/api/auth/invite/*', (r) =>
+    r.fulfill({ json: { email: 'b•••@e•••.com', role: 'viewer' } }),
+  );
+  await page.route('**/api/public/home-invites/*', (r) => r.fulfill({ json: { name: 'B' } }));
+  await page.route('**/api/auth/me', (r) => r.fulfill({ status: 401, json: {} }));
+  await hidden(page);
+  await page.goto('/invite/some-token');
+  const mail = page.getByText(/Do logowania służy adres b•••@e•••\.com/);
+  await expect(mail).toBeVisible();
+  expect(await mail.evaluate((e) => getComputedStyle(e).fontFamily)).not.toContain('Hidden amount');
+  await guest.close();
 });

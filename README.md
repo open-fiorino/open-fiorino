@@ -190,6 +190,8 @@ From outside home without a proxy: put `COMPOSE_PROFILES=tailscale` in `.env` an
 | It works here, not on another device | `OPENFIORINO_BIND` is still `127.0.0.1`, or a firewall blocks the port |
 | Somebody cannot sign in | `docker compose exec app openfiorino link <e-mail>` prints a one-time link ([docs/administration.md](docs/administration.md)) |
 
+Something else? [Report a bug](https://github.com/the-attic-lab/open-fiorino/issues/new/choose), without real statements and amounts. How to look for its cause: [CONTRIBUTING.md](CONTRIBUTING.md#finding-the-cause-of-a-bug).
+
 To remove the app: `docker compose down` in its folder. With `-v` it also deletes all your data.
 
 ### Update

@@ -4,11 +4,35 @@ Ideas, bug reports and changes are welcome, in English or Polish.
 
 ## Reporting
 
+[Look through the issues](https://github.com/the-attic-lab/open-fiorino/issues?q=is%3Aissue) first, also the closed ones: somebody may have met the same. If so, add there what is different for you. Otherwise [open a new one](https://github.com/the-attic-lab/open-fiorino/issues/new/choose), one problem in each.
+
 - **A bug:** open an issue with what you did, what you saw, what you expected, and the version (`docker compose exec app openfiorino version`, or `git log -1 --format=%h` in the code).
 - **An idea:** open an issue before you write code, so nobody works for nothing.
 - **A security problem:** never in a public issue; see [SECURITY.md](SECURITY.md).
 - **A file that does not import:** describe the headers and make up a few rows in the same layout.
 - **Never attach a real statement, a screenshot with real amounts, an account number or a log with e-mail addresses.** Issues are public and stay in copies.
+
+## Finding the cause of a bug
+
+You can help without writing code: a bug with a known cause is half mended.
+
+1. Check that it is still there in the [newest version](https://github.com/the-attic-lab/open-fiorino/releases).
+2. Find the shortest way to it: which screen, which clicks, which data. Try another browser and a narrow window.
+3. Look where it breaks:
+   - the server: `docker compose logs --tail 100 app`,
+   - the browser: the "Console" and "Network" tabs of its developer tools (F12).
+4. Repeat it on invented data, in the app run from the code (`npm run dev`) or on a new account.
+5. Write in the issue what you found, also when you did not get to the end.
+
+A wrong amount: give the numbers that go in, the result you expected and how you counted it. [docs/calculations.md](docs/calculations.md) and the documents beside it say how the app counts.
+
+## Solving an issue
+
+1. Pick one. [Good first issues](https://github.com/the-attic-lab/open-fiorino/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) are small, and with [help wanted](https://github.com/the-attic-lab/open-fiorino/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) nobody is working on it.
+2. Write in it that you take it, and for anything larger than a small fix how you want to do it. Wait for an answer before a large change.
+3. For a bug, first write a test that fails because of it, then the fix.
+4. Send it as below, with `Fixes #12` in the description of the pull request: the issue closes by itself after merging.
+5. Cannot finish? Write so, with what you know already, and somebody else can go on.
 
 ## Sending a change
 
